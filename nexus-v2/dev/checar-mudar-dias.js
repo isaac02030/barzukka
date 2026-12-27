@@ -129,6 +129,7 @@ var CASOS = {
     certo(e, await t.foco() === "dias-titulo", "ao abrir, o foco vai para o título");
     certo(e, json(await t.p.$$eval("#dias-grade input:checked", function (l) { return l.map(function (x) { return x.value; }); })) === '["1","2","3","4","5"]', "a escolha começa com os dias de agora");
     await t.foto("escolha-claro-390");
+    certo(e, json(await t.p.$$eval("#vista-missao .btn-primario", function (l) { return l.filter(function (x) { return x.offsetParent; }).map(function (x) { return x.id; }); })) === '["btn-dias-continuar"]', "na escolha, o único botão principal é o «Continuar»");
     await t.p.click("#btn-dias-continuar");
     certo(e, /Estes já são os dias/.test(await t.texto("dias-erro")) && !(await t.ve("dias-conferir")), "os mesmos dias não seguem");
     await t.p.focus('#dias-grade input[value="1"]');
@@ -144,6 +145,7 @@ var CASOS = {
     certo(e, await t.foco() === "dias-conferir-titulo" && !(await t.ve("dias-escolha")), "a conferência troca de passo e recebe o foco");
     certo(e, t.pedidos.length === 0, "nada vai ao servidor antes de salvar");
     await t.foto("confirmacao-claro-390");
+    certo(e, json(await t.p.$$eval("#vista-missao .btn-primario", function (l) { return l.filter(function (x) { return x.offsetParent; }).map(function (x) { return x.id; }); })) === '["btn-dias-salvar"]', "na conferência, o único botão principal é o de salvar");
     await t.p.click("#btn-dias-voltar");
     certo(e, await t.ve("dias-escolha") && await t.texto("dias-contador") === "5 de 5 dias marcados.", "voltar guarda a escolha");
     await t.p.click("#btn-dias-continuar");
@@ -195,6 +197,7 @@ var CASOS = {
     await t.p.click("#btn-abandonar");
     certo(e, /Dá para mudar sem perder a missão\./.test(await t.p.innerText("#confirma")), "abandonar: falta o outro caminho");
     await t.foto("abandonar-claro-390");
+    certo(e, await t.texto("btn-continuar") === "Continuar para abandonar", "abandonar: o botão não diz para que continua");
     await t.p.click("#btn-caminho-dias");
     certo(e, await t.ve("dias-escolha") && !(await t.ve("confirma")) && await t.foco() === "dias-titulo", "o caminho não abre a escolha");
     await t.p.click("#btn-dias-cancelar");
@@ -251,6 +254,28 @@ var CASOS = {
     await t.p.waitForSelector("#dias-ok:not([hidden])");
     certo(e, t.pedidos.length === 1, "dois toques fizeram " + t.pedidos.length + " pedidos");
     await t.c.close();
+  },
+  /* O visto do dia marcado tem de aparecer (3:1 ou mais) nos dois temas, na Missão. */
+  visto: async function (mock, m, e) {
+    var cores = { claro: "rgb(255, 255, 255)", escuro: "rgb(45, 242, 208)" };
+    for (var tema of Object.keys(cores)) {
+      var t = await abrir(mock, "mudar-dias", m, { tema: tema });
+      await t.p.click("#btn-mudar-dias");
+      await t.p.waitForTimeout(150);
+      var v = await t.p.evaluate(function () {
+        var caixa = document.querySelector("#dias-grade input:checked + .dia-caixa");
+        function luz(c) {
+          var p = c.match(/[\d.]+/g).slice(0, 3).map(function (x) { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+          return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+        }
+        var cor = getComputedStyle(caixa.querySelector(".dia-visto")).color;
+        var a = luz(cor), b = luz(getComputedStyle(caixa).backgroundColor);
+        return { cor: cor, razao: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      });
+      certo(e, v.razao >= 3, tema + ": o visto não aparece no dia marcado, contraste " + v.razao.toFixed(2));
+      certo(e, v.cor === cores[tema], tema + ": cor do visto " + v.cor);
+      await t.c.close();
+    }
   },
   estreito: async function (mock, m, e) {
     var t = await abrir(mock, "mudar-dias-duo", m, { largura: 160, tema: "escuro" });
@@ -310,6 +335,7 @@ var MUTANTES = [
   { nome: "resposta perdida vira «não mudaram»", casos: ["semRede"], arquivo: "mudar-dias.js", de: 'mostrarAviso(alerta, "rede", TEXTOS.semCerteza)', para: 'mostrarAviso(alerta, "rede", TEXTOS.semRede)' },
   { nome: "não confere a já trocada", casos: ["outroAparelho"], arquivo: "mudar-dias.js", de: 'r.dados.code === "already_changed"', para: "false" },
   { nome: "dois toques, dois pedidos", casos: ["doisToques"], arquivo: "mudar-dias.js", de: "if (salvando || !liberado", para: "if (!liberado" },
+  { nome: "visto da cor do fundo no claro", casos: ["visto"], arquivo: "dias-grade.css", de: "color: var(--sel-visto);", para: "color: var(--accent);" },
   { nome: "a 200% os dias saem da tela", casos: ["estreito"], arquivo: "dias-grade.css", de: "repeat(2, minmax(0, 1fr))", para: "repeat(7, 44px)" }
 ];
 

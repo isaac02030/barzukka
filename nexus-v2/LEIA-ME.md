@@ -338,7 +338,7 @@ O placar só aparece no Rival ativo. A primeira linha é «Você». A outra é o
 
 `?cenario=link-fake` só mostra um link em `localhost` ou `127.0.0.1`. O endereço fica em `dev/convite-exemplo.js`. A checagem é `node nexus-v2/dev/checar-convite-exemplo.js`. Em outro host, a página não carrega esse arquivo.
 
-«Abandonar missão» fica no fim da página, longe dos botões de cima. O primeiro passo diz o que acontece e o botão é «Continuar». O segundo pergunta «Abandonar mesmo?» e o botão é «Sim, abandonar». «Cancelar» fica nos dois. O pedido `POST /api/missions/:id/abandon` só sai no segundo. No Solo, a missão termina e a pessoa não registra mais os dias dela. Com par, quem sai é removido e a outra pessoa continua em Solo. A tela não chama `continue-solo`. Se falhar ou estiver sem internet, a missão continua na tela.
+«Abandonar missão» fica no fim da página, longe dos botões de cima. O primeiro passo diz o que acontece e o botão é «Continuar para abandonar». O segundo pergunta «Abandonar mesmo?» e o botão é «Sim, abandonar». «Cancelar» fica nos dois. O pedido `POST /api/missions/:id/abandon` só sai no segundo. No Solo, a missão termina e a pessoa não registra mais os dias dela. Com par, quem sai é removido e a outra pessoa continua em Solo. A tela não chama `continue-solo`. Se falhar ou estiver sem internet, a missão continua na tela.
 
 No mock, com a sessão já gravada:
 

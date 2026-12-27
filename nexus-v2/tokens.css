@@ -84,6 +84,7 @@
   --aba-luz: transparent;
   --sel-fundo: var(--accent);
   --sel-texto: var(--accent-text);
+  --sel-visto: var(--accent-text);
   --sel-borda: 1px;
   --trilha-a: var(--accent);
   --trilha-b: var(--accent);
@@ -138,6 +139,7 @@
        cheio fica só no botão principal (revisão da Clara, PR 27). */
     --sel-fundo: var(--surface);
     --sel-texto: var(--text);
+    --sel-visto: var(--accent);
     --sel-borda: 2px;
     /* Trilha de luz (spec da Clara): aqua → ciano, halo curto no fio. */
     --trilha-a: #2DF2D0;
@@ -190,6 +192,7 @@
   --aba-luz: var(--grad);
   --sel-fundo: var(--surface);
   --sel-texto: var(--text);
+  --sel-visto: var(--accent);
   --sel-borda: 2px;
   /* Trilha de luz (spec da Clara): aqua → ciano, halo curto no fio. */
   --trilha-a: #2DF2D0;
@@ -220,6 +223,7 @@
   --aba-luz: transparent;
   --sel-fundo: var(--accent);
   --sel-texto: var(--accent-text);
+  --sel-visto: var(--accent-text);
   --sel-borda: 1px;
   --trilha-a: var(--accent);
   --trilha-b: var(--accent);

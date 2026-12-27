@@ -90,7 +90,7 @@
 
 .dia input:checked + .dia-caixa .dia-visto {
   visibility: visible;
-  color: var(--accent);
+  color: var(--sel-visto);
 }
 
 .dia input:focus-visible + .dia-caixa {
