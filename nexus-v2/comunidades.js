@@ -181,6 +181,7 @@
   async function carregar() {
     var meu = ++ciclo;
     mostrarVista("carregando");
+    if (window.NexusSaldo) NexusSaldo.esconder();
     B.esconderAviso(document.getElementById("alerta-entrar"));
     if (B.semRedeAgora()) return abrirAviso("rede", T.listaSemRede);
     var pedidos = await Promise.all([NexusApi.listarComunidades(), NexusApi.listarMissoes()]);
@@ -208,6 +209,8 @@
     pintarArea(area);
     mostrarVista("lista");
     focarTitulo();
+    /* Só com a lista na tela: nunca no erro nem no pedido de idade. */
+    if (window.NexusSaldo) NexusSaldo.aba(pedidos[1].ok ? pedidos[1].dados : null);
     NexusAbas.concluirRolagem();
   }
 

@@ -44,6 +44,14 @@ window.NexusMoedas = {
     erroTrocar: "Não deu para trocar agora. Confira seu saldo e tente de novo.",
     semRede: "Sem internet. Para mudar o cantinho, conecte e tente de novo.",
     indisponivel: "Isso ainda não está disponível. Suas pegadas estão guardadas.",
+    /* Saldo no canto e aviso (spec da Clara, 27/12). «avisoUma» é PROPOSTA. */
+    cantoUma: "Cantinho do urso, 1 pegada",
+    canto: "Cantinho do urso, {n} pegadas",
+    avisoTitulo: "O urso tem um cantinho",
+    aviso: "Você já tem {n} pegadas. Dá para experimentar as peças sem gastar.",
+    avisoUma: "Você já tem 1 pegada. Dá para experimentar as peças sem gastar.",
+    avisoVer: "Ver o Cantinho",
+    avisoNao: "Agora não",
     /* Ajustes › Meus dados (frases novas, para a Clara). */
     dadosTitulo: "Pegadas e Cantinho",
     dadosSaldo: "Saldo: {n}",
@@ -97,6 +105,24 @@ window.NexusMoedas = {
       svg.appendChild(dedo);
     });
     return svg;
+  },
+  /* Marcas do aviso: só neste aparelho, uma por conta. Saem junto com a sessão
+     (nexusLimparSessao apaga as chaves nexus_v2_). null = não dá para ler. */
+  marcas: function (conta) {
+    try {
+      var m = JSON.parse(localStorage.getItem("nexus_v2_aviso_canto_" + conta) || "{}") || {};
+      return { abriu: m.abriu === true, vezes: Number(m.vezes) || 0, ultima: Number(m.ultima) || 0 };
+    } catch (erro) {
+      return null;
+    }
+  },
+  guardarMarcas: function (conta, marcas) {
+    try {
+      localStorage.setItem("nexus_v2_aviso_canto_" + conta, JSON.stringify(marcas));
+      return true;
+    } catch (erro) {
+      return false;
+    }
   },
   preencher: function (texto, valores) {
     return String(texto).replace(/\{(\w+)\}/g, function (_, k) {

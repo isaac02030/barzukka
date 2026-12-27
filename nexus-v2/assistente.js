@@ -144,6 +144,7 @@
     ajuda.hidden = false;
     var secao = elemento("assistente");
     if (secao) secao.classList.add("crise");
+    if (window.NexusSaldo) NexusSaldo.ajuda();
     /* Crise nunca mostra urso, nem no escuro. */
     var urso = elemento("urso-hoje");
     if (urso) urso.hidden = true;

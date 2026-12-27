@@ -196,6 +196,8 @@ function nexusAjudaApareceu() {
   nexusMarcarUrso(false);
   nexusLerUrsoSim();
   try { if (window.NexusUrso) window.NexusUrso.desistir(); } catch (erro) {}
+  /* Nem o saldo do canto, nem o aviso do Cantinho (saldo.js). */
+  try { if (window.NexusSaldo) window.NexusSaldo.ajuda(); } catch (erro) {}
   /* Com a ajuda na tela, nenhum urso (Hoje, Missão ou Comunidade). */
   try {
     Array.prototype.forEach.call(document.querySelectorAll(".urso"), function (caixa) { caixa.hidden = true; });
