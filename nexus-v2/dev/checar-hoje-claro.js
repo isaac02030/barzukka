@@ -123,11 +123,16 @@ function noHoje(t) {
     function v(id) { var e = document.getElementById(id); return e && e.checkVisibility() ? e : null; }
     function topo(id) { var e = v(id); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }
     var b = v("btn-registrar");
+    var aberta = v("escolha") && document.querySelector("#escolha .escolha-aberta");
     var nome = b && b.querySelector(".btn-registrar-nome");
     var ajuda = document.getElementById("link-ajuda").getBoundingClientRect();
     return {
       texto: document.getElementById("conteudo").innerText,
-      titulo: v("titulo-missao") ? v("titulo-missao").textContent : "",
+      titulo: v("titulo-missao") ? v("titulo-missao").textContent : aberta ? aberta.querySelector(".escolha-nome").textContent : "",
+      minimo: v("minimo") ? v("minimo").textContent : null, dia: v("dia-numero") ? v("dia-numero").textContent : v("dia-numero-recuperacao") ? v("dia-numero-recuperacao").textContent : "",
+      trilha: (v("regua") || v("regua-recuperacao") || { getAttribute: String }).getAttribute("aria-label"), par: v("linha-par") ? v("linha-par").textContent : "",
+      vista: document.querySelector(".vista:not([hidden])").id, foco: document.activeElement.value || document.activeElement.id,
+      opcoes: Array.from(document.querySelectorAll("#escolha input")).filter(function (x) { return x.checkVisibility(); }).map(function (x) { return [x.value, x.checked, x.closest("label").innerText.replace(/\s+/g, " ").trim()]; }),
       botao: b ? b.textContent : null, nome: nome ? nome.textContent : "", rotulo: b ? b.getAttribute("aria-label") : null, href: b ? b.getAttribute("href") : null,
       altura: b ? Math.round(b.getBoundingClientRect().height) : 0,
       linhasDoNome: nome ? Math.round(nome.getBoundingClientRect().height / parseFloat(getComputedStyle(nome).lineHeight)) : 0,
@@ -157,6 +162,16 @@ async function registrar(t) {
   await t.p.fill("#nota", "Fiz o combinado de hoje com calma.");
   await t.p.click("#btn-registrar");
   await t.p.waitForURL(/hoje\.html/);
+  await assentar(t);
+}
+async function escolher(t, id) {
+  await t.p.locator("#escolha label").filter({ has: t.p.locator('input[value="' + id + '"]') }).click();
+  await t.p.waitForTimeout(80);
+}
+/* Letra a 200% como a do celular: já vale quando a tela abre. */
+async function letraGrande(t) {
+  await t.c.addInitScript(function () { document.addEventListener("readystatechange", function () { document.documentElement.style.fontSize = "200%"; }); });
+  await t.p.reload();
   await assentar(t);
 }
 /* FIM-DO-APOIO */
@@ -279,7 +294,8 @@ var CASOS = {
           var x = lista.filter(function (y) { return y.m.id === id; })[0];
           var v = await noHoje(t);
           botaoDe(v, x, nome, e);
-          if (v.titulo !== x.m.title) e.push(nome + ": o cartão é de outra missão: " + v.titulo);
+          if (v.titulo !== x.m.title || v.minimo !== x.m.daily_minimum) e.push(nome + ": o cartão é de outra missão: " + v.titulo + " / " + v.minimo);
+          if (json(v.opcoes.map(function (o) { return Number(o[0]); })) !== json(lista.map(function (y) { return y.m.id; }))) e.push(nome + ": a ordem da lista mudou: " + json(v.opcoes));
           if (e.length) return;
           await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
           await assentar(t);
@@ -295,7 +311,7 @@ var CASOS = {
       } finally { await t.c.close(); }
     }
   },
-  /* «Registrar» da linha e a troca da conversa: o botão grande não muda de missão. */
+  /* A troca da conversa não muda o botão; escolher na lista muda, e o dia vai para a escolhida. */
   trocarMissao: async function (m, e) {
     var t = await abrir("hoje.html", { lista: [ler10(), andar(), mesa()], mutante: m });
     try {
@@ -304,13 +320,152 @@ var CASOS = {
       var v = await noHoje(t);
       if (!/Falando sobre: Caminhar/.test(v.texto)) e.push("a conversa não trocou de missão");
       botaoDe(v, t.lista[0], "trocou a missão da conversa", e);
-      await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.locator(".btn-registrar-linha").nth(1).click()]);
+      await escolher(t, 73);
+      await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
       await assentar(t);
       var r = await noRegistro(t);
-      if (r.nome !== "Arrumar a mesa") e.push("a linha abriu o registro de outra missão: " + r.nome);
+      if (r.nome !== "Arrumar a mesa") e.push("a escolhida abriu o registro de outra missão: " + r.nome);
       await registrar(t);
-      if (t.posts[0].mission_id !== 73) e.push("⚠️ a linha registrou a missão " + t.posts[0].mission_id);
+      if (t.posts[0].mission_id !== 73) e.push("⚠️ a escolhida registrou a missão " + t.posts[0].mission_id);
     } finally { await t.c.close(); }
+  },
+  /* ⚠️ A lista do alto: indo e voltando entre as 3, a tela inteira e o botão são da aberta;
+     registrar cada uma, voltar do registro sem registrar, e sem internet. */
+  escolherNaLista: async function (m, e) {
+    var par = { mode: "parceiro", user_id: 900, user_name: "Ana", partner_id: EU, partner_name: "eu_mesma" };
+    var lista = [ler10(), andar(), duo({ id: 73, dia: 9, feitos: [8], par: [9], minimo: "Três páginas", mais: par })];
+    var t = await abrir("hoje.html", { lista: lista, mutante: m });
+    async function conferir(id, onde, fora) {
+      var x = lista.filter(function (y) { return y.m.id === id; })[0];
+      var v = await noHoje(t);
+      botaoDe(v, x, onde, e);
+      if (v.titulo !== x.m.title || v.minimo !== x.m.daily_minimum || v.dia !== "Dia " + x.dia + " de 30" || v.trilha.indexOf("Dia " + x.dia + " é hoje. Feitos: " + x.feitos.length + ".") === -1) e.push(onde + ": a tela é de outra missão: " + json([v.titulo, v.minimo, v.dia, v.trilha]));
+      if (!fora && v.brio !== (x.feitos.length >= 7)) e.push(onde + ": a força é de outra missão");
+      if (/Ana já registrou/.test(v.par) !== (id === 73)) e.push(onde + ": a linha da dupla é de outra missão: " + v.par);
+      if (v.opcoes.filter(function (o) { return o[1]; }).map(function (o) { return o[0]; }).join() !== String(id)) e.push(onde + ": a marcada não é a aberta " + json(v.opcoes));
+    }
+    try {
+      var v = await noHoje(t);
+      if (json(v.opcoes.map(function (o) { return o[2]; })) !== json(["Ler dez páginas Ainda não registrada", "Caminhar depois do almoço Ainda não registrada", "Ler juntos Ainda não registrada"])) e.push("lista: " + json(v.opcoes));
+      if (/Ainda não registrou o dia|Começou em/.test(v.texto)) e.push("a frase do estado ou «Começou em» continua com 3 missões");
+      if (!await t.p.evaluate(function () {
+        var fim = document.getElementById("acoes").getBoundingClientRect().top;
+        return scrollY === 0 && [].every.call(document.querySelectorAll(".escolha-item"), function (i) { var r = i.getBoundingClientRect(); return r.top >= 0 && r.bottom <= fim; });
+      })) e.push("as 3 missões não aparecem sem rolar");
+      for (var id of [73, 72, 71, 72, 73]) { await escolher(t, id); await conferir(id, "aberta a " + id); if (e.length) return; }
+      /* Teclado: seta muda a escolha, e o foco fica na opção. */
+      await t.p.focus("#escolha input:checked");
+      await t.p.keyboard.press("ArrowUp");
+      await conferir(72, "seta");
+      if ((await noHoje(t)).foco !== "72") e.push("a seta perdeu o foco: " + (await noHoje(t)).foco);
+      /* Foi ao registro e voltou sem registrar: nada foi enviado e o botão é o da aberta. */
+      await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
+      await assentar(t);
+      if ((await noRegistro(t)).nome !== "Caminhar depois do almoço") e.push("o registro abriu " + (await noRegistro(t)).nome);
+      await t.p.goBack();
+      await assentar(t);
+      var de = Number((await noHoje(t)).opcoes.filter(function (o) { return o[1]; })[0][0]);
+      await conferir(de, "voltou do registro");
+      if (e.length || t.posts.length) { e.push("voltar sem registrar enviou algo, ou a tela não bate"); return; }
+      /* Sem internet: trocar mostra a certa e não envia nada. */
+      t.fora = true;
+      await t.p.reload();
+      await assentar(t);
+      for (var fora of [73, 72, 71]) { if (fora !== 71 || (await noHoje(t)).titulo !== "Ler dez páginas") await escolher(t, fora); await conferir(fora, "sem internet, " + fora, true); }
+      await t.p.click("#btn-registrar");
+      await t.p.waitForSelector("#alerta-registro:not([hidden])");
+      if (t.posts.length) e.push("sem internet: algo foi enviado");
+      t.fora = false;
+      await t.p.reload();
+      await assentar(t);
+      /* Registrar da última para a primeira. */
+      for (var ultimo of [73, 72, 71]) {
+        if (ultimo !== 71) await escolher(t, ultimo);
+        await conferir(ultimo, "antes de registrar " + ultimo);
+        await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
+        await assentar(t);
+        await registrar(t);
+        if (t.posts[t.posts.length - 1].mission_id !== ultimo) { e.push("⚠️ registrou " + t.posts[t.posts.length - 1].mission_id + " com a " + ultimo + " aberta"); return; }
+        var d = await noHoje(t);
+        if (d.foco !== "71") e.push("depois de registrar, o foco não foi para a aberta: " + d.foco);
+        /* A registrada, aberta: «Registrada» e nenhum botão de registrar. */
+        await escolher(t, ultimo);
+        d = await noHoje(t);
+        if (d.botao !== null || !d.opcoes.some(function (o) { return Number(o[0]) === ultimo && / Registrada$/.test(o[2]); })) e.push("a registrada " + ultimo + " ainda oferece registrar: " + json([d.botao, d.opcoes]));
+        if (d.minimo !== null) e.push("a registrada ainda mostra o mínimo");
+        if (ultimo !== 71) await escolher(t, 71);
+        if (e.length) return;
+      }
+      if (t.posts.map(function (x) { return x.mission_id; }).join() !== "73,72,71") e.push("⚠️ registros: " + json(t.posts));
+      if (t.erros.length) e.push("erro de script: " + t.erros[0]);
+    } finally { await t.c.close(); }
+  },
+  /* Trocar entre uma missão de hoje e uma na volta: a lista acompanha a vista. */
+  escolherNaVolta: async function (m, e) {
+    var t = await abrir("hoje.html", { lista: [ler10({ seq: FALTOU, feitos: ate(9) }), andar(), mesa({ seq: { today_is_mission_day: false } })], mutante: m });
+    try {
+      var v = await noHoje(t);
+      if (v.vista !== "vista-recuperacao" || v.opcoes.length !== 3) e.push("a volta sem a lista: " + json([v.vista, v.opcoes]));
+      if (!(await antes(t, "acoes-recuperacao", "escolha")) || !(await antes(t, "escolha", "dia-numero-recuperacao"))) e.push("na volta, a lista não vem logo depois dos botões");
+      await escolher(t, 72);
+      v = await noHoje(t);
+      botaoDe(v, t.lista[1], "da volta para a de hoje", e);
+      if (v.vista !== "vista-dia" || v.minimo !== "Dez minutos a pé" || v.foco !== "72") e.push("da volta para a de hoje: " + json([v.vista, v.minimo, v.foco]));
+      await escolher(t, 73);
+      v = await noHoje(t);
+      if (v.botao !== null || v.minimo !== null || !/Arrumar a mesa Dia livre\./.test(v.texto.replace(/\s+/g, " "))) e.push("dia livre aberto: " + json([v.botao, v.minimo]));
+      await escolher(t, 71);
+      v = await noHoje(t);
+      botaoDe(v, t.lista[0], "de novo na volta", e);
+      if (v.vista !== "vista-recuperacao" || v.foco !== "71") e.push("de novo na volta: " + json([v.vista, v.foco]));
+      await t.p.click("#btn-registrar");
+      await t.p.waitForURL(/checkin\.html/);
+      await assentar(t);
+      await registrar(t);
+      if (t.posts[0].mission_id !== 71) e.push("⚠️ na volta, o dia foi para " + t.posts[0].mission_id);
+    } finally { await t.c.close(); }
+  },
+  /* A conversa em uso não some nem muda de missão; a ajuda de crise fica e o urso não volta. */
+  conversaAoTrocar: async function (m, e) {
+    var t = await abrir("hoje.html", { lista: [ler10(), andar(), mesa({ seq: { today_is_mission_day: false } })], mutante: m });
+    try {
+      await escolher(t, 72);
+      if (!/Falando sobre: Caminhar/.test((await noHoje(t)).texto)) e.push("conversa vazia: não acompanhou a aberta");
+      await t.p.fill("#assistente-pergunta", "Como começo?");
+      await escolher(t, 71);
+      if (await t.p.inputValue("#assistente-pergunta") !== "Como começo?" || !/Falando sobre: Caminhar/.test((await noHoje(t)).texto)) e.push("trocar de missão apagou a pergunta ou mudou a conversa");
+      await t.c.route("**/api/assistant/mission", function (r) { return r.fulfill({ json: { crisis: true, message: "Teste de ajuda." }, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+      await t.p.click("#assistente-enviar");
+      await t.p.waitForSelector("#assistente-ajuda:not([hidden])");
+      for (var id of [73, 72, 71]) {
+        await escolher(t, id);
+        var v = await noHoje(t);
+        if (!await t.p.isVisible("#assistente-ajuda") || v.ursos || v.texto.indexOf("Teste de ajuda.") === -1) e.push("⚠️ trocar de missão tirou a ajuda de crise ou trouxe o urso: " + v.ursos);
+      }
+    } finally { await t.c.close(); }
+  },
+  /* A lista em tela estreita, com letra a 200% e nome enorme: 44 px, nada cortado nem rolagem lateral. */
+  listaApertada: async function (m, e) {
+    for (var c of [[390, 844, 100], [320, 640, 100], [320, 640, 200], [160, 422, 100]]) {
+      var t = await abrir("hoje.html", { lista: [ler10(), andar({ titulo: LONGO }), mesa({ titulo: "Desproporcionalíssimamente", feitos: ate(3) })], mutante: m, largura: c[0], altura: c[1] });
+      try {
+        if (c[2] !== 100) await letraGrande(t);
+        for (var id of [71, 72, 73]) {
+          await escolher(t, id);
+          var r = await t.p.evaluate(function () {
+            var d = document.documentElement;
+            return { lado: d.scrollWidth > d.clientWidth, ruins: [].map.call(document.querySelectorAll(".escolha-item"), function (i) {
+              var l = i.querySelector("label").getBoundingClientRect(), n = i.querySelector(".escolha-nome");
+              var fora = [].some.call(i.querySelectorAll("*"), function (x) { var q = x.getBoundingClientRect(), k = i.getBoundingClientRect(); return q.width && (q.right > k.right + 1 || q.bottom > k.bottom + 1); });
+              var b = i.querySelector("input").getBoundingClientRect();
+              if (Math.abs(b.width - b.height) > 0.5 || b.width > 21) fora = true;
+              return { alto: l.height, corta: n.scrollHeight > n.clientHeight + 2, fora: fora, aberta: i.classList.contains("escolha-aberta") };
+            }) };
+          });
+          if (r.lado || r.ruins.some(function (x) { return x.alto < 44 || x.fora || (x.corta && (x.aberta || c[2] === 200 || c[0] === 160)); })) e.push("lista apertada " + c.join("/") + ", " + id + ": " + json(r));
+        }
+      } finally { await t.c.close(); }
+    }
   },
   /* A missão pedida acabou em outro aparelho: a tela para, nunca cai em outra. */
   pedidaAcabou: async function (m, e) {
@@ -534,6 +689,15 @@ var CASOS = {
 };
 
 var MUTANTES = [
+  { nome: "⚠️ o nome é de uma missão e o registro vai para outra", casos: ["escolherNaLista"], arquivo: "hoje.js", de: 'comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), modelo)', para: 'comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), (missoesDoDia || [modelo])[0])' },
+  { nome: "⚠️ trocar de missão não troca o botão", casos: ["escolherNaLista"], arquivo: "hoje.js", de: "  pintarAcao(modelo, semRede);\n", para: "  if (!trocando) pintarAcao(modelo, semRede);\n" },
+  { nome: "a marcada não é a aberta", casos: ["escolherNaLista"], arquivo: "hoje.js", de: "var ehEla = bola.value === String(aberta.id);", para: "var ehEla = bola.value === String(missoesDoDia[0].id);" },
+  { nome: "sem internet, a outra missão sem os dias dela", casos: ["escolherNaLista"], arquivo: "hoje.js", de: "linhas: modelos.map(copiaDoModelo)", para: "linhas: modelos.map(function (x) { return Object.assign(copiaDoModelo(x), { feitos: [] }); })" },
+  { nome: "a volta com a lista no fim", casos: ["escolherNaVolta"], arquivo: "hoje.js", de: 'document.getElementById("acoes-recuperacao").after(escolha)', para: 'document.getElementById("vista-recuperacao").appendChild(escolha)' },
+  { nome: "trocar apaga a conversa", casos: ["conversaAoTrocar"], arquivo: "assistente.js", de: "    if (!emUso) {", para: "    if (true) {" },
+  { nome: "⚠️ trocar apaga a ajuda de crise", casos: ["conversaAoTrocar"], arquivo: "assistente.js", de: 'if (!secao || (secao.classList && secao.classList.contains("crise"))) return;', para: "return preparar(modelo, semRede, varias);" },
+  { nome: "⚠️ trocar traz o urso na crise", casos: ["conversaAoTrocar"], arquivo: "hoje.js", de: 'if (trocando && document.getElementById("assistente").classList.contains("crise")) return;', para: "" },
+  { nome: "a 200%, o nome da lista corta", casos: ["listaApertada"], arquivo: "hoje.css", de: "@container (max-width: 14em)", para: "@container (max-width: 1em)" },
   { nome: "o botão sem o nome", casos: ["missaoCerta"], arquivo: "hoje.js", de: "modelo && modelo.varias === true &&", para: "false &&" },
   { nome: "o nome aparece com uma missão só", casos: ["umaMissao"], arquivo: "hoje.js", de: "modelo && modelo.varias === true &&", para: "modelo &&" },
   { nome: "o nome é o da primeira da lista", casos: ["missaoCerta"], arquivo: "hoje.js", de: "modelo.titulo.trim() : \"\";\n  if (!nome) {\n    botao", para: "(missoesDoDia || [modelo])[0].titulo.trim() : \"\";\n  if (!nome) {\n    botao" },
@@ -591,6 +755,8 @@ async function prints() {
     "hoje-3-missoes-nome-comprido": ["hoje.html", function () { return [ler10({ titulo: LONGO }), andar(), mesa()]; }],
     "hoje-3-missoes-uma-feita": ["hoje.html", function () { return [ler10(FEITA), andar(), mesa()]; }],
     "hoje-3-missoes-sem-internet": ["hoje.html", function () { return [ler10(), andar(), mesa()]; }, true],
+    "hoje-2-missoes": ["hoje.html", function () { return [ler10(), andar()]; }],
+    "volta-3-missoes-uma-feita": ["hoje.html", function () { return [ler10({ seq: FALTOU, feitos: ate(9) }), andar({ feitos: ate(5) }), mesa()]; }],
     "hoje-neutro": ["hoje.html", function () { return [ler10({ feitos: ate(12), seq: { relapse_days: [12] } })]; }],
     "hoje-convidada-do-duo": ["hoje.html", function () { return [duo({ feitos: [1, 4], par: [1, 5] })]; }],
     "volta-1-missao": ["hoje.html", function () { return [ler10({ seq: FALTOU, feitos: ate(9) })]; }],
@@ -615,7 +781,7 @@ async function prints() {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v126"') === -1) falhas.push("o cache não está em nexus-v2-v126");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v127"') === -1) falhas.push("o cache não está em nexus-v2-v127");
   if (ler("moedas-textos.js").indexOf('"A forma muda os quadradinhos dos dias que você cumpriu."') === -1) falhas.push("Moedas: falta a frase da forma");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });
   if (falhas.length) throw new Error(falhas.join("; "));

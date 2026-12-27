@@ -25,6 +25,7 @@ var FEITO = "Registro feito. Palavra cumprida hoje.";
 var DIFICIL = "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu.";
 var PENDENTE = "Ainda não registrou o dia.";
 var PONTO = "zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z";
+var TRACO = "M5 12.5l4.5 4.5L19 7.5";
 var CHECK = "zM8 12.5l2.6 2.6L16.5 9";
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 
@@ -146,7 +147,7 @@ function lerHoje() {
   return {
     vista: (document.querySelector(".vista:not([hidden])") || {}).id || "",
     estado: bloco(document.getElementById("estado")),
-    linhas: Array.prototype.map.call(document.querySelectorAll(".linha-outra-estado"), bloco).filter(function (l) { return l.texto !== "Dia livre."; }),
+    linhas: Array.prototype.map.call(document.querySelectorAll(".escolha-item:not(.escolha-aberta) .escolha-estado"), bloco).filter(function (l) { return l.texto !== "Dia livre."; }),
     tudo: document.body.innerText + Array.prototype.map.call(document.querySelectorAll("[aria-label]"), function (x) { return x.getAttribute("aria-label"); }).join(" "),
     ajuda: [].map.call(document.querySelectorAll("#link-ajuda, .assistente.crise"), function (x) { return x.outerHTML; }).join(""),
     guarda: JSON.stringify(localStorage) + JSON.stringify(sessionStorage),
@@ -190,12 +191,12 @@ CASOS.varias = async function (m) {
   var fora = await abrir("hoje.html", { email: FEITAS, seq: function (s) { s.relapse_days = s.day === 12 ? [] : [s.day]; }, mutante: m });
   var s = await comoEsta(fora);
   if (s.estado.texto !== FEITO) e.push("várias, limite em outra: a aberta, comum, não muda");
-  if (!s.linhas.length || s.linhas.some(function (l) { return l.texto !== "Registrado." || l.desenho.indexOf(PONTO) === -1 || l.corIcone !== s.texto; })) e.push("várias, limite em outra: a linha dela, sem check e na cor do texto (" + JSON.stringify(s.linhas) + ")");
+  if (!s.linhas.length || s.linhas.some(function (l) { return l.texto !== "Registrada" || l.desenho.indexOf(PONTO) === -1 || l.corIcone !== s.texto; })) e.push("várias, limite em outra: a linha dela, sem check e na cor do texto (" + JSON.stringify(s.linhas) + ")");
   await fora.ctx.close();
   var aberta = await abrir("hoje.html", { email: FEITAS, seq: function (q) { q.relapse_days = q.day === 12 ? [12] : []; }, mutante: m });
   s = await comoEsta(aberta);
   conferir(e, "várias, limite na aberta", s, "neutro");
-  if (!s.linhas.length || s.linhas.some(function (l) { return l.desenho.indexOf(CHECK) === -1 || l.corIcone !== s.acento; })) e.push("várias, limite na aberta: as outras não mudam");
+  if (!s.linhas.length || s.linhas.some(function (l) { return l.desenho.indexOf(TRACO) === -1 || l.corIcone !== s.sucesso; })) e.push("várias, limite na aberta: as outras não mudam");
   await aberta.ctx.close();
   return e;
 };
@@ -291,10 +292,10 @@ var MUTANTES = [
   { nome: "check no limite", caso: "hoje", arquivo: "hoje.js", de: "el.replaceChildren(icone(DESENHO_PONTO), texto);", para: "el.replaceChildren(icone(DESENHO_CHECK), texto);" },
   { nome: "cor de sucesso no limite", caso: "hoje", arquivo: "hoje.js", de: '"estado estado-neutro"', para: '"estado estado-feito"' },
   { nome: "check na linha da outra missão", caso: "varias", arquivo: "hoje.js", de: "icone(neutro ? DESENHO_PONTO : dificil", para: "icone(dificil" },
-  { nome: "cor de acento na linha da outra missão", caso: "varias", arquivo: "hoje.css", de: ".estado-neutro,\n.linha-outra-estado.linha-outra-neutra .icone {", para: ".estado-neutro {" },
+  { nome: "cor de acento na linha da outra missão", caso: "varias", arquivo: "hoje.css", de: ".escolha-neutra {\n  color: var(--text);", para: ".escolha-neutra {\n  color: var(--success);" },
   { nome: "sem internet volta a elogiar", caso: "semRede", arquivo: "hoje.js", de: "(!!semRede && !hojeEhDificil(modelo))", para: "false" },
   { nome: "sem internet apaga o dia difícil", caso: "semRede", arquivo: "hoje.js", de: "(!!semRede && !hojeEhDificil(modelo))", para: "!!semRede" },
-  { nome: "guarda a marca no aparelho", caso: "semRede", arquivo: "hoje.js", de: "      dificeis: modelo.dificeis,\n", para: "      dificeis: modelo.dificeis, recaidaHoje: modelo.recaidaHoje,\n" },
+  { nome: "guarda a marca no aparelho", caso: "semRede", arquivo: "hoje.js", de: "    dificeis: modelo.dificeis,\n", para: "    dificeis: modelo.dificeis, recaidaHoje: modelo.recaidaHoje,\n" },
   { nome: "check-in elogia o limite", caso: "checkin", arquivo: "checkin.js", de: "neutro ? TEXTO_LIMITE : ", para: "" },
   { nome: "check-in com check no limite", caso: "checkin", arquivo: "checkin.js", de: "icone(neutro ? DESENHO_PONTO : ", para: "icone(false ? 0 : " },
   { nome: "check-in com cor de sucesso no limite", caso: "checkin", arquivo: "checkin.css", de: ".sucesso-neutro {\n  color: var(--text);", para: ".sucesso-neutro {" },
@@ -319,7 +320,7 @@ async function tirarPrints() {
   for (var nome of Object.keys(telas)) for (var escuro of [false, true]) {
     var t = await abrir("hoje.html", Object.assign({ escala: 2, escuro: escuro }, telas[nome]));
     if (telas[nome].off) await t.ir("hoje.html?rede=off");
-    if (telas[nome].linhas || telas[nome].desce) await t.p.evaluate(function (sel) { document.querySelector(sel).scrollIntoView({ block: "center" }); }, telas[nome].linhas ? "#bloco-varias" : "#estado");
+    if (telas[nome].linhas || telas[nome].desce) await t.p.evaluate(function (sel) { document.querySelector(sel).scrollIntoView({ block: "center" }); }, telas[nome].linhas ? "#escolha" : "#estado");
     await t.p.waitForTimeout(200);
     await t.p.screenshot({ path: path.join(PASTA, "hoje-" + nome + (escuro ? "-escuro" : "-claro") + ".png") });
     await t.ctx.close();

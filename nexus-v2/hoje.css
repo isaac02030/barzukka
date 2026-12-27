@@ -213,8 +213,7 @@ body:has(.tela-hoje) {
 }
 
 /* «Passei do limite»: texto e ícone na cor do texto, sem a cor de sucesso. */
-.estado-neutro,
-.linha-outra-estado.linha-outra-neutra .icone {
+.estado-neutro {
   color: var(--text);
 }
 
@@ -532,95 +531,170 @@ body:has(.tela-hoje) {
 }
 
 /* ---------- Várias missões (spec da Clara, 01/12) ----------
-   Uma frase de contagem no topo, sem barra. As outras missões em linhas
-   separadas por fio, sem cartão; «Registrar» é contorno (a luz fica na
-   missão aberta). Em tela estreita o botão desce para baixo do nome. */
+   Uma frase de contagem no topo, sem barra, e a lista das missões. */
 .contagem-missoes {
   margin: 0;
   font: var(--text-body);
   color: var(--text);
 }
 
-.bloco-varias {
+/* A lista do alto (Clara, 27/12): opções de verdade (radio), a aberta com borda
+   cheia e o mínimo dentro. A linha inteira é o alvo. */
+.escolha {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  container-type: inline-size;
+}
+
+.escolha-lista {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.outras-missoes {
+.escolha-item {
+  border: 1px solid var(--borda-cartao, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.escolha-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.escolha-linha:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.escolha-bola {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 20px;
+  min-width: 0;
+  height: 20px;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--border);
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  appearance: none;
+  cursor: inherit;
 }
 
-.linha-outra {
+.escolha-bola:focus-visible {
+  outline: none;
+}
+
+.escolha-bola:checked {
+  border: 6px solid var(--accent);
+}
+
+.escolha-textos {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  min-height: 56px;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.linha-outra-textos {
-  flex: 1 1 10rem;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  overflow-wrap: break-word;
 }
 
-.linha-outra-nome {
-  margin: 0;
+/* Fechada, o nome vai até 2 linhas; o leitor de tela ouve inteiro, e abrir mostra tudo. */
+.escolha-nome {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font: var(--text-label);
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
-.linha-outra-minimo {
-  margin: 0;
+.escolha-estado {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   font: var(--text-small);
   color: var(--text-muted);
 }
 
-.linha-outra-estado {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font: var(--text-small);
-  color: var(--text);
+.escolha-estado .icone {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
 }
 
-.linha-outra-estado .icone {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
+.escolha-feita {
+  color: var(--success);
+}
+
+.escolha-dificil .icone {
   color: var(--accent);
 }
 
-.btn-registrar-linha {
-  flex: 0 0 auto;
-  min-height: var(--target);
-  min-width: var(--target);
+.escolha-neutra {
+  color: var(--text);
 }
 
-@media (max-width: 300px) {
-  /* Em coluna, o texto não pode crescer na altura (o flex-basis de 10rem
-     virava 160 px de vão): nome, mínimo e estado ou botão logo em seguida. */
-  .linha-outra {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
+.escolha-aberta {
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+}
+
+.escolha-aberta .escolha-nome {
+  display: block;
+  font: var(--text-title);
+}
+
+.escolha-detalhes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3) calc(var(--space-4) + 20px + var(--space-3));
+}
+
+.escolha-detalhes:not(:has(> :not([hidden], :empty))) {
+  display: none;
+}
+
+.escolha-detalhes .rotulo-minimo {
+  margin-bottom: 0;
+}
+
+/* Letra a 200%: nenhum nome cortado e o texto usa a largura toda. */
+@container (max-width: 14em) {
+  .escolha-linha {
+    gap: var(--space-2);
+    padding: var(--space-2);
   }
 
-  .linha-outra-textos {
-    flex: 0 0 auto;
-    width: 100%;
+  .escolha-bola {
+    width: 16px;
+    height: 16px;
   }
 
-  .btn-registrar-linha {
-    align-self: stretch;
+  .escolha-bola:checked {
+    border-width: 5px;
+  }
+
+  .escolha-estado {
+    flex-wrap: wrap;
+  }
+
+  .escolha-nome {
+    display: block;
+  }
+
+  .escolha-detalhes {
+    padding: 0 var(--space-2) var(--space-2);
   }
 }
 

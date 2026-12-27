@@ -185,14 +185,14 @@ var CASOS = {
       await c.route(/localhost:3000\/api\/missions(\/8)?(\?.*)?$/, function (r) { return r.fulfill({ json: /\/8/.test(r.request().url()) ? solo : [solo, duo], headers: { "access-control-allow-origin": "*" } }); });
       await c.route(/localhost:3000\/api\/checkins\/8/, function (r) { return r.fulfill({ json: /streak/.test(r.request().url()) ? seq : { progress: {}, day: 5 }, headers: { "access-control-allow-origin": "*" } }); });
       await p.reload();
-      await p.waitForSelector(".linha-outra", { state: "attached" });
+      await p.waitForSelector(".escolha-item", { state: "attached" });
     } });
     var linha = ((h.varias || {}).linhas || []).filter(function (l) { return l.id === 7; })[0];
     if (!linha || json(linha.dificeis) !== "[]") e.push("cartão do Duo com o dia difícil do par: " + json(linha));
   },
   /* Sem internet, com a cópia suja da versão anterior. */
   copiaSuja: async function (m, e) {
-    var suja = { nexus_v2_hoje: copiaDoHoje(SUJA), nexus_v2_missao: copiaDaMissao({ feitos: DELE, dificeis: [2, 5] }), nexus_v2_hoje_varias: JSON.stringify({ versao: 1, aberta: 8, linhas: [{ id: 7, titulo: "Duo", hojeFeito: false, dia: 5, dificeis: [2, 5] }, { id: 9, titulo: "Minha", hojeFeito: true, dia: 5, dificeis: [5] }] }) };
+    var suja = { nexus_v2_hoje: copiaDoHoje(SUJA), nexus_v2_missao: copiaDaMissao({ feitos: DELE, dificeis: [2, 5] }), nexus_v2_hoje_varias: JSON.stringify({ versao: 2, aberta: 8, linhas: [{ id: 7, titulo: "Duo", hojeFeito: false, dia: 5, dificeis: [2, 5] }, { id: 9, titulo: "Minha", hojeFeito: true, dia: 5, dificeis: [5] }] }) };
     var h = await ver("convidado-zero", "hoje", { mutante: m, semRede: true, local: suja });
     dias(h, [], [], "cópia suja do Hoje", e);
     if (json(h.hoje.tardios) !== "[]") e.push("cópia suja: registro tardio do par");
@@ -375,7 +375,7 @@ var MUTANTES = [
   { nome: "Missão Solo sem o Hoje some", casos: ["copiaDeQuemTemRegistros"], arquivo: "registro-dias.js", de: "} else if (missao.temPar === true) {", para: "} else {" },
   { nome: "Missão trocada pelo Hoje sem precisar", casos: ["copiaDeQuemTemRegistros"], arquivo: "registro-dias.js", de: "return hoje.feitos.indexOf(d) === -1;", para: "return true;" },
   { nome: "Missão com o registro de hoje perde o dia", casos: ["copiaDeQuemTemRegistros"], arquivo: "registro-dias.js", de: "if (Array.isArray(missao.feitos) && missao.hojeFeito !== true) {", para: "if (Array.isArray(missao.feitos)) {" },
-  { nome: "Hoje não guarda os dias", casos: ["depoisSemInternet"], arquivo: "hoje.js", de: "      feitos: modelo.feitos,\n", para: "      feitos: [],\n" }
+  { nome: "Hoje não guarda os dias", casos: ["depoisSemInternet"], arquivo: "hoje.js", de: "    feitos: modelo.feitos,\n", para: "    feitos: [],\n" }
 ];
 
 async function rodar(nome, mutante) {
@@ -386,7 +386,7 @@ async function rodar(nome, mutante) {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v126"') === -1) falhas.push("o cache não está em nexus-v2-v126");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v127"') === -1) falhas.push("o cache não está em nexus-v2-v127");
   if (/partner_name|user_name|username/.test(ler("registro-dias.js").replace(/\/\*[\s\S]*?\*\//g, ""))) falhas.push("registro-dias.js: o dono do registro não se decide pelo nome");
   if (/hasOwnProperty\.call\(todos/.test(ler("dia-30.js") + ler("registro-dias.js"))) falhas.push("a regra de quem é o registro tem de ficar só em abas.js");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });

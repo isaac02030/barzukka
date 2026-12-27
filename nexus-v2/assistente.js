@@ -708,6 +708,28 @@
     }
   }
 
+  /* No Hoje, a pessoa abriu outra missão da lista. Com a conversa em uso (escrevendo,
+     esperando, com resposta ou contexto na tela), ela fica como está e segue dizendo de
+     qual missão fala; só a linha da dupla muda. Com a ajuda de crise, nada muda. */
+  function acompanhar(modelo, semRede, varias) {
+    var secao = elemento("assistente");
+    if (!secao || (secao.classList && secao.classList.contains("crise"))) return;
+    var campo = elemento("assistente-pergunta");
+    var resposta = elemento("assistente-resposta");
+    var caixa = elemento("assistente-contexto");
+    var emUso = !secao.hidden && missaoId !== null &&
+      (ocupado || !!(campo && campo.value) || !!(resposta && resposta.textContent) || !!(caixa && !caixa.hidden));
+    if (!emUso) {
+      preparar(modelo, semRede, varias);
+      return;
+    }
+    pintarDupla(modelo, true);
+    var bloco = elemento("assistente-dupla");
+    if (bloco && bloco.classList) bloco.classList[duoAberta(modelo) || rivalAberta(modelo) ? "add" : "remove"]("com-solo");
+    var soSolo = elemento("assistente-so-solo");
+    if (soSolo) soSolo.hidden = !avisarSoSolo(modelo, true);
+  }
+
   /* A tela da dupla soma no mesmo limite (o servidor manda uses_left): o
      contador deste aparelho acompanha, para o Hoje não mostrar um número velho.
      Só o número e o dia; nada da pergunta. */
@@ -718,6 +740,7 @@
 
   window.NexusAssistente = {
     preparar: preparar,
+    acompanhar: acompanhar,
     anotarRestantes: anotarRestantes,
     TEXTO_CRISE: TEXTO_CRISE,
     LIMITE: LIMITE,

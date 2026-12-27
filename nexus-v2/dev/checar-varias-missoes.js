@@ -31,7 +31,7 @@ function quer(ok, msg) {
 }
 
 /* ---------- 1. Textos e estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v126"') !== -1, "o cache não está em nexus-v2-v126");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v127"') !== -1, "o cache não está em nexus-v2-v127");
 var abas = semComentarios(ler("abas.js"));
 quer(/id: "missao",\s*href: "minhas-missoes\.html",\s*texto: "Missões"/.test(abas), "a aba não é «Missões» abrindo Minhas missões");
 var hojeJs = semComentarios(ler("hoje.js"));
@@ -46,8 +46,9 @@ var FRASES = [
   [hojeJs, '"Você registrou {n} de {total} missões hoje."'],
   [hojeJs, '"Tudo registrado hoje."'],
   [hojeJs, '"Dia livre."'],
-  [hojeJs, '"Registrar"'],
-  [hojeJs, '"Registrado."'],
+  [hojeJs, '"Ainda não registrada"'],
+  [hojeJs, '"Registrada"'],
+  [hojeHtml, '<legend class="sr-only">Missões de hoje</legend>'],
   [hojeJs, '"Dia difícil registrado."'],
   [assistenteJs, '"Falando sobre: {missao}"'],
   [hojeHtml, ">Trocar missão</button>"],
@@ -260,18 +261,22 @@ async function casosDoNavegador() {
     quer(m3.texto.indexOf("Você registrou 0 de 2 missões hoje.") !== -1, "Hoje 3: falta a contagem «0 de 2» (o dia livre não conta)");
     quer(m3.luzes === 1, "Hoje 3: " + m3.luzes + " luzes (máximo 1)");
     var linhas = await h3.pagina.evaluate(function () {
-      return Array.from(document.querySelectorAll("#outras-missoes > li")).map(function (li) {
-        var b = li.querySelector(".btn-registrar-linha");
-        return { texto: li.innerText.replace(/\s+/g, " "), rotulo: b ? b.getAttribute("aria-label") : "", href: b ? b.getAttribute("href") : "", luz: b ? b.classList.contains("btn-luz") : false };
+      return Array.from(document.querySelectorAll("#escolha .escolha-item")).map(function (li) {
+        var b = li.querySelector("input[type=radio]");
+        return { texto: li.querySelector("label").innerText.replace(/\s+/g, " ").trim(), marcada: b.checked, id: b.value, grupo: b.name, registrar: li.querySelectorAll("a, button").length };
       });
     });
-    quer(linhas.length === 2, "Hoje 3: esperava 2 linhas, veio " + linhas.length);
-    quer(linhas[0] && linhas[0].rotulo === "Registrar o dia: Caminhar depois do almoço" && /checkin\.html\?missao=\d+$/.test(linhas[0].href) && !linhas[0].luz, "Hoje 3: a linha pendente não tem «Registrar» secundário com a missão certa (" + JSON.stringify(linhas[0]) + ")");
-    quer(linhas[1] && /Dia livre\./.test(linhas[1].texto) && !linhas[1].href, "Hoje 3: a linha do dia livre tem botão ou não diz «Dia livre.»");
+    quer(linhas.length === 3, "Hoje 3: esperava as 3 missões na lista, veio " + linhas.length);
+    quer(linhas.map(function (l) { return l.texto; }).join("|") === "Ler dez páginas Ainda não registrada|Caminhar depois do almoço Ainda não registrada|Arrumar a mesa Dia livre.", "Hoje 3: nomes ou estados " + JSON.stringify(linhas));
+    quer(linhas[0].marcada && !linhas[1].marcada && !linhas[2].marcada && linhas.every(function (l) { return l.grupo === linhas[0].grupo && !l.registrar; }), "Hoje 3: a primeira não vem marcada, ou a linha tem botão próprio " + JSON.stringify(linhas));
     var abertaHref = await h3.pagina.evaluate(function () { var b = document.getElementById("btn-registrar"); return b ? b.getAttribute("href") : ""; });
-    quer(/missao=\d+/.test(abertaHref), "Hoje 3: o registro da missão aberta não leva a missão");
-    /* Mutante: uma linha com luz própria tem de ser contada como 2.ª luz. */
-    await h3.pagina.evaluate(function () { document.querySelector(".btn-registrar-linha").classList.add("btn-luz"); });
+    quer(new RegExp("missao=" + linhas[0].id + "$").test(abertaHref), "Hoje 3: o registro da missão aberta não leva a missão");
+    /* Escolher a 2.ª: o botão passa a ser dela. */
+    await h3.pagina.locator("#escolha label").nth(1).click();
+    var segunda = await h3.pagina.evaluate(function () { var b = document.getElementById("btn-registrar"); return { rotulo: b.getAttribute("aria-label"), href: b.getAttribute("href") }; });
+    quer(segunda.rotulo === "Registrar o dia: Caminhar depois do almoço" && new RegExp("missao=" + linhas[1].id + "$").test(segunda.href), "Hoje 3: escolhida a 2.ª, o botão é " + JSON.stringify(segunda));
+    /* Mutante: uma opção com luz própria tem de ser contada como 2.ª luz. */
+    await h3.pagina.evaluate(function () { document.querySelector(".escolha-linha").classList.add("btn-luz"); });
     quer((await medir(h3)).luzes === 2, "o teste não reprovou o mutante com duas luzes");
     await h3.contexto.close();
 
@@ -280,26 +285,26 @@ async function casosDoNavegador() {
     var m3e = await medir(h3e);
     quer(m3e.scrollWidth <= 195, "Hoje 3 a 200%: rolagem lateral (" + m3e.scrollWidth + ")");
     quer(!m3e.pequenos.length, "Hoje 3 a 200%: alvos pequenos " + m3e.pequenos.join(", "));
-    await h3e.pagina.addStyleTag({ content: ".linha-outra{flex-direction:row!important;flex-wrap:nowrap!important}.linha-outra-textos{flex:0 0 auto!important;white-space:nowrap!important}" });
+    await h3e.pagina.addStyleTag({ content: ".escolha-textos{flex:0 0 auto!important;white-space:nowrap!important}" });
     quer((await medir(h3e)).scrollWidth > 195, "o teste não reprovou o mutante com a linha sem quebra a 200%");
     await h3e.contexto.close();
 
     /* Uma registrada; todas registradas (com dia difícil e dia livre). */
     var h1r = await abrir("hoje.html", "tres-uma@exemplo.com");
     var m1r = await medir(h1r);
-    quer(m1r.texto.indexOf("Você registrou 1 de 2 missões hoje.") !== -1 && m1r.texto.indexOf("Registrado.") !== -1, "Hoje 3 (uma feita): contagem ou «Registrado.»");
-    quer(/Caminhar depois do almoço/.test(await h1r.pagina.evaluate(function () { return document.getElementById("titulo-missao").textContent; })), "Hoje 3 (uma feita): a próxima pendente não abriu");
+    quer(m1r.texto.indexOf("Você registrou 1 de 2 missões hoje.") !== -1 && m1r.texto.indexOf("Registrada") !== -1, "Hoje 3 (uma feita): contagem ou «Registrada»");
+    quer(/Caminhar depois do almoço/.test(await h1r.pagina.evaluate(function () { return document.querySelector(".escolha-aberta .escolha-nome").textContent; })), "Hoje 3 (uma feita): a próxima pendente não abriu");
     await h1r.contexto.close();
     var hT = await abrir("hoje.html", "tres-todas@exemplo.com");
     var mT = await medir(hT);
     quer(mT.texto.indexOf("Tudo registrado hoje.") !== -1 && mT.texto.indexOf("Dia difícil registrado.") !== -1, "Hoje 3 (todas): falta «Tudo registrado hoje.» ou «Dia difícil registrado.»");
-    quer(mT.luzes === 0 && (await hT.pagina.locator(".btn-registrar-linha").count()) === 0, "Hoje 3 (todas): ainda oferece registrar");
+    quer(mT.luzes === 0 && (await hT.pagina.locator("#btn-registrar, #escolha a, #escolha button").count()) === 0, "Hoje 3 (todas): ainda oferece registrar");
     await hT.contexto.close();
 
     /* Caso negado: uma missão só, o Hoje fica como era. */
     var h1 = await abrir("hoje.html", "nao-registrado@exemplo.com");
     var um = await h1.pagina.evaluate(function () {
-      return { contagem: document.getElementById("contagem-missoes").hidden, bloco: document.getElementById("bloco-varias").hidden, sobre: document.getElementById("assistente-sobre").hidden, trocar: document.getElementById("assistente-trocar").hidden };
+      return { contagem: document.getElementById("contagem-missoes").hidden, bloco: document.getElementById("escolha").hidden && !document.getElementById("cartao-missao").hidden, sobre: document.getElementById("assistente-sobre").hidden, trocar: document.getElementById("assistente-trocar").hidden };
     });
     quer(um.contagem && um.bloco && um.sobre && um.trocar, "caso negado: com 1 missão apareceu contagem, linhas ou «Trocar missão» " + JSON.stringify(um));
     await h1.contexto.close();
@@ -314,8 +319,8 @@ async function casosDoNavegador() {
     if (/grande-irmao/.test(hf.pagina.url())) await hf.pagina.goto(hf.pagina.url().replace(/grande-irmao\.html.*/, "hoje.html"));
     await hf.pagina.waitForLoadState("networkidle");
     await hf.pagina.waitForTimeout(500);
-    var foco = await hf.pagina.evaluate(function () { return { id: document.activeElement && document.activeElement.id, contagem: document.getElementById("contagem-missoes").textContent, vivo: document.getElementById("contagem-missoes").getAttribute("aria-live"), titulo: document.getElementById("titulo-missao").textContent }; });
-    quer(foco.id === "titulo-missao" && foco.titulo === "Caminhar depois do almoço", "foco depois de registrar: " + JSON.stringify(foco));
+    var foco = await hf.pagina.evaluate(function () { return { aberta: !!document.activeElement.closest(".escolha-aberta"), marcada: document.activeElement.checked === true, contagem: document.getElementById("contagem-missoes").textContent, vivo: document.getElementById("contagem-missoes").getAttribute("aria-live"), titulo: document.querySelector(".escolha-aberta .escolha-nome").textContent }; });
+    quer(foco.aberta && foco.marcada && foco.titulo === "Caminhar depois do almoço", "foco depois de registrar: " + JSON.stringify(foco));
     quer(foco.contagem === "Você registrou 1 de 2 missões hoje." && foco.vivo === "polite", "depois de registrar: a contagem não foi anunciada");
     semErros("Hoje foco", hf);
     await hf.contexto.close();
@@ -325,13 +330,15 @@ async function casosDoNavegador() {
     await ho.pagina.goto("http://127.0.0.1:" + PORTA_SITE + "/nexus-v2/hoje.html?rede=off", { waitUntil: "networkidle" });
     await ho.pagina.waitForTimeout(300);
     var off = await ho.pagina.evaluate(function () {
-      var b = document.querySelector(".btn-registrar-linha");
-      return { faixa: !document.getElementById("faixa-rede").hidden, linhas: document.querySelectorAll("#outras-missoes > li").length, tag: b ? b.tagName : "" };
+      var b = document.getElementById("btn-registrar");
+      return { faixa: !document.getElementById("faixa-rede").hidden, linhas: document.querySelectorAll("#escolha .escolha-item").length, tag: b ? b.tagName : "" };
     });
-    quer(off.faixa && off.linhas === 2 && off.tag === "BUTTON", "sem internet: " + JSON.stringify(off));
-    await ho.pagina.click(".btn-registrar-linha");
+    quer(off.faixa && off.linhas === 3 && off.tag === "BUTTON", "sem internet: " + JSON.stringify(off));
+    await ho.pagina.locator("#escolha label").nth(1).click();
+    quer((await ho.pagina.evaluate(function () { return document.getElementById("btn-registrar").getAttribute("aria-label"); })) === "Registrar o dia: Caminhar depois do almoço", "sem internet: escolher não mudou o botão");
+    await ho.pagina.click("#btn-registrar");
     await ho.pagina.waitForTimeout(200);
-    quer((await ho.pagina.evaluate(function () { return document.getElementById("alerta-registro-linhas").innerText; })).indexOf("O registro não foi enviado.") !== -1, "sem internet: «Registrar» da linha não avisou");
+    quer((await ho.pagina.evaluate(function () { return document.getElementById("alerta-registro").innerText; })).indexOf("O registro não foi enviado.") !== -1, "sem internet: «Registrar o dia» não avisou");
     quer(!ho.pedidos.some(function (p) { return /\/api\/checkins$/.test(p.url); }), "sem internet: algo foi enviado");
     await ho.contexto.close();
 
@@ -356,7 +363,7 @@ async function casosDoNavegador() {
     var ds = await abrir("hoje.html", "duo-solo@exemplo.com");
     await ds.pagina.click("#assistente-trocar");
     var dsi = await ds.pagina.evaluate(function () {
-      return { aberta: document.getElementById("titulo-missao").textContent, sobre: document.getElementById("assistente-sobre").textContent, opcoes: Array.from(document.querySelectorAll(".assistente-opcao-nome")).map(function (e) { return e.textContent; }) };
+      return { aberta: document.querySelector(".escolha-aberta .escolha-nome").textContent, sobre: document.getElementById("assistente-sobre").textContent, opcoes: Array.from(document.querySelectorAll(".assistente-opcao-nome")).map(function (e) { return e.textContent; }) };
     });
     quer(dsi.aberta === "Caminhar depois do almoço" && dsi.sobre === "Falando sobre: Ler dez páginas" && dsi.opcoes.join("|") === "Ler dez páginas|Arrumar a mesa", "Duo aberta + Solo: " + JSON.stringify(dsi));
     await ds.contexto.close();
@@ -365,16 +372,14 @@ async function casosDoNavegador() {
     quer(rsi.sobre === "Falando sobre: Ler dez páginas" && rsi.trocar, "caso negado: Rival aberta + 1 Solo mostrou «Trocar missão» ou falou da Rival " + JSON.stringify(rsi));
     await rs.contexto.close();
 
-    /* 200%: botão e estado logo abaixo do texto (sem o vão de ~150 px). */
+    /* 200%: o estado logo abaixo do nome, sem vão. */
     var hv = await abrir("hoje.html", "tres@exemplo.com", 195);
     var vaos = await hv.pagina.evaluate(function () {
-      return Array.from(document.querySelectorAll(".linha-outra")).map(function (li) {
-        var t = li.querySelector(".linha-outra-textos").getBoundingClientRect();
-        var b = (li.querySelector(".btn-registrar-linha, .linha-outra-estado")).getBoundingClientRect();
-        return Math.round(b.top - t.bottom);
+      return Array.from(document.querySelectorAll(".escolha-item")).map(function (li) {
+        return Math.round(li.querySelector(".escolha-estado").getBoundingClientRect().top - li.querySelector(".escolha-nome").getBoundingClientRect().bottom);
       });
     });
-    quer(vaos.length === 2 && vaos.every(function (v) { return v >= 0 && v <= 16; }), "200%: vão entre o nome e o botão/estado " + vaos.join(", "));
+    quer(vaos.length === 3 && vaos.every(function (v) { return v >= 0 && v <= 16; }), "200%: vão entre o nome e o estado " + vaos.join(", "));
     await hv.contexto.close();
 
     /* A frase de contagem não passa por baixo do urso, no escuro e no claro (390 e 200%). */

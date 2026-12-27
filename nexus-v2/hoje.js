@@ -38,14 +38,15 @@ var TEXTO_FEITO = "Registro feito. Palavra cumprida hoje.";
    nem culpa, e sem revelar o motivo a quem olha a tela. */
 var TEXTO_LIMITE = "Dia registrado. O ciclo continua.";
 var TEXTO_DIFICIL = "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu.";
-/* Várias missões (frases aprovadas pelo Isaac em 01/12; «Registrado.» e
-   «Dia difícil registrado.» reaproveitadas, spec da Clara). */
+/* Várias missões (frases aprovadas pelo Isaac em 01/12; «Dia difícil
+   registrado.» reaproveitada, spec da Clara). */
 var TEXTO_CONTAGEM = "Você registrou {n} de {total} missões hoje.";
 var TEXTO_TUDO = "Tudo registrado hoje.";
 var TEXTO_LIVRE_LINHA = "Dia livre.";
-var TEXTO_REGISTRADO = "Registrado.";
+/* A lista do alto (Clara, 27/12). PROPOSTAS até o sim do Isaac. */
+var TEXTO_REGISTRADA = "Registrada";
+var TEXTO_PENDENTE_LINHA = "Ainda não registrada";
 var TEXTO_DIFICIL_LINHA = "Dia difícil registrado.";
-var TEXTO_REGISTRAR_CURTO = "Registrar";
 var TEXTO_REGISTRAR_DE = "Registrar o dia: {missao}";
 var TEXTO_ONTEM = "Ontem ficou sem registro. Você fez?";
 var TEXTO_ONTEM_DE = "Ontem, “{missao}” ficou sem registro. Você fez?";
@@ -558,45 +559,49 @@ function pintarParar(modelo) {
   }
 }
 
+function copiaDoModelo(modelo) {
+  return {
+    versao: 1,
+    id: modelo.id,
+    category: modelo.category || "",
+    proof_mode: modelo.proof_mode || "",
+    recuperacao: modelo.recuperacao,
+    missedYesterday: modelo.missedYesterday === true,
+    missedDays: typeof modelo.missedDays === "number" ? modelo.missedDays : null,
+    missedBefore: typeof modelo.missedBefore === "number" ? modelo.missedBefore : null,
+    diaLivre: modelo.diaLivre === true,
+    diasSemana: Array.isArray(modelo.diasSemana) ? modelo.diasSemana : null,
+    semanaDia1: typeof modelo.semanaDia1 === "number" ? modelo.semanaDia1 : null,
+    dia: modelo.dia,
+    diaMostrado: typeof modelo.diaMostrado === "number" ? modelo.diaMostrado : modelo.dia,
+    cicloEncerrado: modelo.cicloEncerrado === true,
+    duracao: modelo.duracao,
+    titulo: modelo.titulo,
+    inicio: typeof modelo.inicio === "string" ? modelo.inicio : "",
+    minimo: modelo.minimo,
+    porque: modelo.porque || "",
+    hojeFeito: modelo.hojeFeito,
+    nota: modelo.nota,
+    proprios: true,
+    feitos: modelo.feitos,
+    tardios: Array.isArray(modelo.tardios) ? modelo.tardios : [],
+    dificeis: modelo.dificeis,
+    restantes: modelo.restantes,
+    parNome: modelo.parNome,
+    /* Cópia de antes desta marca podia ter o próprio nome no lugar do par. */
+    parConferido: true,
+    modo: modelo.modo,
+    parId: modelo.parId,
+    combinado: modelo.combinado,
+    esperando: modelo.esperando,
+    status: modelo.status || "",
+    apelidoPar: apelidoSeguro(modelo.apelidoPar)
+  };
+}
+
 function guardarCache(modelo) {
   try {
-    localStorage.setItem(CHAVE_CACHE, JSON.stringify({
-      versao: 1,
-      id: modelo.id,
-      category: modelo.category || "",
-      proof_mode: modelo.proof_mode || "",
-      recuperacao: modelo.recuperacao,
-      missedYesterday: modelo.missedYesterday === true,
-      missedDays: typeof modelo.missedDays === "number" ? modelo.missedDays : null,
-      missedBefore: typeof modelo.missedBefore === "number" ? modelo.missedBefore : null,
-      diaLivre: modelo.diaLivre === true,
-      diasSemana: Array.isArray(modelo.diasSemana) ? modelo.diasSemana : null,
-      semanaDia1: typeof modelo.semanaDia1 === "number" ? modelo.semanaDia1 : null,
-      dia: modelo.dia,
-      diaMostrado: typeof modelo.diaMostrado === "number" ? modelo.diaMostrado : modelo.dia,
-      cicloEncerrado: modelo.cicloEncerrado === true,
-      duracao: modelo.duracao,
-      titulo: modelo.titulo,
-      inicio: typeof modelo.inicio === "string" ? modelo.inicio : "",
-      minimo: modelo.minimo,
-      porque: modelo.porque || "",
-      hojeFeito: modelo.hojeFeito,
-      nota: modelo.nota,
-      proprios: true,
-      feitos: modelo.feitos,
-      tardios: Array.isArray(modelo.tardios) ? modelo.tardios : [],
-      dificeis: modelo.dificeis,
-      restantes: modelo.restantes,
-      parNome: modelo.parNome,
-      /* Cópia de antes desta marca podia ter o próprio nome no lugar do par. */
-      parConferido: true,
-      modo: modelo.modo,
-      parId: modelo.parId,
-      combinado: modelo.combinado,
-      esperando: modelo.esperando,
-      status: modelo.status || "",
-      apelidoPar: apelidoSeguro(modelo.apelidoPar)
-    }));
+    localStorage.setItem(CHAVE_CACHE, JSON.stringify(copiaDoModelo(modelo)));
   } catch (erro) {
     /* Sem espaço neste aparelho, o dia segue na tela e não fica guardado. */
   }
@@ -701,6 +706,7 @@ function hojeEhDificil(modelo) {
 
 var DESENHO_CIRCULO = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z";
 var DESENHO_CHECK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9";
+var DESENHO_VISTO = "M5 12.5l4.5 4.5L19 7.5";
 var DESENHO_LUA = "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z";
 /* Círculo com ponto: nem o check do dia feito, nem o círculo vazio do pendente. */
 var DESENHO_PONTO = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z";
@@ -871,6 +877,8 @@ function levarUrsoPara(idVista) {
 function pintarUrso(modelo, semRede) {
   var urso = document.getElementById("urso-hoje");
   if (!urso) return;
+  /* Com a ajuda de crise na conversa, trocar de missão não traz o urso de volta. */
+  if (trocando && document.getElementById("assistente").classList.contains("crise")) return;
   var arquivo = modelo && modelo.hojeFeito ? "icons/urso-contente.svg" : "icons/urso-firme.svg";
   if (urso.tagName === "IMG" && urso.getAttribute("src") !== arquivo) urso.setAttribute("src", arquivo);
   var some = ursoSomeHoje(modelo, semRede);
@@ -1072,6 +1080,7 @@ function pintarRecuperacao(modelo, semRede) {
   pintarUrso(modelo, semRede);
   mostrarVista("recuperacao");
   mostrarFaixaRede(!!semRede);
+  if (trocando) return;
   NexusAbas.focar(document.getElementById("titulo-recuperacao"));
   NexusAbas.concluirRolagem();
 }
@@ -1177,9 +1186,13 @@ function pintarDia(modelo, semRede) {
   esconderAlertaRegistro();
   pintarAcao(modelo, semRede);
   pintarRecomeco(modelo);
-  if (window.NexusAssistente) window.NexusAssistente.preparar(modelo, semRede, missoesDoDia);
+  if (window.NexusAssistente) {
+    if (trocando) window.NexusAssistente.acompanhar(modelo, semRede, missoesDoDia);
+    else window.NexusAssistente.preparar(modelo, semRede, missoesDoDia);
+  }
   mostrarVista("dia");
   mostrarFaixaRede(!!semRede);
+  if (trocando) return;
   NexusAbas.focar(document.getElementById("titulo-hoje"));
   NexusAbas.concluirRolagem();
 }
@@ -1187,6 +1200,10 @@ function pintarDia(modelo, semRede) {
 /* As missões do dia (2 ou 3) quando há várias; senão null. O Grande Irmão
    usa esta lista para «Trocar missão». */
 var missoesDoDia = null;
+/* A missão que está na tela. Trocar na lista não mexe nas cópias do aparelho. */
+var modeloAberto = null;
+var trocando = false;
+var cacheDaAbertura = null;
 
 /* Registrar ontem (Parte 3): até as 12h, com ontem sem registro e hoje ainda
    aberto. Nesse caso o cartão toma o lugar da tela de recuperação (que volta
@@ -1201,6 +1218,7 @@ function podeRegistrarOntem(modelo) {
 }
 
 function abrirModelo(modelo, semRede, varias) {
+  modeloAberto = modelo;
   missoesDoDia = Array.isArray(varias) && varias.length >= 2 ? varias : null;
   if (modelo.recuperacao && modelo.diaLivre !== true && !podeRegistrarOntem(modelo)) {
     pintarRecuperacao(modelo, semRede);
@@ -1236,9 +1254,9 @@ function falhou(resultado) {
 }
 
 /* ---------- Várias missões (decisão de 30/11; spec da Clara de 01/12) ----------
-   Com 2 ou 3 missões: a primeira com dia hoje e sem registro vem aberta (o desenho de
-   sempre, com a única luz), as outras ficam numa linha cada, e uma frase de
-   contagem no topo. Com uma missão, o Hoje fica como era. */
+   Com 2 ou 3 missões (Clara, 27/12): todas no alto, em ordem fixa, com o estado do
+   dia. A primeira com dia hoje e sem registro vem aberta; tocar abre outra, e o botão
+   registra sempre a aberta. Com uma missão, o Hoje fica como era. */
 
 function ativasDe(lista) {
   return Array.isArray(lista)
@@ -1271,75 +1289,68 @@ function textoDaContagem(modelos) {
   return TEXTO_CONTAGEM.replace("{n}", String(feitas)).replace("{total}", String(doDia.length));
 }
 
-function linhaDaMissao(modelo, semRede) {
-  var item = document.createElement("li");
-  item.className = "linha-outra";
-  var textos = document.createElement("div");
-  textos.className = "linha-outra-textos";
-  var nome = document.createElement("p");
-  nome.className = "linha-outra-nome";
+/* Uma opção da lista: bolinha, nome inteiro e o estado do dia. O registro não mora
+   aqui: quem registra é só o botão, sempre na missão aberta. */
+function opcaoDaMissao(modelo, semRede) {
+  var item = document.createElement("div");
+  item.className = "escolha-item";
+  var rotulo = document.createElement("label");
+  rotulo.className = "escolha-linha";
+  var bola = document.createElement("input");
+  bola.type = "radio";
+  bola.name = "missao-de-hoje";
+  bola.className = "escolha-bola";
+  bola.value = String(modelo.id);
+  /* O navegador não devolve a escolha antiga ao recarregar. */
+  bola.autocomplete = "off";
+  bola.addEventListener("change", function () {
+    if (bola.checked) trocarMissao(bola.value, semRede);
+  });
+  var textos = document.createElement("span");
+  textos.className = "escolha-textos";
+  var nome = document.createElement("span");
+  nome.className = "escolha-nome";
   nome.textContent = modelo.titulo;
+  var estado = document.createElement("span");
+  estado.className = "escolha-estado";
+  var texto = document.createElement("span");
+  if (modelo.hojeFeito) {
+    var neutro = registroNeutro(modelo, semRede);
+    var dificil = !neutro && hojeEhDificil(modelo);
+    estado.classList.add(neutro ? "escolha-neutra" : dificil ? "escolha-dificil" : "escolha-feita");
+    texto.textContent = dificil ? TEXTO_DIFICIL_LINHA : TEXTO_REGISTRADA;
+    estado.appendChild(icone(neutro ? DESENHO_PONTO : dificil ? DESENHO_LUA : DESENHO_VISTO));
+  } else {
+    texto.textContent = modelo.diaLivre === true ? TEXTO_LIVRE_LINHA : TEXTO_PENDENTE_LINHA;
+  }
+  estado.appendChild(texto);
   textos.appendChild(nome);
-  var livre = modelo.diaLivre === true && !modelo.hojeFeito;
-  if (modelo.minimo && !livre && !modelo.hojeFeito) {
-    var minimo = document.createElement("p");
-    minimo.className = "linha-outra-minimo";
-    minimo.textContent = modelo.minimo;
-    textos.appendChild(minimo);
-  }
-  item.appendChild(textos);
-  if (livre || modelo.hojeFeito) {
-    var estado = document.createElement("p");
-    estado.className = "linha-outra-estado";
-    var texto = document.createElement("span");
-    if (livre) {
-      texto.textContent = TEXTO_LIVRE_LINHA;
-      estado.appendChild(texto);
-    } else {
-      var neutro = registroNeutro(modelo, semRede);
-      var dificil = !neutro && hojeEhDificil(modelo);
-      if (neutro) estado.classList.add("linha-outra-neutra");
-      texto.textContent = dificil ? TEXTO_DIFICIL_LINHA : TEXTO_REGISTRADO;
-      estado.appendChild(icone(neutro ? DESENHO_PONTO : dificil ? DESENHO_LUA : DESENHO_CHECK));
-      estado.appendChild(texto);
-    }
-    item.appendChild(estado);
-    return item;
-  }
-  var rotulo = TEXTO_REGISTRAR_DE.replace("{missao}", function () { return modelo.titulo; });
-  if (semRede) {
-    var botao = document.createElement("button");
-    botao.type = "button";
-    botao.className = "btn btn-secundario btn-registrar-linha";
-    botao.textContent = TEXTO_REGISTRAR_CURTO;
-    botao.setAttribute("aria-label", rotulo);
-    botao.addEventListener("click", function () {
-      var alerta = document.getElementById("alerta-registro-linhas");
-      alerta.hidden = true;
-      alerta.replaceChildren();
-      window.setTimeout(function () {
-        mostrarAviso(alerta, "rede", TEXTO_REGISTRO_OFF);
-      }, 50);
-    });
-    item.appendChild(botao);
-    return item;
-  }
-  var link = document.createElement("a");
-  link.className = "btn btn-secundario btn-registrar-linha";
-  link.href = "checkin.html" + comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), modelo);
-  link.textContent = TEXTO_REGISTRAR_CURTO;
-  link.setAttribute("aria-label", rotulo);
-  item.appendChild(link);
+  /* Espaço para o leitor de tela não colar o nome no estado. */
+  textos.appendChild(document.createTextNode(" "));
+  textos.appendChild(estado);
+  rotulo.appendChild(bola);
+  rotulo.appendChild(textos);
+  item.appendChild(rotulo);
   return item;
+}
+
+/* O que a missão aberta mostra dentro da lista; com uma missão só, volta ao cartão. */
+var DETALHES = ["estado", "linha-proximo", "bloco-minimo", "combinado"];
+function devolverDetalhes() {
+  var cartao = document.getElementById("cartao-missao");
+  cartao.appendChild(document.getElementById("bloco-minimo"));
+  cartao.appendChild(document.getElementById("combinado"));
+  cartao.after(document.getElementById("estado"), document.getElementById("linha-proximo"));
 }
 
 function esconderVarias() {
   var contagem = document.getElementById("contagem-missoes");
   contagem.hidden = true;
   contagem.textContent = "";
-  var bloco = document.getElementById("bloco-varias");
-  bloco.hidden = true;
-  document.getElementById("outras-missoes").replaceChildren();
+  devolverDetalhes();
+  document.getElementById("cartao-missao").hidden = false;
+  document.getElementById("escolha").hidden = true;
+  document.getElementById("escolha-lista").replaceChildren();
 }
 
 /* Depois de registrar uma missão (checkin.html marca), o foco vai para a
@@ -1354,24 +1365,74 @@ function consumirRegistro() {
   return false;
 }
 
-function pintarVarias(modelos, aberta, semRede) {
-  var outras = modelos.filter(function (m) { return m !== aberta; });
-  var lista = document.getElementById("outras-missoes");
-  lista.replaceChildren();
-  outras.forEach(function (m) { lista.appendChild(linhaDaMissao(m, semRede)); });
-  var alerta = document.getElementById("alerta-registro-linhas");
-  alerta.hidden = true;
-  alerta.replaceChildren();
-  var bloco = document.getElementById("bloco-varias");
-  /* O bloco fica na vista aberta: antes da conversa no dia, no fim na recuperação. */
+/* Marca a missão aberta e leva a lista para a vista dela. A marca sai sempre do
+   mesmo modelo que pintou o botão. */
+function abrirNaLista(aberta) {
+  var escolha = document.getElementById("escolha");
   var naRecuperacao = !document.getElementById("vista-recuperacao").hidden;
-  if (naRecuperacao) {
-    document.getElementById("vista-recuperacao").appendChild(bloco);
-  } else {
-    var conversa = document.getElementById("assistente");
-    conversa.parentNode.insertBefore(bloco, conversa);
+  if (naRecuperacao) document.getElementById("acoes-recuperacao").after(escolha);
+  else document.getElementById("cartao-missao").before(escolha);
+  document.getElementById("cartao-missao").hidden = true;
+  devolverDetalhes();
+  var escolhida = null;
+  document.querySelectorAll("#escolha-lista .escolha-item").forEach(function (item) {
+    var bola = item.querySelector("input");
+    var ehEla = bola.value === String(aberta.id);
+    bola.checked = ehEla;
+    item.classList.toggle("escolha-aberta", ehEla);
+    if (!ehEla) return;
+    escolhida = bola;
+    /* Na recuperação o mínimo já está na frase de cima. */
+    if (naRecuperacao) return;
+    var detalhes = document.createElement("div");
+    detalhes.className = "escolha-detalhes";
+    DETALHES.forEach(function (id) { detalhes.appendChild(document.getElementById(id)); });
+    item.appendChild(detalhes);
+    /* O estado já está na linha; com o dia feito, o mínimo não é mais o que falta. */
+    if (pendente(aberta)) document.getElementById("estado").replaceChildren();
+    if (aberta.hojeFeito) document.getElementById("bloco-minimo").hidden = true;
+  });
+  document.querySelectorAll("#escolha-lista .escolha-detalhes").forEach(function (caixa) {
+    if (!caixa.childNodes.length) caixa.remove();
+  });
+  return escolhida;
+}
+
+/* ⚠️ Trocar a missão aberta: a tela inteira é pintada de novo com o modelo dela
+   (mínimo, trilha, força, dupla e o botão), nunca só um pedaço. */
+function trocarMissao(id, semRede) {
+  var lista = missoesDoDia || [];
+  var nova = lista.filter(function (m) { return String(m.id) === String(id); })[0];
+  if (!nova || nova === modeloAberto) return;
+  var bola = document.activeElement;
+  var antes = bola && bola.closest && bola.closest("#escolha") ? bola.getBoundingClientRect().top : null;
+  trocando = true;
+  try {
+    abrirModelo(nova, semRede, lista);
+  } finally {
+    trocando = false;
   }
-  bloco.hidden = outras.length === 0;
+  if (!semRede) {
+    mostrarAvisoDupla(cacheDaAbertura, nova.missaoBruta);
+    pintarMensagemNova(nova.missaoBruta, ciclo);
+  }
+  var agora = document.querySelector("#escolha-lista .escolha-aberta input");
+  NexusAbas.focar(agora);
+  /* A opção tocada fica onde estava, sob o dedo. */
+  if (antes !== null && agora) window.scrollBy(0, agora.getBoundingClientRect().top - antes);
+}
+
+function pintarVarias(modelos, aberta, semRede) {
+  if (trocando) {
+    abrirNaLista(aberta);
+    return;
+  }
+  var lista = document.getElementById("escolha-lista");
+  devolverDetalhes();
+  lista.replaceChildren();
+  modelos.forEach(function (m) { lista.appendChild(opcaoDaMissao(m, semRede)); });
+  var escolhida = abrirNaLista(aberta);
+  document.getElementById("escolha").hidden = false;
   var contagem = document.getElementById("contagem-missoes");
   var frase = textoDaContagem(modelos);
   var registrou = consumirRegistro();
@@ -1380,8 +1441,8 @@ function pintarVarias(modelos, aberta, semRede) {
     /* Esvaziar e preencher de novo faz o leitor de tela ler a conta nova. */
     contagem.textContent = "";
     window.setTimeout(function () { contagem.textContent = frase; }, 120);
-    var alvo = naRecuperacao ? document.getElementById("titulo-recuperacao") : document.getElementById("titulo-missao");
-    if (alvo) NexusAbas.focar(alvo);
+    var naRecuperacao = !document.getElementById("vista-recuperacao").hidden;
+    NexusAbas.focar(naRecuperacao ? document.getElementById("titulo-recuperacao") : escolhida);
   } else {
     contagem.textContent = frase;
   }
@@ -1390,16 +1451,11 @@ function pintarVarias(modelos, aberta, semRede) {
 function guardarCacheVarias(modelos, aberta) {
   try {
     localStorage.setItem(CHAVE_CACHE_VARIAS, JSON.stringify({
-      versao: 1,
+      versao: 2,
       proprios: true,
       aberta: aberta.id,
-      linhas: modelos.map(function (m) {
-        return {
-          id: m.id, titulo: m.titulo, minimo: m.minimo, hojeFeito: m.hojeFeito === true,
-          diaLivre: m.diaLivre === true, dia: m.dia, dificeis: Array.isArray(m.dificeis) ? m.dificeis : [],
-          modo: m.modo, duracao: m.duracao
-        };
-      })
+      /* Inteiras, como a da aberta: sem internet, trocar de missão mostra a dela. */
+      linhas: modelos.map(copiaDoModelo)
     }));
   } catch (erro) {}
 }
@@ -1412,10 +1468,11 @@ function apagarCacheVarias() {
 function lerCacheVarias(aberta) {
   try {
     var dados = JSON.parse(localStorage.getItem(CHAVE_CACHE_VARIAS) || "null");
-    if (!dados || dados.versao !== 1 || !Array.isArray(dados.linhas) || !aberta || dados.aberta !== aberta.id) return null;
+    if (!dados || dados.versao !== 2 || !Array.isArray(dados.linhas) || !aberta || dados.aberta !== aberta.id) return null;
     return dados.linhas.filter(function (l) { return l && typeof l.titulo === "string"; }).map(function (l) {
       if (l.id === aberta.id) return aberta;
-      return Object.assign({ varias: true }, l);
+      if (l.parConferido !== true) l.parNome = "";
+      return Object.assign({ varias: true }, l, { apelidoPar: apelidoSeguro(l.apelidoPar) });
     });
   } catch (erro) {
     return null;
@@ -1505,6 +1562,7 @@ async function carregar() {
   if (varias) guardarCacheVarias(doDia, aberta);
   else apagarCacheVarias();
   abrirModelo(aberta, false, varias ? doDia : null);
+  cacheDaAbertura = cacheAntigo;
   mostrarAvisoDupla(cacheAntigo, aberta.missaoBruta);
   agendarAceno([aberta].concat(doDia.filter(function (m) { return m !== aberta; })));
   pintarMensagemNova(aberta.missaoBruta, meu);
@@ -1553,7 +1611,8 @@ async function pintarMensagemNova(missao, meu) {
   linha.textContent = "";
   if (!X || !X.temPar(missao) || semRedeAgora()) return;
   var lista = await NexusApi.listarMensagens(missao.id);
-  if (meu !== ciclo || !lista.ok || !lista.dados || !Array.isArray(lista.dados.messages)) return;
+  /* A resposta de uma missão não aparece embaixo de outra. */
+  if (meu !== ciclo || !modeloAberto || modeloAberto.id !== missao.id || !lista.ok || !lista.dados || !Array.isArray(lista.dados.messages)) return;
   if (X.contarNovas(missao.id, lista.dados.messages) < 1) return;
   var nome = X.nomeDoOutro(missao);
   if (!nome) return;
