@@ -649,6 +649,16 @@ body:has(.tela-hoje) {
   border-radius: var(--radius-lg);
 }
 
+/* A frase do dia já diz o estado: na linha, ele fica só para o leitor de tela. */
+.escolha-aberta:has(.estado:not(:empty)) .escolha-estado {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .escolha-aberta .escolha-nome {
   display: block;
   font: var(--text-title);
@@ -875,8 +885,17 @@ body:has(.tela-hoje) {
 /* Crise na conversa: somem a força do hábito, o recomeço e o cartão de ontem. */
 #vista-dia:has(.assistente.crise) .brio-hoje,
 #vista-dia:has(.assistente.crise) .recomeco,
-#vista-dia:has(.assistente.crise) .cartao-ontem {
+#vista-dia:has(.assistente.crise) .cartao-ontem,
+#conteudo:has(> .assistente.crise) .brio-hoje,
+#conteudo:has(> .assistente.crise) .recomeco,
+#conteudo:has(> .assistente.crise) .cartao-ontem,
+#conteudo:has(> .assistente.crise) .cartao-troca {
   display: none;
+}
+
+/* Ao trazer a ajuda para a tela: a frase acima dela e os botões de baixo não a tapam. */
+.assistente.crise .assistente-ajuda {
+  scroll-margin: 12rem 0 calc(var(--altura-abas) + 7rem);
 }
 /* Registrar ontem (Parte 3): cartão calmo acima do registro. */
 .cartao-ontem {

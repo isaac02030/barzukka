@@ -1,5 +1,5 @@
-/* O Google pode mostrar a página inicial, a Privacidade e os Termos.
-   As telas do app levam noindex. O robots.txt não bloqueia nada (página
+/* O Google pode mostrar só a página inicial. Todas as telas em nexus-v2/,
+   inclusive Privacidade e Termos, levam noindex. O robots.txt não bloqueia nada (página
    bloqueada não é lida, e o noindex não é visto).
    Rode na raiz do repositório: node nexus-v2/dev/checar-google.js */
 
@@ -8,7 +8,6 @@ var path = require("path");
 
 var repo = path.join(__dirname, "..", "..");
 var SITE = "https://nexusnew.lol/";
-var PUBLICAS = ["privacidade.html", "termos.html"];
 
 function ler(nome) {
   return fs.readFileSync(path.join(repo, nome), "utf8").replace(/\r\n/g, "\n");
@@ -27,16 +26,13 @@ function conferir(arquivos) {
   if (temNoindex(arquivos["index.html"])) falhas.push("a raiz tem noindex");
   Object.keys(arquivos).forEach(function (nome) {
     if (!/^nexus-v2\/[^/]+\.html$/.test(nome)) return;
-    var publica = PUBLICAS.indexOf(nome.slice("nexus-v2/".length)) !== -1;
-    if (publica && temNoindex(arquivos[nome])) falhas.push(nome + ": era para aparecer no Google");
-    if (!publica && !temNoindex(arquivos[nome])) falhas.push(nome + ": tela do app sem noindex");
+    if (!temNoindex(arquivos[nome])) falhas.push(nome + ": tela do app sem noindex");
   });
   var robots = arquivos["robots.txt"] || "";
   if (/^\s*disallow\s*:\s*\S/im.test(robots)) falhas.push("o robots.txt bloqueia página");
   if (robots.indexOf("Sitemap: " + SITE + "sitemap.xml") === -1) falhas.push("o robots.txt não aponta o sitemap");
   var noMapa = ((arquivos["sitemap.xml"] || "").match(/<loc>[^<]*<\/loc>/g) || []).map(function (l) { return l.slice(5, -6); });
-  var esperado = [SITE].concat(PUBLICAS.map(function (n) { return SITE + "nexus-v2/" + n; }));
-  if (noMapa.slice().sort().join() !== esperado.slice().sort().join()) falhas.push("o sitemap não é a raiz, a Privacidade e os Termos");
+  if (noMapa.join() !== SITE) falhas.push("o sitemap não é só a raiz");
   return falhas;
 }
 
@@ -62,10 +58,14 @@ function negado(nome, mudar, esperado) {
 var NOINDEX = '<meta name="robots" content="noindex">';
 negado("nexus-v2/hoje.html", function (t) { return t.replace(NOINDEX, ""); }, "nexus-v2/hoje.html: tela do app sem noindex");
 negado("nexus-v2/crise.html", function (t) { return t.replace(NOINDEX, "<!-- " + NOINDEX + " -->"); }, "nexus-v2/crise.html: tela do app sem noindex");
+["privacidade.html", "termos.html"].forEach(function (n) {
+  negado("nexus-v2/" + n, function (t) { return t.replace(NOINDEX, ""); }, "nexus-v2/" + n + ": tela do app sem noindex");
+  negado("sitemap.xml", function (t) { return t.replace("</urlset>", "<url><loc>" + SITE + "nexus-v2/" + n + "</loc></url></urlset>"); }, "o sitemap não é só a raiz");
+});
 negado("index.html", function (t) { return t.replace("<head>", "<head>\n  " + NOINDEX); }, "a raiz tem noindex");
 
 if (falhas.length) {
   console.log("FALHOU:\n- " + falhas.join("\n- "));
   process.exit(1);
 }
-console.log("ok: raiz, Privacidade e Termos no Google; telas do app com noindex; casos negados acusados");
+console.log("ok: só a raiz no Google e no sitemap; telas, Privacidade e Termos com noindex; casos negados acusados");
