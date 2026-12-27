@@ -186,7 +186,7 @@ async function ajudaAVista(t, onde, e, semJanela) {
 }
 /* Letra a 200% como a do celular: já vale quando a tela abre. */
 async function letraGrande(t) {
-  await t.c.addInitScript(function () { document.addEventListener("readystatechange", function () { document.documentElement.style.fontSize = "200%"; }); });
+  await t.c.route("**/nexus-v2/hoje.html*", function (route) { return route.fulfill({ contentType: TIPOS[".html"], body: ler("hoje.html").replace("<html ", '<html style="font-size:200%" ') }); });
   await t.p.reload();
   await assentar(t);
 }
