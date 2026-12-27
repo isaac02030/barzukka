@@ -479,6 +479,32 @@ var MUTANTES = [
   { nome: "avisa com 1 registro", caso: "avisoNunca", arquivo: "saldo.js", de: "registros >= 3 &&", para: "" }
 ];
 
+/* As imagens para a Clara e o Isaac: contas de exemplo do mock. */
+async function imagens() {
+  var tamanhos = [["claro-390", {}], ["escuro-390", { escuro: true }], ["claro-320-200", { largura: 320, altura: 700, fonte: "200%" }], ["escuro-320-200", { largura: 320, altura: 700, fonte: "200%", escuro: true }]];
+  var cenas = [
+    ["1-hoje", "hoje.html", {}], ["2-missoes", "minhas-missoes.html", {}], ["3-comunidade", "comunidades.html", {}], ["4-ajustes", "ajustes.html", {}],
+    ["5-aviso", "hoje.html", { feito: true }], ["6-cantinho", "moedas.html", {}],
+    ["7-sem-saldo-dificil", "hoje.html", { dia: function (j) { j.difficult_days = [j.day]; } }],
+    ["8-sem-saldo-recuperacao", "hoje.html", { dia: function (j) { j.recovery_needed = true; j.missed_yesterday = true; j.missed_days = 3; j.missed_days_before_today = 2; } }],
+    ["9-sem-saldo-sem-internet", "hoje.html?rede=off", {}],
+    ["10-sem-saldo-sem-resposta", "minhas-missoes.html", { rotas: [[COINS, cair]] }]
+  ];
+  for (var c of cenas) {
+    for (var tam of tamanhos) {
+      var o = Object.assign({}, tam[1], c[2]);
+      if (c[1] === "moedas.html") o.rotas = [[COINS, json(200, moedas(12))]];
+      var t = await abrir(c[1], o);
+      await print(t, c[0] + "-" + tam[0]);
+      if (c[0] === "5-aviso" && PASTA) {
+        await t.p.locator("#aviso-cantinho").scrollIntoViewIfNeeded().catch(function () {});
+        await t.p.screenshot({ path: path.join(PASTA, c[0] + "-rolado-" + tam[0] + ".png") });
+      }
+      await t.ctx.close();
+    }
+  }
+}
+
 (async function () {
   var filho = spawn(process.execPath, [path.join(__dirname, "mock-api.js")], { env: Object.assign({}, process.env, { NEXUS_MOCK_PORTA: String(PORTA) }), stdio: "ignore" });
   var site = await servirSite();
@@ -486,7 +512,7 @@ var MUTANTES = [
     await esperarMock(80);
     navegador = await chromium().launch();
     if (PASTA) {
-      await require("./prints-saldo.js")({ abrir: abrir, print: print, json: json, cair: cair, COINS: COINS });
+      await imagens();
     } else {
       for (var lote of [["quatroAbas", "semPulo", "crise"], ["cuidado", "semSessao", "urso"], ["semResposta", "aviso", "avisoNunca"], ["estreito"]]) {
         await Promise.all(lote.map(async function (nome) {
