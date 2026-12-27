@@ -25,7 +25,7 @@ var indexRaiz = ler("index.html");
 if (!/href=["']?\.\/nexus-v2\//.test(indexRaiz)) falhas.push("a raiz não tem link para ./nexus-v2/");
 if (/http-equiv=["']?refresh/i.test(indexRaiz) || /location\.replace\(/.test(indexRaiz)) falhas.push("a raiz voltou a redirecionar sozinha");
 if (/bar\s*zukka/i.test(indexRaiz)) falhas.push("a raiz ainda fala de Bar Zukka");
-if (indexRaiz.indexOf("<title>Nexus</title>") === -1) falhas.push("o título da raiz não é Nexus");
+if (indexRaiz.indexOf("<title>Nexus: cumpra o que você combinou por 30 dias</title>") === -1) falhas.push("o título da raiz não é o combinado");
 if (indexRaiz.indexOf('name="theme-color" content="#000000"') === -1) falhas.push("a raiz não abre com a barra preta");
 
 /* ---------- Escuro por padrão em todas as telas ---------- */
@@ -55,7 +55,7 @@ js.forEach(function (nome) {
 
 /* ---------- Cache e manifesto ---------- */
 var sw = lerV2("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v125"') === -1) falhas.push("o cache não está em nexus-v2-v125");
+if (sw.indexOf('CACHE = "nexus-v2-v126"') === -1) falhas.push("o cache não está em nexus-v2-v126");
 var manifesto = JSON.parse(lerV2("manifest.webmanifest"));
 if (manifesto.theme_color !== "#0B5F52" || manifesto.background_color !== "#000000") falhas.push("o manifesto: fundo preto e theme_color da marca (#0B5F52)");
 

@@ -22,7 +22,6 @@ var URL_CONVITE = "https://nexusnew.lol/nexus-v2/aceitar-convite.html";
 
 var COMUNS = [
   '<meta name="description" content="' + DESCRICAO + '">',
-  '<meta name="robots" content="noindex">',
   '<meta property="og:title" content="' + TITULO + '">',
   '<meta property="og:description" content="' + DESCRICAO + '">',
   '<meta property="og:type" content="website">',
@@ -95,6 +94,12 @@ function conferir(caminho, nome, url) {
     return;
   }
   COMUNS.forEach(function (etiqueta) { umaVez(html, estatica, etiqueta, nome); });
+  /* A raiz aparece no Google; as telas do app, não (checar-google.js). */
+  if (url === URL_RAIZ) {
+    if (/noindex/i.test(estatica)) falhas.push(nome + ": a raiz não pode ter noindex");
+  } else {
+    umaVez(html, estatica, '<meta name="robots" content="noindex">', nome);
+  }
   if (/<meta\s+name="og:/i.test(estatica)) falhas.push(nome + ": og: está com name; precisa de property");
   if (/<meta\s+property="twitter:/i.test(estatica)) falhas.push(nome + ": twitter: está com property; precisa de name");
   if (url) {
