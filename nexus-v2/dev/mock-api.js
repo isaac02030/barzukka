@@ -1198,13 +1198,13 @@ function responderItem(res, url, corpo, c, email, cenario) {
   var item = ITENS_DO_CANTINHO[corpo.item];
   var comprar = url === "/api/coins/buy";
   if (!item || corpo.shape !== undefined || (!comprar && corpo.on !== undefined && typeof corpo.on !== "boolean")) return enviar(res, 400, { code: "invalid_item", error: "Escolha um dos itens da lista." });
-  if (cenario === "itens-503" || cenario === "moedas-antigo") return enviar(res, 503, { code: "items_unavailable", error: "Isso ainda não está disponível. Suas moedas estão guardadas. Tente mais tarde." });
+  if (cenario === "itens-503" || cenario === "moedas-antigo") return enviar(res, 503, { code: "items_unavailable", error: "Isso ainda não está disponível. Suas pegadas estão guardadas. Tente mais tarde." });
   var tem = c.itens.indexOf(corpo.item) !== -1;
   var responder = function () { enviar(res, 200, corpoDasMoedas(email)); };
   if (comprar) {
     if (cenario === "troca-erro") return enviar(res, 500, { error: "x" });
     if (tem) return enviar(res, 409, { code: "already_owned", error: "Você já tem esse item." });
-    if (item[0] > c.saldo) return enviar(res, 409, { code: "not_enough_coins", missing: item[0] - c.saldo, error: "Faltam moedas." });
+    if (item[0] > c.saldo) return enviar(res, 409, { code: "not_enough_coins", missing: item[0] - c.saldo, error: "Faltam pegadas." });
     var trocar = function () {
       c.saldo -= item[0];
       c.itens.push(corpo.item);
@@ -1219,7 +1219,7 @@ function responderItem(res, url, corpo, c, email, cenario) {
     c.cantinho = c.cantinho.filter(function (k) { return k !== corpo.item; });
     return responder();
   }
-  if (!tem) return enviar(res, 403, { code: "not_owned", error: "Troque as moedas por esse item antes de usar." });
+  if (!tem) return enviar(res, 403, { code: "not_owned", error: "Troque as pegadas por esse item antes de usar." });
   if (c.cantinho.indexOf(corpo.item) === -1) {
     var noLugar = c.cantinho.filter(function (k) { return ITENS_DO_CANTINHO[k][1] === item[1]; }).length;
     if (cenario === "lugar-cheio" || noLugar >= LIMITES_DO_CANTINHO[item[1]]) return enviar(res, 409, { code: "place_full", error: "Tire um antes." });
@@ -1233,7 +1233,7 @@ function responderMoedas(req, res, url) {
   if (acesso.status !== 200) return enviar(res, acesso.status, acesso.dados);
   var cenario = nomeDoCenario(req);
   if (cenario === "moedas-sem-rota") return enviar(res, 404, { error: "Não encontrado." });
-  if (cenario === "moedas-503") return enviar(res, 503, { error: "As moedas ainda não estão disponíveis.", code: "coins_unavailable" });
+  if (cenario === "moedas-503") return enviar(res, 503, { error: "As pegadas ainda não estão disponíveis.", code: "coins_unavailable" });
   var email = acesso.email;
   if (url === "/api/coins" && req.method === "GET") {
     if (cenario === "moedas-erro") return enviar(res, 500, { error: "Não deu para abrir agora." });
@@ -1250,7 +1250,7 @@ function responderMoedas(req, res, url) {
         if (cenario === "troca-erro") return enviar(res, 500, { error: "Não deu para trocar agora. Confira seu saldo e tente de novo." });
         if (c.minhas.indexOf(forma) !== -1) return enviar(res, 409, { code: "already_owned", error: "Você já tem essa forma." });
         var falta = PRECOS_FORMA[forma] - c.saldo;
-        if (falta > 0) return enviar(res, 409, { code: "not_enough_coins", missing: falta, error: falta === 1 ? "Falta 1 moeda." : "Faltam " + falta + " moedas." });
+        if (falta > 0) return enviar(res, 409, { code: "not_enough_coins", missing: falta, error: falta === 1 ? "Falta 1 pegada." : "Faltam " + falta + " pegadas." });
         var trocar = function () {
           c.saldo -= PRECOS_FORMA[forma];
           c.minhas.push(forma);
@@ -1264,7 +1264,7 @@ function responderMoedas(req, res, url) {
       }
       if (forma !== "padrao" && !PRECOS_FORMA[forma]) return enviar(res, 400, { code: "invalid_shape", error: "Escolha uma das formas da lista." });
       if (cenario === "usar-erro") return enviar(res, 500, { error: "Não deu para trocar agora. Confira seu saldo e tente de novo." });
-      if (forma !== "padrao" && c.minhas.indexOf(forma) === -1) return enviar(res, 403, { code: "not_owned", error: "Troque as moedas por essa forma antes de usar." });
+      if (forma !== "padrao" && c.minhas.indexOf(forma) === -1) return enviar(res, 403, { code: "not_owned", error: "Troque as pegadas por essa forma antes de usar." });
       c.emUso = forma;
       if (cenario === "usar-gravou-erro") return enviar(res, 500, { error: "x" });
       enviar(res, 200, corpoDasMoedas(email));

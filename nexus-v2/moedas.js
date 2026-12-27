@@ -262,7 +262,10 @@ function pintarGrupo(grupo, idLista, coisas) {
 function pintar(dados) {
   estado.dados = dados;
   var nadaSeu = !dados.itens.concat(dados.formas).some(function (p) { return p.minha && p.key !== "padrao"; });
-  document.getElementById("saldo").textContent = dados.saldo === 0 && nadaSeu ? TM.vazio : M.textoSaldo(dados.saldo);
+  var semNada = dados.saldo === 0 && nadaSeu;
+  var saldo = document.getElementById("saldo");
+  saldo.textContent = semNada ? TM.vazio : M.textoSaldo(dados.saldo);
+  if (!semNada) saldo.prepend(M.pata());
   var partes = [
     dados.itens.filter(function (i) { return i.lugar !== "chao"; }),
     dados.itens.filter(function (i) { return i.lugar === "chao"; }),

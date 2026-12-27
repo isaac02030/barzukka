@@ -489,7 +489,9 @@ async function mostrarMoedas() {
     var r = await NexusApi.moedas();
     var saldo = r.ok && r.dados ? Number(r.dados.balance) : NaN;
     if (!isFinite(saldo) || saldo < 0) return;
-    document.getElementById("link-moedas-texto").textContent = M.textoLinha(Math.floor(saldo));
+    var linha = document.getElementById("link-moedas-texto");
+    linha.textContent = M.textoLinha(Math.floor(saldo));
+    linha.prepend(M.pata());
     document.getElementById("link-moedas").hidden = false;
   } catch (erro) {
     /* Sem resposta: a linha fica escondida e o resto de Ajustes segue. */

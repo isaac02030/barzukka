@@ -2,11 +2,11 @@
    1. Leitura: a forma só muda .s-f e .s-d, nunca o dia de hoje; os arquivos no
       sw.js; os preços vêm do servidor.
    2. Navegador (mock local):
-      - Ajustes: «Cantinho do urso · 12 moedas» acima de «Meu mérito»; some
+      - Ajustes: «Cantinho do urso · 12 pegadas» acima de «Meu mérito»; some
         sem a rota; aparece também para quem não confirmou 18+;
       - a trilha (Hoje, Missão) usa a forma em uso, também a Costura; o dia de
         hoje não muda; sem internet, fica a última forma salva;
-      - «Você ganhou 1 moeda.» só com coins_earned 1 (registro de verdade);
+      - «Você ganhou 1 pegada.» só com coins_earned 1 (registro de verdade);
       - Meus dados mostra saldo, forma, itens guardados e as trocas; negados.
    Mutantes no arquivo servido têm de reprovar.
    Com --prints <pasta>, guarda prints. Rode na raiz: node nexus-v2/dev/checar-moedas.js */
@@ -34,12 +34,12 @@ function quer(ok, msg) {
 global.window = {};
 require(path.join(raiz, "moedas-textos.js"));
 var M = global.window.NexusMoedas;
-var FRASES = { ganhou: "Você ganhou 1 moeda." };
-quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";') !== -1, "Hoje: «Você ganhou 1 moeda.» igual à spec");
+var FRASES = { ganhou: "Você ganhou 1 pegada." };
+quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 pegada.";') !== -1, "Hoje: «Você ganhou 1 pegada.» igual à spec");
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("moedas.html").split(LINK).length === 2, "moedas.html precisa do atalho de ajuda");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v127"') !== -1, "o cache não está em nexus-v2-v127");
+quer(sw.indexOf('CACHE = "nexus-v2-v128"') !== -1, "o cache não está em nexus-v2-v128");
 ["./moedas.html", "./moedas.css", "./moedas.js", "./moedas-textos.js", "./forma-trilha.js"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a);
 });
@@ -201,7 +201,7 @@ CASOS.entrada = async function () {
     var m = document.getElementById("link-meu-merito");
     return { ve: !!(a && !a.closest("[hidden]") && a.getClientRects().length), texto: a ? a.textContent.trim() : "", antes: !!(a && m && (a.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)), href: a ? a.getAttribute("href") : "" };
   });
-  if (!r.ve || r.texto !== "Cantinho do urso · 12 moedas" || !r.antes || !/^moedas\.html/.test(r.href)) e.push("Ajustes: «Cantinho do urso · 12 moedas» acima de «Meu mérito» (" + JSON.stringify(r) + ")");
+  if (!r.ve || r.texto !== "Cantinho do urso · 12 pegadas" || !r.antes || !/^moedas\.html/.test(r.href)) e.push("Ajustes: «Cantinho do urso · 12 pegadas» acima de «Meu mérito» (" + JSON.stringify(r) + ")");
   await print(t, "ajustes-moedas");
   await t.contexto.close();
   var velho = await abrir("ajustes.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem404]] });
@@ -283,7 +283,7 @@ CASOS.trilha = async function (escuro) {
   return e;
 };
 
-/* Registro de verdade: o Hoje diz «Você ganhou 1 moeda.» só com coins_earned 1. */
+/* Registro de verdade: o Hoje diz «Você ganhou 1 pegada.» só com coins_earned 1. */
 CASOS.ganho = async function () {
   var e = [];
   var email = "nao-registrado@exemplo.com";
@@ -294,13 +294,13 @@ CASOS.ganho = async function () {
   await t.pagina.waitForURL(/hoje\.html/, { timeout: 8000 }).catch(function () {});
   await t.pagina.waitForTimeout(600);
   var aviso = await t.pagina.evaluate(textoDe, "#aviso-volta");
-  if (aviso !== FRASES.ganhou) e.push("registro: o Hoje diz «Você ganhou 1 moeda.» (" + aviso + ") em " + t.pagina.url());
+  if (aviso !== FRASES.ganhou) e.push("registro: o Hoje diz «Você ganhou 1 pegada.» (" + aviso + ") em " + t.pagina.url());
   await print(t, "hoje-ganhou");
   /* O mesmo registro aparece em Meus dados, com o dia e a hora. */
   var dados = await abrir("meus-dados.html", { email: email });
   await dados.pagina.waitForSelector("#linha-moedas-dias:not([hidden])", { timeout: 6000 }).catch(function () {});
   var dia = await dados.pagina.evaluate(textoDe, "#moedas-dias-lista");
-  if (!/^\d\d\/\d\d\/\d{4}, 1 moeda, guardado em \d\d\/\d\d\/\d{4}, \d\d:\d\d$/.test(dia)) e.push("Meus dados: o registro que valeu moeda, com o dia e a hora (" + dia + ")");
+  if (!/^\d\d\/\d\d\/\d{4}, 1 pegada, guardado em \d\d\/\d\d\/\d{4}, \d\d:\d\d$/.test(dia)) e.push("Meus dados: o registro que valeu moeda, com o dia e a hora (" + dia + ")");
   await dados.contexto.close();
   /* Recarregar não repete o aviso. */
   await t.pagina.reload({ waitUntil: "load" });
@@ -337,7 +337,7 @@ CASOS.meusDados = async function (escuro) {
     return { ve: !!(s && !s.hidden), saldo: (document.getElementById("moedas-saldo") || {}).textContent, forma: (document.getElementById("moedas-forma") || {}).textContent, itens: document.getElementById("moedas-itens").textContent, uso: document.getElementById("moedas-em-uso").textContent, trocas: Array.prototype.map.call(document.querySelectorAll("#moedas-trocas li"), function (x) { return x.textContent.replace(/\d\d\/\d\d\/\d{4}$/, "DATA"); }).join(" | ") };
   });
   if (!r.ve || !/^Saldo: \d+$/.test(r.saldo || "") || !/^Forma da trilha: (Padrão|Bolinha|Folha|Arco)$/.test(r.forma || "")) e.push("Meus dados: saldo e forma " + JSON.stringify(r));
-  if (r.itens !== "Itens guardados: gorro e caneca" || r.uso !== "Em uso no Cantinho: caneca" || r.trocas !== "Forma Bolinha, 7 moedas, em DATA | Caneca, 4 moedas, em DATA | Gorro, 14 moedas, em DATA") e.push("Meus dados: itens guardados, em uso e as trocas como itens " + JSON.stringify(r));
+  if (r.itens !== "Itens guardados: gorro e caneca" || r.uso !== "Em uso no Cantinho: caneca" || r.trocas !== "Forma Bolinha, 7 pegadas, em DATA | Caneca, 4 pegadas, em DATA | Gorro, 14 pegadas, em DATA") e.push("Meus dados: itens guardados, em uso e as trocas como itens " + JSON.stringify(r));
   if (PASTA_PRINTS) {
     await t.pagina.evaluate(function () { document.getElementById("secao-moedas").scrollIntoView({ block: "start" }); });
     await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "meus-dados-moedas" + (escuro ? "-escuro" : "") + ".png") });
@@ -350,7 +350,7 @@ CASOS.meusDados = async function (escuro) {
   await dias.pagina.waitForSelector("#linha-moedas-dias:not([hidden])", { timeout: 6000 }).catch(function () {});
   var lista = function () { return { titulo: document.getElementById("moedas-dias-titulo").textContent, aberto: document.getElementById("moedas-dias").open, dias: Array.prototype.map.call(document.querySelectorAll("#moedas-dias-lista li"), function (x) { return x.textContent; }).join(" | "), alto: document.querySelector("#moedas-dias summary").offsetHeight, motivo: document.body.innerHTML.indexOf("MOTIVO") !== -1, trocas: document.querySelectorAll("#moedas-trocas li").length }; };
   var ld = await dias.pagina.evaluate(lista);
-  if (ld.titulo !== "Registros que valeram moeda (2)" || ld.aberto || ld.alto < 44 || ld.motivo || ld.trocas !== 1 || ld.dias !== "23/12/2026, 1 moeda, guardado em 24/12/2026, 00:10 | 22/12/2026, 1 moeda, guardado em 22/12/2026, 21:04") e.push("Meus dados: os registros que valeram moeda " + JSON.stringify(ld));
+  if (ld.titulo !== "Registros que valeram pegada (2)" || ld.aberto || ld.alto < 44 || ld.motivo || ld.trocas !== 1 || ld.dias !== "23/12/2026, 1 pegada, guardado em 24/12/2026, 00:10 | 22/12/2026, 1 pegada, guardado em 22/12/2026, 21:04") e.push("Meus dados: os registros que valeram moeda " + JSON.stringify(ld));
   await dias.pagina.click("#moedas-dias summary");
   if (!(await dias.pagina.evaluate(lista)).aberto) e.push("Meus dados: a lista dos registros abre com um toque");
   if (PASTA_PRINTS) {

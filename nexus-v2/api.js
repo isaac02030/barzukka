@@ -1223,7 +1223,7 @@ if (!NEXUS_SEM_SESSAO_AQUI) nexusConferirAceite();
 if (!NEXUS_SEM_SESSAO_AQUI) nexusGarantirAvisos();
 
 /* Moedas (PR 94): o registro devolve coins_earned (1 ou 0). Só com 1 o Hoje
-   diz «Você ganhou 1 moeda.» (uma vez, sessionStorage). */
+   diz «Você ganhou 1 pegada.» (uma vez, sessionStorage). */
 var NEXUS_CHAVE_MOEDA_GANHA = "nexus_v2_moeda_ganha";
 function nexusGuardarMoedaGanha(dados) {
   try {
