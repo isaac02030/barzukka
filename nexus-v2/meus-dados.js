@@ -200,7 +200,9 @@ async function carregarMoedas() {
     if (typeof M.TEXTOS[chave] === "string") el.textContent = M.TEXTOS[chave];
   });
   var forma = M.nomeDaForma(r.dados.in_use) || M.nomeDaForma("padrao");
-  document.getElementById("moedas-saldo").textContent = M.preencher(M.TEXTOS.dadosSaldo, { n: Math.floor(saldo) });
+  var linhaSaldo = document.getElementById("moedas-saldo");
+  linhaSaldo.textContent = M.preencher(M.TEXTOS.dadosSaldo, { n: Math.floor(saldo) });
+  linhaSaldo.prepend(M.pata());
   document.getElementById("moedas-forma").textContent = M.preencher(M.TEXTOS.dadosForma, { forma: forma });
   document.getElementById("link-abrir-moedas").href = "moedas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   var itens = Array.isArray(r.dados.items) ? r.dados.items : [];

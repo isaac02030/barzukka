@@ -3,7 +3,7 @@
       Privacidade com o texto da spec e sem versão nova, sw.js com o cache novo.
    2. Navegador (mock local):
       - abrir: ordem, saldo, grupos, nomes acessíveis, botões de 44 px, as 5 formas à vista;
-      - experimentar: nenhum pedido e nada gravado; «Faltam 2 moedas.» sem botão;
+      - experimentar: nenhum pedido e nada gravado; «Faltam 2 pegadas.» sem botão;
         «Parar» volta atrás; a forma aparece em 5 quadrados;
       - trocar: foco em Cancelar; Cancelar e Esc não mandam nada; toque duplo manda
         um pedido só; depois coloca sozinho, num segundo pedido;
@@ -36,16 +36,16 @@ vm.runInNewContext(ler("moedas-textos.js"), caixa);
 var TM = caixa.window.NexusMoedas.TEXTOS;
 var SPEC = {
   titulo: "Cantinho do urso", noUrso: "No urso", noChao: "No chão", formaDosDias: "Forma dos dias",
-  linha: "Cantinho do urso · {n} moedas", saldo: "Você tem {n} moedas.", saldoUma: "Você tem 1 moeda.",
-  regra: "Cada dia registrado vale 1 moeda, mesmo quando não saiu como o combinado.", gratisMudar: "Colocar e tirar é grátis.",
+  linha: "Cantinho do urso · {n} pegadas", saldo: "Você tem {n} pegadas.", saldoUma: "Você tem 1 pegada.",
+  regra: "Cada dia registrado vale 1 pegada, mesmo quando não saiu como o combinado.", gratisMudar: "Colocar e tirar é grátis.",
   experimentar: "Experimentar", colocar: "Colocar", tirar: "Tirar", usar: "Usar", parar: "Parar",
-  provando: "Só uma prova: {item}. Nada foi trocado.", trocarPor: "Trocar por {n} moedas", faltam: "Faltam {n} moedas.",
+  provando: "Só uma prova: {item}. Nada foi trocado.", trocarPor: "Trocar por {n} pegadas", faltam: "Faltam {n} pegadas.",
   trocar: "Trocar", cancelar: "Cancelar", trocadoSemColocar: "Trocado. Não deu para colocar agora.",
   chaoCheio: "Os dois lugares do chão estão ocupados. Tire um para colocar este.", lugarCheio: "Tire o que está aí para colocar este.",
   abrindo: "Abrindo o cantinho…", erroAbrir: "Não deu para abrir agora.", tentar: "Tentar de novo",
   erroTrocar: "Não deu para trocar agora. Confira seu saldo e tente de novo.",
   semRede: "Sem internet. Para mudar o cantinho, conecte e tente de novo.",
-  indisponivel: "Isso ainda não está disponível. Suas moedas estão guardadas."
+  indisponivel: "Isso ainda não está disponível. Suas pegadas estão guardadas."
 };
 Object.keys(SPEC).forEach(function (k) { quer(TM[k] === SPEC[k], "frase da spec mudou: " + k); });
 
@@ -64,13 +64,13 @@ Object.keys(TRACO).forEach(function (k) {
 });
 
 var priv = ler("privacidade.html");
-["Moedas e Cantinho: um registro por dia com registro (a data e a hora, nunca o motivo; “passei do limite” paga igual), os itens e formas que você trocou e os que estão em uso. Uma cópia do que está em uso fica neste aparelho",
+["Pegadas e Cantinho: um registro por dia com registro (a data e a hora, nunca o motivo; “passei do limite” paga igual), os itens e formas que você trocou e os que estão em uso. Uma cópia do que está em uso fica neste aparelho",
   "Só você vê; nada vai para ranking, parceiro, rival ou comunidade. Sai quando você exclui a conta",
   "a forma da trilha e os itens do Cantinho que você usa, que saem quando você sai da conta"].forEach(function (f) {
   quer(priv.split(f).length === 2, "Privacidade sem o texto do Cantinho: " + f.slice(0, 50));
 });
 quer(/VERSAO_PRIVACIDADE = "beta-4"/.test(ler("legal-textos.js")), "a versão da política não pode mudar");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v127"') !== -1, "o cache não está em nexus-v2-v127");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v128"') !== -1, "o cache não está em nexus-v2-v128");
 quer(!/@keyframes|animation|transition/.test(ler("moedas.css")), "Cantinho: sem animação própria");
 quer(!/innerHTML/.test(ler("moedas.js")), "Cantinho: sem innerHTML");
 /* As telas proibidas não carregam o urso nem leem a cópia. */
@@ -236,13 +236,13 @@ CASOS.abrir = async function (m) {
   var e = [];
   var t = await abrir("moedas.html", { email: await contaCom(12, ["caneca"]), mutante: m });
   var s = await t.ver();
-  if (s.vista !== "vista-moedas" || s.saldo !== "Você tem 12 moedas." || s.regra !== SPEC.regra) e.push("abrir: saldo e regra (" + JSON.stringify([s.vista, s.saldo]) + ")");
+  if (s.vista !== "vista-moedas" || s.saldo !== "Você tem 12 pegadas." || s.regra !== SPEC.regra) e.push("abrir: saldo e regra (" + JSON.stringify([s.vista, s.saldo]) + ")");
   if (s.cena !== "Urso com caneca." || s.papel !== "img" || s.pecas !== "caneca" || s.gestos) e.push("abrir: a cena com o que está em uso (" + s.cena + ", " + s.pecas + ")");
   if (s.grupos !== "No urso,No chão,Forma dos dias" || s.ordem !== "gorro,cachecol,caneca,vaso,padrao,bolinha,folha,arco,costura") e.push("abrir: grupos e ordem (" + s.grupos + " | " + s.ordem + ")");
   var l = s.linhas;
-  if (l.gorro.acao !== "Experimentar" || l.gorro.preco !== "14 moedas" || l.gorro.rotulo !== "Experimentar gorro" || l.caneca.rotulo !== "Tirar caneca" || l.vaso.nome !== "Planta" || l.padrao.acao !== "Em uso" || l.bolinha.rotulo !== "Experimentar forma Bolinha") e.push("abrir: um botão por linha, com o item no nome (" + JSON.stringify(l) + ")");
+  if (l.gorro.acao !== "Experimentar" || l.gorro.preco !== "14 pegadas" || l.gorro.rotulo !== "Experimentar gorro" || l.caneca.rotulo !== "Tirar caneca" || l.vaso.nome !== "Planta" || l.padrao.acao !== "Em uso" || l.bolinha.rotulo !== "Experimentar forma Bolinha") e.push("abrir: um botão por linha, com o item no nome (" + JSON.stringify(l) + ")");
   if (Object.keys(l).some(function (k) { return l[k].alto && l[k].alto < 44; })) e.push("abrir: botões de 44 px");
-  if (!l.costura || l.costura.preco !== "9 moedas" || l.costura.rotulo !== "Experimentar forma Costura" || await t.p.locator("#grupo-formas button").filter({ hasText: "Ver tudo" }).count()) e.push("abrir: as 5 formas à vista, sem «Ver tudo»");
+  if (!l.costura || l.costura.preco !== "9 pegadas" || l.costura.rotulo !== "Experimentar forma Costura" || await t.p.locator("#grupo-formas button").filter({ hasText: "Ver tudo" }).count()) e.push("abrir: as 5 formas à vista, sem «Ver tudo»");
   if (s.copia !== '["caneca"]') e.push("abrir: a cópia do aparelho tem só o que está em uso (" + s.copia + ")");
   var acima = await t.p.evaluate(function () { return ["link-ajuda", "titulo", "cena", "saldo", "regra", "grupo-urso"].map(function (id) { return document.getElementById(id).getBoundingClientRect().top; }); });
   if (acima.some(function (y, i) { return i && y <= acima[i - 1]; })) e.push("abrir: a ajuda vem primeiro e a ordem é a da spec");
@@ -250,7 +250,7 @@ CASOS.abrir = async function (m) {
   await t.ctx.close();
   var um = await abrir("moedas.html", { email: await contaCom(1), mutante: m });
   s = await um.ver();
-  if (s.saldo !== "Você tem 1 moeda." || s.cena !== "Urso.") e.push("abrir com 1 moeda (" + s.saldo + ", " + s.cena + ")");
+  if (s.saldo !== "Você tem 1 pegada." || s.cena !== "Urso.") e.push("abrir com 1 (" + s.saldo + ", " + s.cena + ")");
   await um.ctx.close();
   return e;
 };
@@ -262,11 +262,11 @@ CASOS.provar = async function (m) {
   var guardado = await t.p.evaluate(function () { return JSON.stringify([localStorage, sessionStorage].map(function (a) { return Object.keys(a).filter(function (k) { return !/rolagem/.test(k); }).sort().map(function (k) { return k + a.getItem(k); }); })); });
   await experimentar(t, "item=gorro");
   var s = await t.ver();
-  if (s.prova !== "Só uma prova: gorro. Nada foi trocado." || s.falta !== "Faltam 2 moedas." || s.provaTrocar || s.foco !== "prova") e.push("provar sem saldo: o texto, sem botão de trocar, com o foco na barra " + JSON.stringify([s.prova, s.falta, s.provaTrocar, s.foco]));
+  if (s.prova !== "Só uma prova: gorro. Nada foi trocado." || s.falta !== "Faltam 2 pegadas." || s.provaTrocar || s.foco !== "prova") e.push("provar sem saldo: o texto, sem botão de trocar, com o foco na barra " + JSON.stringify([s.prova, s.falta, s.provaTrocar, s.foco]));
   if (s.cena !== "Urso com gorro e caneca." || s.pecas !== "caneca,gorro") e.push("provar: o urso com o gorro (" + s.cena + ")");
   await experimentar(t, "item=cachecol");
   s = await t.ver();
-  if (s.pecas !== "cachecol,caneca" || s.provaTrocar !== "Trocar por 12 moedas" || s.falta) e.push("provar outra peça troca a prova (" + s.pecas + ", " + s.provaTrocar + ")");
+  if (s.pecas !== "cachecol,caneca" || s.provaTrocar !== "Trocar por 12 pegadas" || s.falta) e.push("provar outra peça troca a prova (" + s.pecas + ", " + s.provaTrocar + ")");
   await experimentar(t, "forma=bolinha");
   s = await t.ver();
   if (s.prova !== "Só uma prova: forma Bolinha. Nada foi trocado." || s.quadrados !== 5 || s.pecas !== "caneca") e.push("provar a forma: 5 quadrados (" + s.prova + ", " + s.quadrados + ")");
@@ -287,7 +287,7 @@ CASOS.trocar = async function (m) {
   await experimentar(t, "item=gorro");
   await t.p.click("#btn-prova-trocar");
   var s = await t.ver();
-  if (s.dialogo !== "Trocar 14 moedas pelo gorro?" || s.foco !== "btn-cancelar-troca") e.push("trocar: confirmação com o foco em Cancelar " + JSON.stringify([s.dialogo, s.foco]));
+  if (s.dialogo !== "Trocar 14 pegadas pelo gorro?" || s.foco !== "btn-cancelar-troca") e.push("trocar: confirmação com o foco em Cancelar " + JSON.stringify([s.dialogo, s.foco]));
   await t.p.keyboard.press("Enter");
   await t.p.waitForTimeout(80);
   s = await t.ver();
@@ -304,25 +304,25 @@ CASOS.trocar = async function (m) {
   await t.p.keyboard.press("Escape");
   await t.p.keyboard.press("Escape");
   s = await t.ver();
-  if (!s.dialogo || s.saldo !== "Você tem 20 moedas." || s.gestos || s.copia !== "[]") e.push("trocar: antes da resposta nada vale e o Esc não fecha " + JSON.stringify([s.dialogo, s.saldo, s.gestos, s.copia]));
+  if (!s.dialogo || s.saldo !== "Você tem 20 pegadas." || s.gestos || s.copia !== "[]") e.push("trocar: antes da resposta nada vale e o Esc não fecha " + JSON.stringify([s.dialogo, s.saldo, s.gestos, s.copia]));
   if (!(await t.p.evaluate(function () { return document.getElementById("btn-confirmar-troca").disabled; }))) e.push("trocar: botão desligado durante o envio");
   await t.p.waitForFunction(function () { return !document.getElementById("dialogo-trocar").open; });
   await t.p.waitForTimeout(250);
   s = await t.ver();
   if (so(t, POSTS).join(" | ") !== 'POST /api/coins/buy {"item":"gorro"} | POST /api/coins/use {"item":"gorro","on":true}') e.push("trocar: um pedido de troca e um de colocar, mesmo com toque duplo (" + so(t, POSTS).join(" | ") + ")");
-  if (s.saldo !== "Você tem 6 moedas." || s.linhas.gorro.acao !== "Tirar" || s.linhas.gorro.preco || s.cena !== "Urso com gorro." || s.prova || s.foco !== "Tirar gorro" || s.dito !== "Urso com gorro." || s.copia !== '["gorro"]') e.push("trocar: gorro trocado e colocado " + JSON.stringify([s.saldo, s.linhas.gorro, s.cena, s.prova, s.foco, s.dito, s.copia]));
+  if (s.saldo !== "Você tem 6 pegadas." || s.linhas.gorro.acao !== "Tirar" || s.linhas.gorro.preco || s.cena !== "Urso com gorro." || s.prova || s.foco !== "Tirar gorro" || s.dito !== "Urso com gorro." || s.copia !== '["gorro"]') e.push("trocar: gorro trocado e colocado " + JSON.stringify([s.saldo, s.linhas.gorro, s.cena, s.prova, s.foco, s.dito, s.copia]));
   if (s.gestos !== "uc-pulo") e.push("trocar: um pulinho depois da resposta (" + s.gestos + ")");
   /* A forma: troca e já usa. */
   await t.ir("moedas.html");
   await t.p.evaluate(function () { return NexusApi.trocarItem; });
   await experimentar(t, "item=caneca");
   await t.p.click("#btn-prova-trocar");
-  if ((await t.ver()).dialogo !== "Trocar 4 moedas pela caneca?") e.push("confirmar: «pela caneca»");
+  if ((await t.ver()).dialogo !== "Trocar 4 pegadas pela caneca?") e.push("confirmar: «pela caneca»");
   await t.ctx.close();
   var f = await abrir("moedas.html", { email: await contaCom(20), mutante: m });
   await experimentar(f, "forma=costura");
   await f.p.click("#btn-prova-trocar");
-  if ((await f.ver()).dialogo !== "Trocar 9 moedas pela forma Costura?") e.push("confirmar: «pela forma Costura»");
+  if ((await f.ver()).dialogo !== "Trocar 9 pegadas pela forma Costura?") e.push("confirmar: «pela forma Costura»");
   await f.p.click("#btn-confirmar-troca");
   await f.livre();
   s = await f.ver();
@@ -348,20 +348,20 @@ CASOS.erros = async function (m) {
     return s;
   }
   var s = await troca("troca-erro");
-  if (s.erroDialogo !== SPEC.erroTrocar || !s.dialogo || s.saldo !== "Você tem 20 moedas." || s.gestos || s.copia !== "[]" || s.linhas.gorro.acao !== "Experimentar") e.push("troca com 500: a frase, sem valer " + JSON.stringify([s.erroDialogo, s.saldo, s.gestos, s.copia]));
+  if (s.erroDialogo !== SPEC.erroTrocar || !s.dialogo || s.saldo !== "Você tem 20 pegadas." || s.gestos || s.copia !== "[]" || s.linhas.gorro.acao !== "Experimentar") e.push("troca com 500: a frase, sem valer " + JSON.stringify([s.erroDialogo, s.saldo, s.gestos, s.copia]));
   if (s.todos.filter(function (x) { return x === "GET /api/coins"; }).length !== 2 || s.todos.some(function (x) { return /use/.test(x); })) e.push("troca com 500: pede o saldo de novo e não coloca (" + s.todos + ")");
   s = await troca("itens-503");
-  if (s.erroDialogo !== SPEC.indisponivel || s.saldo !== "Você tem 20 moedas.") e.push("troca com 503: «Isso ainda não está disponível…» (" + s.erroDialogo + ")");
+  if (s.erroDialogo !== SPEC.indisponivel || s.saldo !== "Você tem 20 pegadas.") e.push("troca com 503: «Isso ainda não está disponível…» (" + s.erroDialogo + ")");
   s = await troca("", [[/POST .*buy/, json(503, { code: "auth_unavailable" })]]);
   if (s.erroDialogo !== SPEC.erroTrocar) e.push("503 da sessão não é «não está disponível» (" + s.erroDialogo + ")");
   s = await troca("", [[/POST .*buy/, json(200, { ok: true })]]);
   if (s.erroDialogo !== SPEC.erroTrocar || s.gestos) e.push("resposta sem o item na conta não vale como troca (" + s.erroDialogo + ")");
   s = await troca("usar-erro");
-  if (s.dialogo || s.alerta !== SPEC.trocadoSemColocar || s.saldo !== "Você tem 6 moedas." || s.linhas.gorro.acao !== "Colocar" || s.pecas || s.foco !== "Colocar gorro") e.push("trocou e não colocou: «Trocado. Não deu para colocar agora.» " + JSON.stringify([s.alerta, s.saldo, s.linhas.gorro, s.pecas, s.foco]));
+  if (s.dialogo || s.alerta !== SPEC.trocadoSemColocar || s.saldo !== "Você tem 6 pegadas." || s.linhas.gorro.acao !== "Colocar" || s.pecas || s.foco !== "Colocar gorro") e.push("trocou e não colocou: «Trocado. Não deu para colocar agora.» " + JSON.stringify([s.alerta, s.saldo, s.linhas.gorro, s.pecas, s.foco]));
   s = await troca("lugar-cheio");
   if (s.alerta !== SPEC.lugarCheio || s.linhas.gorro.acao !== "Colocar") e.push("lugar da cabeça cheio: «Tire o que está aí…» (" + s.alerta + ")");
   s = await troca("troca-gravou-erro");
-  if (s.dialogo || s.alerta !== SPEC.trocadoSemColocar || s.saldo !== "Você tem 6 moedas." || s.foco !== "Colocar gorro") e.push("resposta perdida depois de gravar: mostra o que vale " + JSON.stringify([s.dialogo, s.alerta, s.saldo, s.foco]));
+  if (s.dialogo || s.alerta !== SPEC.trocadoSemColocar || s.saldo !== "Você tem 6 pegadas." || s.foco !== "Colocar gorro") e.push("resposta perdida depois de gravar: mostra o que vale " + JSON.stringify([s.dialogo, s.alerta, s.saldo, s.foco]));
   /* Sem internet na hora de trocar: nada sai. */
   var t = await abrir("moedas.html", { email: await contaCom(20), mutante: m });
   await experimentar(t, "item=gorro");
@@ -377,7 +377,7 @@ CASOS.mudar = async function (m) {
   var e = [];
   var t = await abrir("moedas.html", { email: await contaCom(0, ["gorro", "cachecol", "caneca", "vaso"]), mutante: m });
   var s = await t.ver();
-  if (s.cena !== "Urso com gorro, cachecol, caneca e planta." || s.saldo !== "Você tem 0 moedas.") e.push("tudo em uso (" + s.cena + ", " + s.saldo + ")");
+  if (s.cena !== "Urso com gorro, cachecol, caneca e planta." || s.saldo !== "Você tem 0 pegadas.") e.push("tudo em uso (" + s.cena + ", " + s.saldo + ")");
   /* O gorro mora no grupo da cabeça; o cachecol, antes dela e depois do colar. */
   var lugar = await t.p.evaluate(function () {
     var c = document.querySelector("#urso-moedas .uc-cabeca");

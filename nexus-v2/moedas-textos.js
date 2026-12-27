@@ -4,19 +4,19 @@ window.NexusMoedas = {
   TEXTOS: {
     voltar: "Voltar",
     titulo: "Cantinho do urso",
-    linhaUma: "Cantinho do urso · 1 moeda",
-    linha: "Cantinho do urso · {n} moedas",
-    saldoUma: "Você tem 1 moeda.",
-    saldo: "Você tem {n} moedas.",
-    vazio: "Você ainda não tem moedas. A primeira vem no próximo registro.",
-    regra: "Cada dia registrado vale 1 moeda, mesmo quando não saiu como o combinado.",
+    linhaUma: "Cantinho do urso · 1 pegada",
+    linha: "Cantinho do urso · {n} pegadas",
+    saldoUma: "Você tem 1 pegada.",
+    saldo: "Você tem {n} pegadas.",
+    vazio: "Você ainda não tem pegadas. A primeira vem no próximo registro.",
+    regra: "Cada dia registrado vale 1 pegada, mesmo quando não saiu como o combinado.",
     gratisMudar: "Colocar e tirar é grátis.",
     noUrso: "No urso",
     noChao: "No chão",
     formaDosDias: "Forma dos dias",
     forma: "A forma muda os quadradinhos dos dias que você cumpriu.",
-    preco: "{n} moedas",
-    precoUma: "1 moeda",
+    preco: "{n} pegadas",
+    precoUma: "1 pegada",
     gratis: "Grátis",
     experimentar: "Experimentar",
     colocar: "Colocar",
@@ -24,13 +24,13 @@ window.NexusMoedas = {
     usar: "Usar",
     emUso: "Em uso",
     provando: "Só uma prova: {item}. Nada foi trocado.",
-    trocarPor: "Trocar por {n} moedas",
-    trocarPorUma: "Trocar por 1 moeda",
+    trocarPor: "Trocar por {n} pegadas",
+    trocarPorUma: "Trocar por 1 pegada",
     parar: "Parar",
-    falta: "Falta 1 moeda.",
-    faltam: "Faltam {n} moedas.",
-    confirmar: "Trocar {n} moedas {por}?",
-    confirmarUma: "Trocar 1 moeda {por}?",
+    falta: "Falta 1 pegada.",
+    faltam: "Faltam {n} pegadas.",
+    confirmar: "Trocar {n} pegadas {por}?",
+    confirmarUma: "Trocar 1 pegada {por}?",
     trocar: "Trocar",
     cancelar: "Cancelar",
     trocando: "Trocando…",
@@ -43,9 +43,9 @@ window.NexusMoedas = {
     tentar: "Tentar de novo",
     erroTrocar: "Não deu para trocar agora. Confira seu saldo e tente de novo.",
     semRede: "Sem internet. Para mudar o cantinho, conecte e tente de novo.",
-    indisponivel: "Isso ainda não está disponível. Suas moedas estão guardadas.",
+    indisponivel: "Isso ainda não está disponível. Suas pegadas estão guardadas.",
     /* Ajustes › Meus dados (frases novas, para a Clara). */
-    dadosTitulo: "Moedas e Cantinho",
+    dadosTitulo: "Pegadas e Cantinho",
     dadosSaldo: "Saldo: {n}",
     dadosForma: "Forma da trilha: {forma}",
     dadosItens: "Itens guardados: {itens}",
@@ -53,8 +53,8 @@ window.NexusMoedas = {
     dadosEmUso: "Em uso no Cantinho: {itens}",
     dadosTrocas: "Suas trocas",
     dadosTroca: "{item}, {preco}, em {data}",
-    /* Um dia por linha: «22/12/2026, 1 moeda, guardado em 22/12/2026, 21:04». */
-    dadosDias: "Registros que valeram moeda ({n})",
+    /* Um dia por linha: «22/12/2026, 1 pegada, guardado em 22/12/2026, 21:04». */
+    dadosDias: "Registros que valeram pegada ({n})",
     dadosDia: "{dia}, {preco}, guardado em {data}",
     dadosHora: "Horas de Lisboa.",
     dadosAbrir: "Abrir o Cantinho"
@@ -74,6 +74,30 @@ window.NexusMoedas = {
     { key: "caneca", nome: "Caneca", por: "pela caneca", lugar: "chao" },
     { key: "vaso", nome: "Planta", por: "pela planta", lugar: "chao" }
   ],
+  /* A pata de «pegada» (spec da Clara, 27/12). Só desenho: o número e a frase falam. */
+  PATA: ["M12 11.2c3.9 0 7 2.9 7 6.2 0 2.5-1.9 3.9-4 3.9-1.2 0-1.9-.5-3-.5s-1.8.5-3 .5c-2.1 0-4-1.4-4-3.9 0-3.3 3.1-6.2 7-6.2z"],
+  DEDOS: [[4, 10.4, 2.3, 2.7, -24], [8.8, 5.6, 2.4, 3, -8], [15.2, 5.6, 2.4, 3, 8], [20, 10.4, 2.3, 2.7, 24]],
+  pata: function () {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "pata");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var palma = document.createElementNS(NS, "path");
+    palma.setAttribute("d", window.NexusMoedas.PATA[0]);
+    svg.appendChild(palma);
+    window.NexusMoedas.DEDOS.forEach(function (d) {
+      var dedo = document.createElementNS(NS, "ellipse");
+      dedo.setAttribute("cx", d[0]);
+      dedo.setAttribute("cy", d[1]);
+      dedo.setAttribute("rx", d[2]);
+      dedo.setAttribute("ry", d[3]);
+      dedo.setAttribute("transform", "rotate(" + d[4] + " " + d[0] + " " + d[1] + ")");
+      svg.appendChild(dedo);
+    });
+    return svg;
+  },
   preencher: function (texto, valores) {
     return String(texto).replace(/\{(\w+)\}/g, function (_, k) {
       return valores && valores[k] != null ? String(valores[k]) : "";
