@@ -179,7 +179,7 @@ async function conversaResponde(t, resposta, espera) {
 async function ajudaAVista(t, onde, e, semJanela) {
   var r = await t.p.evaluate(function () {
     function v(id) { var x = document.getElementById(id); if (!x.checkVisibility()) return "sumiu"; var q = x.getBoundingClientRect(); var ali = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return q.top >= 0 && q.bottom <= innerHeight && x.contains(ali) ? "ok" : "fora da janela"; }
-    return { frase: v("assistente-resposta"), ajuda: v("assistente-ajuda"), texto: document.getElementById("assistente-resposta").textContent, urso: [].some.call(document.querySelectorAll("#urso-hoje, #urso-livre"), function (x) { return x.checkVisibility() && x.getBoundingClientRect().height > 0; }) };
+    return { topo: document.getElementById("assistente-resposta").getBoundingClientRect().top, frase: v("assistente-resposta"), ajuda: v("assistente-ajuda"), texto: document.getElementById("assistente-resposta").textContent, urso: [].some.call(document.querySelectorAll("#urso-hoje, #urso-livre"), function (x) { return x.checkVisibility() && x.getBoundingClientRect().height > 0; }) };
   });
   var ruim = function (x) { return semJanela ? x === "sumiu" : x !== "ok"; };
   if (ruim(r.frase) || ruim(r.ajuda) || r.texto !== "Teste de ajuda." || r.urso) e.push("⚠️ " + onde + ": a ajuda de crise não está à vista, ou há urso: " + json(r));
@@ -486,6 +486,49 @@ var CASOS = {
         await ajudaAVista(t, alt + ", caiu a internet", e, true);
         await t.p.evaluate(function () { mostrarFalha("falha", TEXTO_ERRO); });
         await ajudaAVista(t, alt + ", erro", e, true);
+        if (t.erros.length) e.push("erro de script: " + t.erros[0]);
+      } finally { await t.c.close(); }
+    }
+  },
+  /* ⚠️ A 320 px com letra a 200%, a frase de crise de verdade começa dentro da tela, sem levar o foco. */
+  criseLetraGrande: async function (m, e) {
+    var real = ler("assistente.js").match(/var TEXTO_CRISE = "([^"]+)"/)[1];
+    var t = await abrir("hoje.html", { lista: [andar(), ler10({ seq: FALTOU, feitos: ate(9) }), mesa()], mutante: m, largura: 320, altura: 640 });
+    try {
+      await letraGrande(t);
+      await conversaResponde(t, { json: { crisis: true, message: real } }, 0);
+      await t.p.fill("#assistente-pergunta", "Oi");
+      await t.p.click("#assistente-enviar");
+      await t.p.waitForSelector("#assistente-ajuda:not([hidden])");
+      for (var id of [71, 73, 72]) {
+        await escolher(t, id);
+        var r = await t.p.evaluate(function () {
+          var f = document.getElementById("assistente-resposta").getBoundingClientRect(), a = document.getElementById("assistente-ajuda").getBoundingClientRect();
+          var livre = Math.min.apply(null, [innerHeight].concat([].filter.call(document.querySelectorAll("#conteudo *, nav"), function (x) { return x.checkVisibility() && getComputedStyle(x).position === "fixed" && x.getBoundingClientRect().height > 0; }).map(function (x) { return x.getBoundingClientRect().top; })));
+          return { topo: Math.round(f.top), fim: Math.round(f.bottom), ajuda: [Math.round(a.top), Math.round(a.bottom)], livre: Math.round(livre), foco: document.activeElement.value };
+        });
+        if (process.argv.indexOf("--ver") !== -1) console.log("na " + id + ": " + json(r));
+        if (r.topo < 0 || r.topo > 40 || r.fim > r.livre || r.ajuda[0] >= r.livre) e.push("⚠️ letra grande, na " + id + ": a frase de crise não começa no alto da tela: " + json(r));
+        if (r.foco !== String(id)) e.push("letra grande: a ajuda levou o foco para " + r.foco);
+      }
+    } finally { await t.c.close(); }
+  },
+  /* ⚠️ Com 1 ou 3 missões, a crise que chega durante a recarga que falha (ou já no erro) aparece no erro. */
+  criseNaRecarga: async function (m, e) {
+    for (var lista of [[andar()], [andar(), ler10(), mesa()]]) for (var quando of ["durante", "depois"]) {
+      var t = await abrir("hoje.html", { lista: lista, mutante: m });
+      try {
+        var onde = lista.length + " missão(ões), crise " + quando + " da falha";
+        await conversaResponde(t, CRISE, 600);
+        await t.p.fill("#assistente-pergunta", "Oi");
+        await t.p.press("#assistente-pergunta", "Enter");
+        await t.p.evaluate(function (espera) {
+          NexusApi.listarMissoes = function () { return new Promise(function (ok) { setTimeout(function () { ok({ ok: false, status: 500 }); }, espera); }); };
+          carregar();
+        }, quando === "durante" ? 1200 : 100);
+        await t.p.waitForTimeout(1600);
+        if ((await noHoje(t)).vista !== "vista-erro") e.push(onde + ": o teste não chegou à tela de erro");
+        await ajudaAVista(t, onde, e);
         if (t.erros.length) e.push("erro de script: " + t.erros[0]);
       } finally { await t.c.close(); }
     }
@@ -842,6 +885,8 @@ var MUTANTES = [
   { nome: "a volta com a lista no fim", casos: ["escolherNaVolta"], arquivo: "hoje.js", de: 'document.getElementById("acoes-recuperacao").after(escolha)', para: 'document.getElementById("vista-recuperacao").appendChild(escolha)' },
   { nome: "trocar apaga a conversa", casos: ["conversaAoTrocar"], arquivo: "assistente.js", de: "    if (!emUso()) {", para: "    if (true) {" },
 { nome: "⚠️ a ajuda de crise fica presa na vista do dia", casos: ["criseFica"], arquivo: "hoje.js", de: '  if (conversa.classList.contains("crise")) {\n    depoisDe', para: "  if (false) {\n    depoisDe" },
+  { nome: "⚠️ a letra grande corta o começo da frase de crise", casos: ["criseLetraGrande"], arquivo: "hoje.js", de: 'document.getElementById("assistente-resposta").scrollIntoView({ block: "start" })', para: 'document.getElementById("assistente-ajuda").scrollIntoView({ block: "nearest" })' },
+  { nome: "⚠️ com 1 missão, a crise fica escondida no erro", casos: ["criseNaRecarga"], arquivo: "hoje.js", de: "if (!missoesDoDia && !(crise && escondida)) return;", para: "if (!missoesDoDia) return;" },
   { nome: "⚠️ recarregar os dados apaga a ajuda de crise", casos: ["criseFica"], arquivo: "assistente.js", de: "    if (emCrise()) return;\n    var escolhida", para: "    var escolhida" },
   { nome: "⚠️ a crise atrasada chega na vista escondida", casos: ["respostaAtrasada"], arquivo: "assistente.js", de: "    avisarHoje();\n    if (focar)", para: "    if (focar)" },
   { nome: "a resposta atrasada leva o foco", casos: ["respostaAtrasada"], arquivo: "assistente.js", de: "return !comLista || !ativo", para: "return true || !ativo" },
