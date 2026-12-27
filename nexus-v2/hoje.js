@@ -182,6 +182,7 @@ function mostrarVista(qual) {
   document.getElementById("titulo-hoje").hidden = qual === "recuperacao";
   document.getElementById("conteudo").setAttribute("aria-busy", qual === "carregando" ? "true" : "false");
   if (qual !== "dia" && qual !== "recuperacao") mostrarFaixaRede(false);
+  if (qual !== "dia" && window.NexusSaldo) NexusSaldo.esconder();
 }
 
 function marcarOrigemRecuperacao() {
@@ -1464,7 +1465,11 @@ function trocarMissao(id, semRede) {
   }
   if (!semRede) {
     mostrarAvisoDupla(cacheDaAbertura, nova.missaoBruta);
-    pintarMensagemNova(nova.missaoBruta, ciclo);
+    var recado = pintarMensagemNova(nova.missaoBruta, ciclo);
+    if (window.NexusSaldo) {
+      NexusSaldo.cederLugar();
+      recado.then(NexusSaldo.cederLugar);
+    }
   }
   var agora = document.querySelector("#escolha-lista .escolha-aberta input");
   NexusAbas.focar(agora);
@@ -1625,7 +1630,8 @@ async function carregar() {
   cacheDaAbertura = cacheAntigo;
   mostrarAvisoDupla(cacheAntigo, aberta.missaoBruta);
   agendarAceno([aberta].concat(doDia.filter(function (m) { return m !== aberta; })));
-  pintarMensagemNova(aberta.missaoBruta, meu);
+  var mensagem = pintarMensagemNova(aberta.missaoBruta, meu);
+  if (window.NexusSaldo) NexusSaldo.hoje(modelos, mensagem);
 }
 
 /* A dupla acabou (Parte 3): a missão guardada era Duo com par e agora vem sem

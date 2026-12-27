@@ -160,6 +160,7 @@
       secao.classList.add("crise");
       secao.hidden = false;
     }
+    if (window.NexusSaldo) NexusSaldo.ajuda();
     /* Crise nunca mostra urso, nem no escuro. */
     var urso = elemento("urso-hoje");
     if (urso) urso.hidden = true;

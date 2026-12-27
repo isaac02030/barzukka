@@ -553,6 +553,13 @@ function iniciar() {
     focar(trocar.hidden || document.getElementById("prova").hidden ? document.getElementById("titulo") : trocar);
   });
   NexusAbas.iniciar("ajustes");
+  /* Abriu o Cantinho: o aviso dele no Hoje para de vez (saldo.js). */
+  var conta = NexusAbas.meuId();
+  var marcas = conta ? M.marcas(conta) : null;
+  if (marcas && !marcas.abriu) {
+    marcas.abriu = true;
+    M.guardarMarcas(conta, marcas);
+  }
   carregar();
 }
 

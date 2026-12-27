@@ -504,14 +504,18 @@ body:has(.tela-hoje) {
 
 @media (min-width: 341px) {
   /* O lugar do urso já fica guardado: nada desce quando ele entra. */
-  .tela-hoje > .titulo {
+  .tela-hoje > .titulo-linha > .titulo {
     display: flex;
     align-items: center;
     min-height: 56px;
+  }
+
+  /* O lugar do urso: o saldo fica à esquerda dele. */
+  .tela-hoje > .titulo-linha {
     padding-right: calc(76px + var(--space-3));
   }
 
-  .tela-hoje:has(#contagem-missoes:not([hidden])) > .titulo {
+  .tela-hoje:has(#contagem-missoes:not([hidden])) > .titulo-linha > .titulo {
     min-height: 0;
   }
 
@@ -935,4 +939,48 @@ body:has(.tela-hoje) {
 
 #vista-dia:has(.assistente.crise) .cartao-troca {
   display: none;
+}
+
+/* O número está à vista: o urso ao lado leva ao Cantinho junto (saldo.js). */
+.tela-hoje.com-saldo .urso-hoje {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* O urso tem um cantinho (spec da Clara, 27/12). */
+.aviso-cantinho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--borda-cartao, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.aviso-cantinho[hidden] {
+  display: none;
+}
+
+.aviso-cantinho-titulo {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 700;
+}
+
+.aviso-cantinho-texto {
+  margin: 0;
+}
+
+.aviso-cantinho-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.aviso-cantinho-acoes .btn {
+  min-height: 44px;
+  min-width: 44px;
 }

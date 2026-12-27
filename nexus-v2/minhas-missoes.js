@@ -167,6 +167,7 @@
 
   async function carregar() {
     var meu = ++ciclo;
+    if (window.NexusSaldo) NexusSaldo.esconder();
     document.getElementById("erro-lista").hidden = true;
     document.getElementById("btn-tentar").hidden = true;
     esconderNova();
@@ -188,6 +189,7 @@
     document.getElementById("btn-tentar").hidden = true;
     pintarNova(ativas.length);
     pintarTerminadas(resultado.dados);
+    if (window.NexusSaldo) NexusSaldo.aba(resultado.dados);
     NexusAbas.focar(document.getElementById("titulo"));
     NexusAbas.concluirRolagem();
   }

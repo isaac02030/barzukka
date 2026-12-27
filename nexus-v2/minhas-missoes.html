@@ -61,7 +61,10 @@
     <noscript>
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir as missões.</p>
     </noscript>
-    <h1 class="titulo" id="titulo" tabindex="-1">Minhas missões</h1>
+    <div class="titulo-linha">
+      <h1 class="titulo" id="titulo" tabindex="-1">Minhas missões</h1>
+      <a class="saldo-canto" id="saldo-canto" href="moedas.html"></a>
+    </div>
     <ul class="lista lista-missoes" id="lista" aria-live="polite"></ul>
     <p class="erro-lista" id="erro-lista" role="status" hidden>Não foi possível carregar. Tente de novo.</p>
     <button class="btn btn-primario" id="btn-tentar" type="button" hidden>Tentar de novo</button>
@@ -78,9 +81,11 @@
   <!-- A barra de abas fica também aqui (auditoria de 30/11, item 12). -->
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="topo.js"></script>
+  <script src="moedas-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
   <script src="chat-textos.js"></script>
+  <script src="saldo.js"></script>
   <script src="minhas-missoes.js"></script>
 </body>
 </html>

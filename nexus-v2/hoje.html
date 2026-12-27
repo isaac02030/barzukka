@@ -67,7 +67,10 @@
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir o dia.</p>
     </noscript>
 
-    <h1 class="titulo" id="titulo-hoje" tabindex="-1">Hoje</h1>
+    <div class="titulo-linha">
+      <h1 class="titulo" id="titulo-hoje" tabindex="-1">Hoje</h1>
+      <a class="saldo-canto" id="saldo-canto" href="moedas.html"></a>
+    </div>
     <!-- Várias missões (spec da Clara, 01/12): uma frase de contagem, sem barra.
          aria-live: depois de registrar, o leitor de tela ouve a conta nova. -->
     <p class="contagem-missoes" id="contagem-missoes" aria-live="polite" hidden></p>
@@ -160,6 +163,15 @@
       <p class="linha-proximo" id="linha-proximo" hidden></p>
       <!-- Dia livre: o urso dorme aqui (urso.js). Decorativo; vazio, não ocupa espaço. -->
       <div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>
+      <!-- O urso tem um cantinho (spec da Clara, 27/12; saldo.js decide). -->
+      <aside class="aviso-cantinho" id="aviso-cantinho" aria-labelledby="aviso-cantinho-titulo" hidden>
+        <h2 class="aviso-cantinho-titulo" id="aviso-cantinho-titulo"></h2>
+        <p class="aviso-cantinho-texto" id="aviso-cantinho-texto"></p>
+        <div class="aviso-cantinho-acoes">
+          <a class="btn btn-secundario" id="aviso-cantinho-ver" href="moedas.html"></a>
+          <button type="button" class="btn btn-texto" id="aviso-cantinho-nao"></button>
+        </div>
+      </aside>
       <div id="alerta-registro" class="alerta alerta-rede" role="alert" hidden></div>
       <p class="dia-numero" id="dia-numero"></p>
       <!-- Trilha de luz: um resumo só para o leitor de tela (role="img"). -->
@@ -261,6 +273,7 @@
   </main>
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="topo.js"></script>
+  <script src="moedas-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
   <script src="dias-da-missao.js"></script>
@@ -289,6 +302,7 @@
   <script src="grande-irmao-duo-textos.js"></script>
   <script src="denuncia-ia.js"></script>
   <script src="assistente.js"></script>
+  <script src="saldo.js"></script>
   <script src="hoje.js"></script>
 </body>
 </html>

@@ -645,6 +645,7 @@ function iniciar() {
     document.getElementById("btn-confirmar-email").addEventListener("click", pedirConfirmacaoEmail);
   }
   mostrarMoedas();
+  if (window.NexusSaldo) NexusSaldo.aba();
   verificarIdade();
   document.getElementById("btn-baixar-chave").addEventListener("click", baixarChave);
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);
