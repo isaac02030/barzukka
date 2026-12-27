@@ -1,0 +1,131 @@
+/* ---------- Os 7 dias da semana ----------
+   Um arquivo só para o passo 4 do começo e para «Mudar dias livres», na Missão.
+   Quem monta as caixas é NexusDias.montarGrade (dias-da-missao.js).
+   Checkbox nativo, escondido só na aparência; a caixa ao lado mostra o estado.
+   7 colunas iguais, vão de 4px, altura 56. Em 390px sobram 342px: cerca de 46px
+   cada. Abaixo de 360px, ou com o texto muito grande, a grade vira 4 + 3 para
+   manter cada alvo com pelo menos 44px e o nome inteiro.
+   Marcado: preenchido no acento, com o visto e o texto. Desmarcado: só o
+   contorno --border. Nunca só a cor. */
+
+.dias {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.dias:focus {
+  outline: none;
+}
+
+.dias:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* Cada coluna tem pelo menos 44px e 2,5rem. Com o texto normal cabem as 7 numa
+   linha; com o texto em 200% (2,5rem = 80px) a grade vira 4 + 3 sozinha. */
+.dias-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(44px, 2.5rem), 1fr));
+  gap: var(--space-1);
+}
+
+@media (max-width: 359px) {
+  .dias-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.dia {
+  position: relative;
+  display: block;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+.dia input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dia-caixa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-1) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: var(--text-label);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.dia-visto {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  visibility: hidden;
+}
+
+/* Dia escolhido: no claro, cheio como sempre; no escuro neon, fundo escuro,
+   borda aqua de 2 px e a marca em aqua (tokens --sel-*), sem competir com o
+   botão principal. */
+.dia input:checked + .dia-caixa {
+  border-color: var(--accent);
+  border-width: var(--sel-borda);
+  background: var(--sel-fundo);
+  color: var(--sel-texto);
+}
+
+.dia input:checked + .dia-caixa .dia-visto {
+  visibility: visible;
+  color: var(--accent);
+}
+
+.dia input:focus-visible + .dia-caixa {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dias-contador {
+  margin: 0;
+  font: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* Erro calmo: texto comum com o ícone de informação, sem vermelho forte. */
+.dias-erro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+}
+
+.dias-erro .icone {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--accent-standout);
+}
+
+/* A 200% num celular de 320 px (160 px): de dois em dois, sem se cobrir. */
+@media (max-width: 200px) {
+  .dias-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

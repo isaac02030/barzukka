@@ -175,7 +175,7 @@ var sw = ler("sw.js");
 ["./conversa.html", "./conversa.css", "./conversa.js", "./chat-textos.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v130"') === -1) falhas.push("o cache não está em nexus-v2-v130");
+if (sw.indexOf('CACHE = "nexus-v2-v131"') === -1) falhas.push("o cache não está em nexus-v2-v131");
 
 if (falhas.length) {
   console.log("FALHOU:\n- " + falhas.join("\n- "));

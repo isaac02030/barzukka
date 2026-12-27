@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="abas.css">
   <link rel="stylesheet" href="trilha.css">
   <link rel="stylesheet" href="urso.css">
+  <link rel="stylesheet" href="dias-grade.css">
   <link rel="stylesheet" href="missao.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
@@ -151,6 +152,38 @@
           <p class="contexto-ok" id="janela-ok" role="status" tabindex="-1" hidden></p>
         </section>
         <p class="dias-linha" id="dias-linha" hidden></p>
+        <!-- Dias trocados: quem trocou e o par do Duo leem a mesma linha. -->
+        <p class="dias-novos" id="dias-novos" hidden></p>
+        <!-- Mudar dias livres (27/12): só o dono, uma vez, Solo ou Duo. Textos em mudar-dias.js. -->
+        <section class="contexto-missao mudar-dias" id="mudar-dias" hidden>
+          <button type="button" class="btn btn-texto contexto-editar" id="btn-mudar-dias" aria-expanded="false" aria-controls="form-dias" data-texto-mudar="abrir"></button>
+          <form class="contexto-form" id="form-dias" novalidate hidden>
+            <div class="mudar-passo" id="dias-escolha">
+              <h2 class="contexto-titulo" id="dias-titulo" tabindex="-1" data-texto-mudar="abrir"></h2>
+              <p class="contexto-texto" id="dias-apoio"></p>
+              <fieldset class="dias" id="grupo-dias" aria-describedby="dias-apoio dias-contador">
+                <legend class="so-leitor" data-texto-mudar="grupo"></legend>
+                <div class="dias-grade" id="dias-grade"></div>
+              </fieldset>
+              <p class="dias-contador" id="dias-contador" aria-live="polite"></p>
+              <p class="contexto-erro" id="dias-erro" role="alert" hidden></p>
+              <button type="button" class="btn btn-secundario" id="btn-dias-continuar" data-texto-mudar="continuar"></button>
+              <button type="button" class="btn btn-texto" id="btn-dias-cancelar" data-texto-mudar="cancelar"></button>
+            </div>
+            <div class="mudar-passo" id="dias-conferir" hidden>
+              <h2 class="contexto-titulo" id="dias-conferir-titulo" tabindex="-1" data-texto-mudar="conferir"></h2>
+              <p class="contexto-texto" id="dias-livres-agora"></p>
+              <p class="contexto-texto" id="dias-entram-agora"></p>
+              <p class="contexto-texto" data-texto-mudar="quando"></p>
+              <p class="contexto-texto" id="dias-duo" hidden></p>
+              <p class="contexto-texto" data-texto-mudar="umaVez"></p>
+              <div id="dias-alerta" class="alerta" role="alert" hidden></div>
+              <button type="submit" class="btn btn-secundario" id="btn-dias-salvar" aria-busy="false" data-texto-mudar="salvar"></button>
+              <button type="button" class="btn btn-texto" id="btn-dias-voltar" data-texto-mudar="voltar"></button>
+            </div>
+          </form>
+        </section>
+        <p class="contexto-ok" id="dias-ok" role="status" tabindex="-1" hidden></p>
         <p class="frase-solo" id="frase-solo" hidden>Você já está em Solo. O dia de hoje conta mesmo assim.</p>
 
         <!-- Placar só no Rival, em pontos (PR 37 do servidor). No Duo não há placar. -->
@@ -215,6 +248,11 @@
             <!-- Duo com par: as notas da dupla somem para os dois (bloco A, 07/12). -->
             <p class="texto-abandono" id="texto-abandono-notas" hidden></p>
             <h2 class="pergunta" id="pergunta-abandono" tabindex="-1" aria-live="polite" hidden>Abandonar mesmo?</h2>
+            <!-- Outro caminho, só quando ainda dá para mudar os dias livres (mudar-dias.js). -->
+            <div class="caminho-dias" id="caminho-dias" hidden>
+              <p class="texto-abandono" data-texto-mudar="caminho"></p>
+              <button type="button" class="btn btn-texto" id="btn-caminho-dias" data-texto-mudar="abrir"></button>
+            </div>
             <button type="button" class="btn btn-secundario" id="btn-continuar">Continuar</button>
             <button type="button" class="btn btn-neutro" id="btn-confirmar" hidden>
               <span class="spinner" aria-hidden="true" hidden></span>
@@ -254,6 +292,7 @@
   <script src="contexto.js"></script>
   <script src="direcao.js"></script>
   <script src="parar.js"></script>
+  <script src="mudar-dias.js"></script>
   <script src="missao.js"></script>
 </body>
 </html>
