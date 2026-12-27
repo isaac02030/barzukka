@@ -120,21 +120,47 @@
     return (((semanaDia1 - 1 + dia - 1) % 7) + 7) % 7 + 1;
   }
 
+  /* As trocas dos dias no meio da missão (weekday_history do servidor), em ordem:
+     [{ from_day, days }]. mission_weekdays continua com os dias ORIGINAIS.
+     Item fora da regra é ignorado, como no servidor. Sem troca, sem o campo ou
+     com o servidor antigo: null, e tudo segue como antes. */
+  function trocas(valor) {
+    if (!Array.isArray(valor)) return null;
+    var lista = valor.filter(function (t) {
+      return !!t && typeof t.from_day === "number" && Math.floor(t.from_day) === t.from_day && t.from_day > 1 &&
+        Array.isArray(t.days) && t.days.every(ehDia) && t.days.length >= MINIMO && limpar(t.days).length === t.days.length;
+    }).map(function (t) {
+      return { from_day: t.from_day, days: limpar(t.days) };
+    }).sort(function (a, b) { return a.from_day - b.from_day; });
+    return lista.length ? lista : null;
+  }
+
+  /* Os dias da semana que valem no Dia N: a última troca com from_day <= N;
+     antes dela, os originais. null: todos os dias. */
+  function diasNoDia(dias, historico, dia) {
+    var valem = daMissao(dias);
+    (trocas(historico) || []).forEach(function (t) {
+      if (t.from_day <= dia) valem = daMissao(t.days);
+    });
+    return valem;
+  }
+
   /* Devolve (dia) => true quando o Dia N é dia da missão.
-     Sem dias escolhidos ou sem o dia da semana do Dia 1, todo dia é da missão. */
-  function verificador(dias, semanaDia1) {
-    var lista = daMissao(dias);
-    if (!lista || !ehDia(semanaDia1)) return function () { return true; };
-    var escolhidos = {};
-    lista.forEach(function (d) { escolhidos[d] = true; });
+     Sem dias escolhidos ou sem o dia da semana do Dia 1, todo dia é da missão.
+     historico: as trocas. Toda conta de dias passa por aqui com ele; sem ele, a
+     tela repintaria os dias que já passaram. */
+  function verificador(dias, semanaDia1, historico) {
+    var mudancas = trocas(historico);
+    if ((!daMissao(dias) && !mudancas) || !ehDia(semanaDia1)) return function () { return true; };
     return function (dia) {
-      return !!escolhidos[semanaDoDia(semanaDia1, dia)];
+      var valem = diasNoDia(dias, mudancas, dia);
+      return !valem || valem.indexOf(semanaDoDia(semanaDia1, dia)) !== -1;
     };
   }
 
   /* Nome do próximo dia da missão depois de hoje, até o fim. Sem próximo: "". */
-  function proximoNome(dias, semanaDia1, hoje, duracao) {
-    var ehDaMissao = verificador(dias, semanaDia1);
+  function proximoNome(dias, semanaDia1, hoje, duracao, historico) {
+    var ehDaMissao = verificador(dias, semanaDia1, historico);
     for (var dia = hoje + 1; dia <= duracao; dia++) {
       if (ehDaMissao(dia)) {
         var semana = semanaDoDia(semanaDia1, dia);
@@ -160,6 +186,7 @@
      O número de hoje é missao.day. Sem o campo, vale o bloco de 24 h.
      day null: o mesmo que missão sem started_at (só a primeira frase).
      diasDaSequencia: mission_weekdays da sequência, quando houver.
+     As trocas vêm da própria missão (weekday_history).
      agora (opcional, em ms) só serve para a checagem automática. */
   function fraseDiaLivre(missao, diasDaSequencia, agora) {
     var frase = TEXTOS.hojeLivre;
@@ -176,7 +203,8 @@
     if (!isFinite(duracao) || duracao < 1) duracao = 30;
     if (hoje == null) hoje = diaPorBloco(missao.started_at, agora);
     if (hoje == null) return frase;
-    var nome = dias ? proximoNome(dias, diaDaSemana(inicio), hoje, Math.floor(duracao)) : "";
+    var historico = trocas(missao.weekday_history);
+    var nome = dias || historico ? proximoNome(dias, diaDaSemana(inicio), hoje, Math.floor(duracao), historico) : "";
     if (!nome) return frase;
     return frase + " " + preencher(TEXTOS.proximoDia, { dia: nome });
   }
@@ -228,6 +256,8 @@
     resumo: resumo,
     diaDaSemana: diaDaSemana,
     semanaDoDia: semanaDoDia,
+    trocas: trocas,
+    diasNoDia: diasNoDia,
     verificador: verificador,
     proximoNome: proximoNome,
     fraseDiaLivre: fraseDiaLivre,
