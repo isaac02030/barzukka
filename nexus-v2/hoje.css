@@ -893,6 +893,11 @@ body:has(.tela-hoje) {
   display: none;
 }
 
+/* A frase de crise começa inteira na tela, abaixo da barra do celular. */
+.assistente.crise .assistente-resposta {
+  scroll-margin-top: calc(var(--safe-top) + 1px);
+}
+
 /* Ao trazer a ajuda para a tela: a frase acima dela e os botões de baixo não a tapam. */
 .assistente.crise .assistente-ajuda {
   scroll-margin: 12rem 0 calc(var(--altura-abas) + 7rem);
