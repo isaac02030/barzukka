@@ -1260,10 +1260,12 @@ function lugarDaConversa() {
 window.nexusConversaMudou = function () {
   var conversa = document.getElementById("assistente");
   var crise = conversa.classList.contains("crise");
-  if (!missoesDoDia) return;
+  var escondida = !!conversa.closest(".vista[hidden]");
+  /* Com uma missão, só a ajuda de crise que chegou escondida (recarga ou erro) sai dali. */
+  if (!missoesDoDia && !(crise && escondida)) return;
   var foco = document.activeElement;
   var estaNela = !foco || foco === document.body || conversa.contains(foco);
-  if (estaNela && !conversa.closest(".vista[hidden]")) return;
+  if (estaNela && !escondida) return;
   if (lugarDaConversa()) {
     var aviso = document.getElementById("aviso-conversa");
     var frase = document.getElementById("assistente-resposta").textContent;
@@ -1274,8 +1276,9 @@ window.nexusConversaMudou = function () {
   if (crise) trazerAjuda();
 };
 
+/* A frase de crise começa no alto da tela, com «Ver ajuda» logo abaixo. O foco não muda. */
 function trazerAjuda() {
-  document.getElementById("assistente-ajuda").scrollIntoView({ block: "nearest" });
+  document.getElementById("assistente-resposta").scrollIntoView({ block: "start" });
 }
 
 function abrirOffline() {
