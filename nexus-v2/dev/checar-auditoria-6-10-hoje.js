@@ -42,7 +42,7 @@ function trecho(fonte, de, ate) {
 }
 
 /* ---------- 0. Estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v126"') !== -1, "o cache não está em nexus-v2-v126");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v127"') !== -1, "o cache não está em nexus-v2-v127");
 var dia30Js = ler("dia-30.js");
 var dia30Html = ler("dia-30.html");
 var ajustesHtml = ler("ajustes.html");
@@ -274,16 +274,16 @@ function lerAjustes() {
   };
 }
 function lerHoje() {
-  var linhas = Array.prototype.map.call(document.querySelectorAll("#outras-missoes .linha-outra"), function (li) {
-    var nome = li.querySelector(".linha-outra-nome");
-    var estado = li.querySelector(".linha-outra-estado");
-    return { nome: nome ? nome.textContent : "", estado: estado ? estado.textContent : "", botao: !!li.querySelector(".btn-registrar-linha") };
+  var linhas = Array.prototype.map.call(document.querySelectorAll("#escolha .escolha-item:not(.escolha-aberta)"), function (li) {
+    var nome = li.querySelector(".escolha-nome");
+    var estado = li.querySelector(".escolha-estado");
+    return { nome: nome ? nome.textContent : "", estado: estado ? estado.textContent : "", botao: !!li.querySelector("a, button") };
   });
   var sobre = document.getElementById("assistente-sobre");
   var so = document.getElementById("assistente-so-solo");
   return {
     url: location.pathname,
-    aberta: document.getElementById("titulo-missao").textContent,
+    aberta: (document.querySelector("#escolha .escolha-aberta .escolha-nome") || document.getElementById("titulo-missao")).textContent,
     linhas: linhas,
     contagem: document.getElementById("contagem-missoes").hidden ? "" : document.getElementById("contagem-missoes").textContent,
     sobre: sobre && !sobre.hidden ? sobre.textContent : "",
@@ -425,8 +425,8 @@ async function casosDoNavegador() {
     /* --- Hoje com 2+ missões --- */
     var HOJE = [
       { nome: "livre-mais-pendente", conta: "hoje-livre-pendente@exemplo.com", aberta: "Ler dez páginas", linhas: [["Escrever o projeto", "Dia livre."]] },
-      { nome: "duas-pendentes", conta: "duas@exemplo.com", aberta: "Ler dez páginas", linhas: [["Caminhar depois do almoço", ""]] },
-      { nome: "todas-registradas", conta: "hoje-todas-registradas@exemplo.com", aberta: "Ler dez páginas", linhas: [["Escrever o projeto", "Dia livre."], ["Caminhar depois do almoço", "Registrado."]], contagem: "Tudo registrado hoje." },
+      { nome: "duas-pendentes", conta: "duas@exemplo.com", aberta: "Ler dez páginas", linhas: [["Caminhar depois do almoço", "Ainda não registrada"]] },
+      { nome: "todas-registradas", conta: "hoje-todas-registradas@exemplo.com", aberta: "Ler dez páginas", linhas: [["Escrever o projeto", "Dia livre."], ["Caminhar depois do almoço", "Registrada"]], contagem: "Tudo registrado hoje." },
       { nome: "todas-livres", conta: "hoje-todas-livres@exemplo.com", aberta: "Escrever o projeto", linhas: [["Arrumar a mesa", "Dia livre."]] },
       /* PR 82: a regra do Grande Irmão continua a mesma. Grande Irmão do Duo
          (bloco A, 07/12): com a aberta em Duo com par ativo, a frase Solo sai
@@ -504,10 +504,10 @@ async function casosDoNavegador() {
         { nome: "dia30-7-dias", tela: "dia-30.html", conta: "fim-7@exemplo.com", alvo: "#titulo", ler: lerDia30 },
         { nome: "dia30-14-dias", tela: "dia-30.html", conta: "fim-14@exemplo.com", alvo: "#titulo", ler: lerDia30 },
         { nome: "ajustes-aparencia", tela: "ajustes.html", conta: "com-missao@exemplo.com", alvo: "#titulo-tema", ler: lerAjustes },
-        { nome: "hoje-livre-mais-pendente", tela: "hoje.html", conta: "hoje-livre-pendente@exemplo.com", alvo: "#titulo-missao", ler: lerHoje },
-        { nome: "hoje-duas-pendentes", tela: "hoje.html", conta: "duas@exemplo.com", alvo: "#titulo-missao", ler: lerHoje },
-        { nome: "hoje-todas-registradas", tela: "hoje.html", conta: "hoje-todas-registradas@exemplo.com", alvo: "#titulo-missao", ler: lerHoje },
-        { nome: "hoje-b7-duas-solo", tela: "hoje.html", conta: "b7-duas-solo@exemplo.com", alvo: "#titulo-missao", ler: lerHoje }
+        { nome: "hoje-livre-mais-pendente", tela: "hoje.html", conta: "hoje-livre-pendente@exemplo.com", alvo: "#escolha", ler: lerHoje },
+        { nome: "hoje-duas-pendentes", tela: "hoje.html", conta: "duas@exemplo.com", alvo: "#escolha", ler: lerHoje },
+        { nome: "hoje-todas-registradas", tela: "hoje.html", conta: "hoje-todas-registradas@exemplo.com", alvo: "#escolha", ler: lerHoje },
+        { nome: "hoje-b7-duas-solo", tela: "hoje.html", conta: "b7-duas-solo@exemplo.com", alvo: "#escolha", ler: lerHoje }
       ];
       for (var pc of PRINTS) {
         for (var largura of [390, 195]) {

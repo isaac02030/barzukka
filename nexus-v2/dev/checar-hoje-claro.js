@@ -57,7 +57,7 @@ function missao(c) {
 }
 function progresso(x) {
   var g = {};
-  if (x.feitos.length && !x.semMim) g[EU] = { username: "eu_mesma", checkins: x.feitos.map(function (d) { return { day: d, completed: true, note: null, difficult: false }; }) };
+  if (x.feitos.length && !x.semMim) g[EU] = { username: "eu_mesma", checkins: x.feitos.map(function (d) { return { day: d, completed: true, note: x.nota || null, difficult: false }; }) };
   if (x.par) g[x.parId] = { username: "Ana", checkins: x.par.map(function (d) { return { day: d, completed: true, difficult: false, logged_late: false }; }) };
   return { progress: g, day: x.dia };
 }
@@ -123,11 +123,16 @@ function noHoje(t) {
     function v(id) { var e = document.getElementById(id); return e && e.checkVisibility() ? e : null; }
     function topo(id) { var e = v(id); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }
     var b = v("btn-registrar");
+    var aberta = v("escolha") && document.querySelector("#escolha .escolha-aberta");
     var nome = b && b.querySelector(".btn-registrar-nome");
     var ajuda = document.getElementById("link-ajuda").getBoundingClientRect();
     return {
       texto: document.getElementById("conteudo").innerText,
-      titulo: v("titulo-missao") ? v("titulo-missao").textContent : "",
+      titulo: v("titulo-missao") ? v("titulo-missao").textContent : aberta ? aberta.querySelector(".escolha-nome").textContent : "",
+      minimo: v("minimo") ? v("minimo").textContent : null, dia: v("dia-numero") ? v("dia-numero").textContent : v("dia-numero-recuperacao") ? v("dia-numero-recuperacao").textContent : "",
+      trilha: (v("regua") || v("regua-recuperacao") || { getAttribute: String }).getAttribute("aria-label"), par: v("linha-par") ? v("linha-par").textContent : "",
+      vista: document.querySelector(".vista:not([hidden])").id, foco: document.activeElement.value || document.activeElement.id,
+      opcoes: Array.from(document.querySelectorAll("#escolha input")).filter(function (x) { return x.checkVisibility(); }).map(function (x) { return [x.value, x.checked, x.closest("label").innerText.replace(/\s+/g, " ").trim()]; }),
       botao: b ? b.textContent : null, nome: nome ? nome.textContent : "", rotulo: b ? b.getAttribute("aria-label") : null, href: b ? b.getAttribute("href") : null,
       altura: b ? Math.round(b.getBoundingClientRect().height) : 0,
       linhasDoNome: nome ? Math.round(nome.getBoundingClientRect().height / parseFloat(getComputedStyle(nome).lineHeight)) : 0,
@@ -157,6 +162,32 @@ async function registrar(t) {
   await t.p.fill("#nota", "Fiz o combinado de hoje com calma.");
   await t.p.click("#btn-registrar");
   await t.p.waitForURL(/hoje\.html/);
+  await assentar(t);
+}
+async function escolher(t, id) {
+  await t.p.locator("#escolha label").filter({ has: t.p.locator('input[value="' + id + '"]') }).click();
+  await t.p.waitForTimeout(80);
+}
+var CRISE = { json: { crisis: true, message: "Teste de ajuda." } };
+async function conversaResponde(t, resposta, espera) {
+  await t.c.route("**/api/assistant/mission", async function (r) {
+    if (espera && r.request().method() === "POST") await new Promise(function (p) { setTimeout(p, espera); });
+    await r.fulfill(Object.assign({ headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }, resposta)).catch(function () {});
+  });
+}
+/* A frase e «Ver ajuda» de verdade na tela: dentro da janela, sem nada por cima e sem urso. */
+async function ajudaAVista(t, onde, e, semJanela) {
+  var r = await t.p.evaluate(function () {
+    function v(id) { var x = document.getElementById(id); if (!x.checkVisibility()) return "sumiu"; var q = x.getBoundingClientRect(); var ali = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return q.top >= 0 && q.bottom <= innerHeight && x.contains(ali) ? "ok" : "fora da janela"; }
+    return { topo: document.getElementById("assistente-resposta").getBoundingClientRect().top, frase: v("assistente-resposta"), ajuda: v("assistente-ajuda"), texto: document.getElementById("assistente-resposta").textContent, urso: [].some.call(document.querySelectorAll("#urso-hoje, #urso-livre"), function (x) { return x.checkVisibility() && x.getBoundingClientRect().height > 0; }) };
+  });
+  var ruim = function (x) { return semJanela ? x === "sumiu" : x !== "ok"; };
+  if (ruim(r.frase) || ruim(r.ajuda) || r.texto !== "Teste de ajuda." || r.urso) e.push("⚠️ " + onde + ": a ajuda de crise não está à vista, ou há urso: " + json(r));
+}
+/* Letra a 200% como a do celular: já vale quando a tela abre. */
+async function letraGrande(t) {
+  await t.c.route("**/nexus-v2/hoje.html*", function (route) { return route.fulfill({ contentType: TIPOS[".html"], body: ler("hoje.html").replace("<html ", '<html style="font-size:200%" ') }); });
+  await t.p.reload();
   await assentar(t);
 }
 /* FIM-DO-APOIO */
@@ -279,7 +310,8 @@ var CASOS = {
           var x = lista.filter(function (y) { return y.m.id === id; })[0];
           var v = await noHoje(t);
           botaoDe(v, x, nome, e);
-          if (v.titulo !== x.m.title) e.push(nome + ": o cartão é de outra missão: " + v.titulo);
+          if (v.titulo !== x.m.title || v.minimo !== x.m.daily_minimum) e.push(nome + ": o cartão é de outra missão: " + v.titulo + " / " + v.minimo);
+          if (json(v.opcoes.map(function (o) { return Number(o[0]); })) !== json(lista.map(function (y) { return y.m.id; }))) e.push(nome + ": a ordem da lista mudou: " + json(v.opcoes));
           if (e.length) return;
           await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
           await assentar(t);
@@ -295,7 +327,7 @@ var CASOS = {
       } finally { await t.c.close(); }
     }
   },
-  /* «Registrar» da linha e a troca da conversa: o botão grande não muda de missão. */
+  /* A troca da conversa não muda o botão; escolher na lista muda, e o dia vai para a escolhida. */
   trocarMissao: async function (m, e) {
     var t = await abrir("hoje.html", { lista: [ler10(), andar(), mesa()], mutante: m });
     try {
@@ -304,13 +336,325 @@ var CASOS = {
       var v = await noHoje(t);
       if (!/Falando sobre: Caminhar/.test(v.texto)) e.push("a conversa não trocou de missão");
       botaoDe(v, t.lista[0], "trocou a missão da conversa", e);
-      await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.locator(".btn-registrar-linha").nth(1).click()]);
+      await escolher(t, 73);
+      await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
       await assentar(t);
       var r = await noRegistro(t);
-      if (r.nome !== "Arrumar a mesa") e.push("a linha abriu o registro de outra missão: " + r.nome);
+      if (r.nome !== "Arrumar a mesa") e.push("a escolhida abriu o registro de outra missão: " + r.nome);
       await registrar(t);
-      if (t.posts[0].mission_id !== 73) e.push("⚠️ a linha registrou a missão " + t.posts[0].mission_id);
+      if (t.posts[0].mission_id !== 73) e.push("⚠️ a escolhida registrou a missão " + t.posts[0].mission_id);
     } finally { await t.c.close(); }
+  },
+  /* ⚠️ A lista do alto: indo e voltando entre as 3, a tela inteira e o botão são da aberta;
+     registrar cada uma, voltar do registro sem registrar, e sem internet. */
+  escolherNaLista: async function (m, e) {
+    var par = { mode: "parceiro", user_id: 900, user_name: "Ana", partner_id: EU, partner_name: "eu_mesma" };
+    var lista = [ler10(), andar(), duo({ id: 73, dia: 9, feitos: [8], par: [9], minimo: "Três páginas", mais: par })];
+    var t = await abrir("hoje.html", { lista: lista, mutante: m });
+    async function conferir(id, onde, fora) {
+      var x = lista.filter(function (y) { return y.m.id === id; })[0];
+      var v = await noHoje(t);
+      botaoDe(v, x, onde, e);
+      if (v.titulo !== x.m.title || v.minimo !== x.m.daily_minimum || v.dia !== "Dia " + x.dia + " de 30" || v.trilha.indexOf("Dia " + x.dia + " é hoje. Feitos: " + x.feitos.length + ".") === -1) e.push(onde + ": a tela é de outra missão: " + json([v.titulo, v.minimo, v.dia, v.trilha]));
+      if (!fora && v.brio !== (x.feitos.length >= 7)) e.push(onde + ": a força é de outra missão");
+      if (/Ana já registrou/.test(v.par) !== (id === 73)) e.push(onde + ": a linha da dupla é de outra missão: " + v.par);
+      if (v.opcoes.filter(function (o) { return o[1]; }).map(function (o) { return o[0]; }).join() !== String(id)) e.push(onde + ": a marcada não é a aberta " + json(v.opcoes));
+    }
+    try {
+      var v = await noHoje(t);
+      if (json(v.opcoes.map(function (o) { return o[2]; })) !== json(["Ler dez páginas Ainda não registrada", "Caminhar depois do almoço Ainda não registrada", "Ler juntos Ainda não registrada"])) e.push("lista: " + json(v.opcoes));
+      if (/Ainda não registrou o dia|Começou em/.test(v.texto)) e.push("a frase do estado ou «Começou em» continua com 3 missões");
+      if (!await t.p.evaluate(function () {
+        var fim = document.getElementById("acoes").getBoundingClientRect().top;
+        return scrollY === 0 && [].every.call(document.querySelectorAll(".escolha-item"), function (i) { var r = i.getBoundingClientRect(); return r.top >= 0 && r.bottom <= fim; });
+      })) e.push("as 3 missões não aparecem sem rolar");
+      for (var id of [73, 72, 71, 72, 73]) { await escolher(t, id); await conferir(id, "aberta a " + id); if (e.length) return; }
+      /* Teclado: seta muda a escolha, e o foco fica na opção. */
+      await t.p.focus("#escolha input:checked");
+      await t.p.keyboard.press("ArrowUp");
+      await conferir(72, "seta");
+      if ((await noHoje(t)).foco !== "72") e.push("a seta perdeu o foco: " + (await noHoje(t)).foco);
+      /* Foi ao registro e voltou sem registrar: nada foi enviado e o botão é o da aberta. */
+      await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
+      await assentar(t);
+      if ((await noRegistro(t)).nome !== "Caminhar depois do almoço") e.push("o registro abriu " + (await noRegistro(t)).nome);
+      await t.p.goBack();
+      await assentar(t);
+      var de = Number((await noHoje(t)).opcoes.filter(function (o) { return o[1]; })[0][0]);
+      await conferir(de, "voltou do registro");
+      if (e.length || t.posts.length) { e.push("voltar sem registrar enviou algo, ou a tela não bate"); return; }
+      /* Sem internet: trocar mostra a certa e não envia nada. */
+      t.fora = true;
+      await t.p.reload();
+      await assentar(t);
+      for (var fora of [73, 72, 71]) { if (fora !== 71 || (await noHoje(t)).titulo !== "Ler dez páginas") await escolher(t, fora); await conferir(fora, "sem internet, " + fora, true); }
+      await t.p.click("#btn-registrar");
+      await t.p.waitForSelector("#alerta-registro:not([hidden])");
+      if (t.posts.length) e.push("sem internet: algo foi enviado");
+      t.fora = false;
+      await t.p.reload();
+      await assentar(t);
+      /* Registrar da última para a primeira. */
+      for (var ultimo of [73, 72, 71]) {
+        if (ultimo !== 71) await escolher(t, ultimo);
+        await conferir(ultimo, "antes de registrar " + ultimo);
+        await Promise.all([t.p.waitForURL(/checkin\.html/), t.p.click("#btn-registrar")]);
+        await assentar(t);
+        await registrar(t);
+        if (t.posts[t.posts.length - 1].mission_id !== ultimo) { e.push("⚠️ registrou " + t.posts[t.posts.length - 1].mission_id + " com a " + ultimo + " aberta"); return; }
+        var d = await noHoje(t);
+        if (d.foco !== "71") e.push("depois de registrar, o foco não foi para a aberta: " + d.foco);
+        /* A registrada, aberta: «Registrada» e nenhum botão de registrar. */
+        await escolher(t, ultimo);
+        d = await noHoje(t);
+        if (d.botao !== null || !d.opcoes.some(function (o) { return Number(o[0]) === ultimo && / Registrada$/.test(o[2]); })) e.push("a registrada " + ultimo + " ainda oferece registrar: " + json([d.botao, d.opcoes]));
+        if (d.minimo !== null) e.push("a registrada ainda mostra o mínimo");
+        if (ultimo !== 71) await escolher(t, 71);
+        if (e.length) return;
+      }
+      if (t.posts.map(function (x) { return x.mission_id; }).join() !== "73,72,71") e.push("⚠️ registros: " + json(t.posts));
+      if (t.erros.length) e.push("erro de script: " + t.erros[0]);
+    } finally { await t.c.close(); }
+  },
+  /* Trocar entre uma missão de hoje e uma na volta: a lista acompanha a vista. */
+  escolherNaVolta: async function (m, e) {
+    var t = await abrir("hoje.html", { lista: [ler10({ seq: FALTOU, feitos: ate(9) }), andar(), mesa({ seq: { today_is_mission_day: false } })], mutante: m });
+    try {
+      var v = await noHoje(t);
+      if (v.vista !== "vista-recuperacao" || v.opcoes.length !== 3) e.push("a volta sem a lista: " + json([v.vista, v.opcoes]));
+      if (!(await antes(t, "acoes-recuperacao", "escolha")) || !(await antes(t, "escolha", "dia-numero-recuperacao"))) e.push("na volta, a lista não vem logo depois dos botões");
+      await escolher(t, 72);
+      v = await noHoje(t);
+      botaoDe(v, t.lista[1], "da volta para a de hoje", e);
+      if (v.vista !== "vista-dia" || v.minimo !== "Dez minutos a pé" || v.foco !== "72") e.push("da volta para a de hoje: " + json([v.vista, v.minimo, v.foco]));
+      await escolher(t, 73);
+      v = await noHoje(t);
+      if (v.botao !== null || v.minimo !== null || !/Arrumar a mesa Dia livre\./.test(v.texto.replace(/\s+/g, " "))) e.push("dia livre aberto: " + json([v.botao, v.minimo]));
+      await escolher(t, 71);
+      v = await noHoje(t);
+      botaoDe(v, t.lista[0], "de novo na volta", e);
+      if (v.vista !== "vista-recuperacao" || v.foco !== "71") e.push("de novo na volta: " + json([v.vista, v.foco]));
+      await t.p.click("#btn-registrar");
+      await t.p.waitForURL(/checkin\.html/);
+      await assentar(t);
+      await registrar(t);
+      if (t.posts[0].mission_id !== 71) e.push("⚠️ na volta, o dia foi para " + t.posts[0].mission_id);
+    } finally { await t.c.close(); }
+  },
+  /* A conversa em uso não some nem muda de missão; a ajuda de crise fica e o urso não volta. */
+  conversaAoTrocar: async function (m, e) {
+    var t = await abrir("hoje.html", { lista: [ler10(), andar(), mesa({ seq: { today_is_mission_day: false } })], mutante: m });
+    try {
+      await escolher(t, 72);
+      if (!/Falando sobre: Caminhar/.test((await noHoje(t)).texto)) e.push("conversa vazia: não acompanhou a aberta");
+      await t.p.fill("#assistente-pergunta", "Como começo?");
+      await escolher(t, 71);
+      if (await t.p.inputValue("#assistente-pergunta") !== "Como começo?" || !/Falando sobre: Caminhar/.test((await noHoje(t)).texto)) e.push("trocar de missão apagou a pergunta ou mudou a conversa");
+      await t.c.route("**/api/assistant/mission", function (r) { return r.fulfill({ json: { crisis: true, message: "Teste de ajuda." }, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+      await t.p.click("#assistente-enviar");
+      await t.p.waitForSelector("#assistente-ajuda:not([hidden])");
+      for (var id of [73, 72, 71]) {
+        await escolher(t, id);
+        var v = await noHoje(t);
+        if (!await t.p.isVisible("#assistente-ajuda") || v.ursos || v.texto.indexOf("Teste de ajuda.") === -1) e.push("⚠️ trocar de missão tirou a ajuda de crise ou trouxe o urso: " + v.ursos);
+      }
+    } finally { await t.c.close(); }
+  },
+  /* ⚠️ A ajuda de crise fica à vista na recuperação, ao voltar, ao recarregar e no erro. */
+  criseFica: async function (m, e) {
+    for (var alt of [844, 640]) {
+      var t = await abrir("hoje.html", { lista: [andar(), ler10({ seq: FALTOU, feitos: ate(9) }), mesa()], mutante: m, altura: alt });
+      try {
+        await conversaResponde(t, CRISE, 0);
+        await t.p.fill("#assistente-pergunta", "Oi");
+        await t.p.click("#assistente-enviar");
+        await t.p.waitForSelector("#assistente-ajuda:not([hidden])");
+        if (await t.p.evaluate(function () { return document.activeElement.id; }) !== "assistente-ajuda") e.push("quem está na conversa não recebe mais o foco em «Ver ajuda»");
+        for (var id of [71, 72, 73, 71]) {
+          await escolher(t, id);
+          await ajudaAVista(t, alt + ", trocou para " + id, e);
+          if ((await noHoje(t)).foco !== String(id)) e.push("trocar na crise: o foco saiu da opção");
+        }
+        await t.p.evaluate(function () { return carregar(); });
+        await assentar(t);
+        await ajudaAVista(t, alt + ", recarregou", e, true);
+        await escolher(t, 71);
+        await ajudaAVista(t, alt + ", recarregou e trocou", e);
+        t.fora = true;
+        await t.p.evaluate(function () { return carregar(); });
+        await assentar(t);
+        await ajudaAVista(t, alt + ", caiu a internet", e, true);
+        await t.p.evaluate(function () { mostrarFalha("falha", TEXTO_ERRO); });
+        await ajudaAVista(t, alt + ", erro", e, true);
+        if (t.erros.length) e.push("erro de script: " + t.erros[0]);
+      } finally { await t.c.close(); }
+    }
+  },
+  /* ⚠️ A 320 px com letra a 200%, a frase de crise de verdade começa dentro da tela, sem levar o foco. */
+  criseLetraGrande: async function (m, e) {
+    var real = ler("assistente.js").match(/var TEXTO_CRISE = "([^"]+)"/)[1];
+    var t = await abrir("hoje.html", { lista: [andar(), ler10({ seq: FALTOU, feitos: ate(9) }), mesa()], mutante: m, largura: 320, altura: 640 });
+    try {
+      await letraGrande(t);
+      await conversaResponde(t, { json: { crisis: true, message: real } }, 0);
+      await t.p.fill("#assistente-pergunta", "Oi");
+      await t.p.click("#assistente-enviar");
+      await t.p.waitForSelector("#assistente-ajuda:not([hidden])");
+      for (var id of [71, 73, 72]) {
+        await escolher(t, id);
+        var r = await t.p.evaluate(function () {
+          var f = document.getElementById("assistente-resposta").getBoundingClientRect(), a = document.getElementById("assistente-ajuda").getBoundingClientRect();
+          var livre = Math.min.apply(null, [innerHeight].concat([].filter.call(document.querySelectorAll("#conteudo *, nav"), function (x) { return x.checkVisibility() && getComputedStyle(x).position === "fixed" && x.getBoundingClientRect().height > 0; }).map(function (x) { return x.getBoundingClientRect().top; })));
+          return { topo: Math.round(f.top), fim: Math.round(f.bottom), ajuda: [Math.round(a.top), Math.round(a.bottom)], livre: Math.round(livre), foco: document.activeElement.value };
+        });
+        if (process.argv.indexOf("--ver") !== -1) console.log("na " + id + ": " + json(r));
+        if (r.topo < 0 || r.topo > 40 || r.fim > r.livre || r.ajuda[0] >= r.livre) e.push("⚠️ letra grande, na " + id + ": a frase de crise não começa no alto da tela: " + json(r));
+        if (r.foco !== String(id)) e.push("letra grande: a ajuda levou o foco para " + r.foco);
+      }
+    } finally { await t.c.close(); }
+  },
+  /* ⚠️ Com 1 ou 3 missões, a crise que chega durante a recarga que falha (ou já no erro) aparece no erro. */
+  criseNaRecarga: async function (m, e) {
+    for (var lista of [[andar()], [andar(), ler10(), mesa()]]) for (var quando of ["durante", "depois"]) {
+      var t = await abrir("hoje.html", { lista: lista, mutante: m });
+      try {
+        var onde = lista.length + " missão(ões), crise " + quando + " da falha";
+        await conversaResponde(t, CRISE, 600);
+        await t.p.fill("#assistente-pergunta", "Oi");
+        await t.p.press("#assistente-pergunta", "Enter");
+        await t.p.evaluate(function (espera) {
+          NexusApi.listarMissoes = function () { return new Promise(function (ok) { setTimeout(function () { ok({ ok: false, status: 500 }); }, espera); }); };
+          carregar();
+        }, quando === "durante" ? 1200 : 100);
+        await t.p.waitForTimeout(1600);
+        if ((await noHoje(t)).vista !== "vista-erro") e.push(onde + ": o teste não chegou à tela de erro");
+        await ajudaAVista(t, onde, e);
+        if (t.erros.length) e.push("erro de script: " + t.erros[0]);
+      } finally { await t.c.close(); }
+    }
+  },
+  /* ⚠️ A resposta chega depois de trocar: aparece onde a pessoa está, sem levar o foco. */
+  respostaAtrasada: async function (m, e) {
+    var respostas = {
+      crise: [CRISE, "Teste de ajuda."],
+      normal: [{ json: { answer: "Comece pequeno.", source: "ai", uses_left: 3 } }, "Comece pequeno."],
+      erro: [{ status: 500, json: { error: "x" } }, "Não foi possível responder agora. Tente de novo."],
+      contexto: [{ json: { needs_context: true, context_question: "O que é?", answer: "O que é?", source: "needs_context" } }, "O que é?"]
+    };
+    for (var tipo of Object.keys(respostas)) for (var para of [71, 73]) {
+      var t = await abrir("hoje.html", { lista: [andar(), ler10({ seq: FALTOU, feitos: ate(9) }), mesa()], mutante: m });
+      try {
+        var onde = tipo + " atrasada, na " + para;
+        await conversaResponde(t, respostas[tipo][0], 700);
+        await t.p.evaluate(function () {
+          window.__dito = [];
+          var aviso = document.getElementById("aviso-conversa");
+          if (aviso) new MutationObserver(function () { if (aviso.textContent) window.__dito.push(aviso.textContent); }).observe(aviso, { childList: true });
+        });
+        await t.p.fill("#assistente-pergunta", "Oi");
+        await t.p.press("#assistente-pergunta", "Enter");
+        await escolher(t, para);
+        await t.p.waitForTimeout(1100);
+        var v = await noHoje(t);
+        var frase = await t.p.evaluate(function (x) { return [].some.call(document.querySelectorAll("#assistente p"), function (p) { return p.textContent === x && p.checkVisibility(); }); }, respostas[tipo][1]);
+        if (!frase) e.push((tipo === "crise" ? "⚠️ " : "") + onde + ": não aparece");
+        if (v.foco !== String(para)) e.push(onde + ": levou o foco para " + v.foco);
+        if (tipo === "crise") {
+          await ajudaAVista(t, onde, e);
+          if ((await t.p.evaluate(function () { return window.__dito; })).indexOf("Teste de ajuda.") === -1) e.push(onde + ": o leitor de tela não é avisado");
+        } else if (!/Falando sobre: Caminhar/.test(v.texto)) e.push(onde + ": não diz de qual missão fala");
+        botaoDe(v, t.lista.filter(function (x) { return x.m.id === para; })[0], onde, e);
+      } finally { await t.c.close(); }
+    }
+  },
+  /* ⚠️ Notas: a lista não guarda texto da pessoa, e retirar o sim limpa qualquer formato. */
+  notasNoAparelho: async function (m, e) {
+    var lista = [ler10({ feitos: ate(12), mais: { why_it_matters: "porque-da-71" } }), andar({ feitos: ate(5), mais: { why_it_matters: "porque-da-72" } }), mesa({ feitos: ate(3) })];
+    lista.forEach(function (x) { x.nota = "nota-da-" + x.m.id; });
+    var t = await abrir("hoje.html", { lista: lista, mutante: m });
+    try {
+      var g = await t.p.evaluate(function () { return [localStorage.getItem("nexus_v2_hoje"), localStorage.getItem("nexus_v2_hoje_varias")]; });
+      if (!/nota-da-71/.test(g[0])) e.push("o teste não vê a nota na cópia da aberta");
+      if (/nota-da|porque-da/.test(g[1])) e.push("⚠️ a lista guarda nota ou porquê no aparelho: " + (g[1].match(/(nota|porque)-da-\d+/g) || []).join());
+      var formatos = {
+        novo: null,
+        "v2 com nota": JSON.stringify({ versao: 2, aberta: 71, linhas: [{ id: 71, nota: "nota-da-71" }, { id: 72, nota: "nota-da-72", x: { nota: "nota-da-x" } }] }),
+        "lista solta": JSON.stringify([{ id: 72, nota: "nota-da-72" }]),
+        quebrado: '{"linhas":[{"nota":"nota-da-72"'
+      };
+      for (var nome of Object.keys(formatos)) {
+        var sobra = await t.p.evaluate(function (f) {
+          if (f) localStorage.setItem("nexus_v2_hoje_varias", f);
+          nexusLembrarEscolhaNota("no");
+          return Object.keys(localStorage).filter(function (k) { return /nota-da/.test(localStorage.getItem(k)); });
+        }, formatos[nome]);
+        if (sobra.length) e.push("⚠️ sem o sim, sobrou nota (" + nome + "): " + sobra);
+      }
+    } finally { await t.c.close(); }
+  },
+  /* Um #btn-registrar só, e «Perguntar de novo» continua depois de trocar. */
+  umBotaoSo: async function (m, e) {
+    var t = await abrir("hoje.html", { lista: [andar(), ler10({ seq: FALTOU, feitos: ate(9) }), mesa()], mutante: m });
+    try {
+      for (var id of [71, 72, 71, 73]) {
+        await escolher(t, id);
+        var n = await t.p.evaluate(function () { return document.querySelectorAll("#btn-registrar").length; });
+        if (n !== 1) e.push("há " + n + " botões com o mesmo id, na " + id);
+      }
+    } finally { await t.c.close(); }
+  },
+  perguntarDeNovo: async function (m, e) {
+    var t = await abrir("hoje.html", { lista: [andar(), ler10({ seq: FALTOU, feitos: ate(9) }), mesa()], mutante: m });
+    try {
+      await conversaResponde(t, { json: { needs_context: true, context_question: "O que é?", answer: "O que é?", source: "needs_context" } }, 0);
+      await t.c.route("**/api/missions/72/context", function (r) { return r.fulfill({ json: { saved: true, context: "x" }, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } }); });
+      await t.p.fill("#assistente-pergunta", "Como começo?");
+      await t.p.click("#assistente-enviar");
+      await t.p.waitForSelector("#assistente-contexto:not([hidden])");
+      await t.p.fill("#assistente-contexto-campo", "Ando no parque.");
+      await t.p.click("#assistente-contexto-guardar");
+      await t.p.waitForSelector("#assistente-de-novo:not([hidden])");
+      for (var id of [73, 71, 72]) {
+        await escolher(t, id);
+        if (!await t.p.isVisible("#assistente-de-novo")) e.push("«Perguntar de novo» se perdeu ao trocar para " + id);
+      }
+    } finally { await t.c.close(); }
+  },
+  /* A registrada aberta: a frase do dia à vista e o estado da linha só para o leitor de tela. */
+  estadoUmaVez: async function (m, e) {
+    var t = await abrir("hoje.html", { lista: [ler10({ feitos: ate(12) }), andar({ feitos: ate(5) }), mesa()], mutante: m });
+    try {
+      await escolher(t, 71);
+      var r = await t.p.evaluate(function () {
+        return [].map.call(document.querySelectorAll(".escolha-item"), function (i) { var x = i.querySelector(".escolha-estado"); return [x.textContent, x.getBoundingClientRect().width > 2, x.checkVisibility()]; });
+      });
+      if (json(r) !== json([["Registrada", false, true], ["Registrada", true, true], ["Ainda não registrada", true, true]])) e.push("estado da linha: " + json(r));
+      await escolher(t, 73);
+      if (!await t.p.evaluate(function () { return document.querySelector(".escolha-aberta .escolha-estado").getBoundingClientRect().width > 2; })) e.push("a pendente aberta perdeu o estado");
+    } finally { await t.c.close(); }
+  },
+  /* A lista em tela estreita, com letra a 200% e nome enorme: 44 px, nada cortado nem rolagem lateral. */
+  listaApertada: async function (m, e) {
+    for (var c of [[390, 844, 100], [320, 640, 100], [320, 640, 200], [160, 422, 100]]) {
+      var t = await abrir("hoje.html", { lista: [ler10(), andar({ titulo: LONGO }), mesa({ titulo: "Desproporcionalíssimamente", feitos: ate(3) })], mutante: m, largura: c[0], altura: c[1] });
+      try {
+        if (c[2] !== 100) await letraGrande(t);
+        for (var id of [71, 72, 73]) {
+          await escolher(t, id);
+          var r = await t.p.evaluate(function () {
+            var d = document.documentElement;
+            return { lado: d.scrollWidth > d.clientWidth, ruins: [].map.call(document.querySelectorAll(".escolha-item"), function (i) {
+              var l = i.querySelector("label").getBoundingClientRect(), n = i.querySelector(".escolha-nome");
+              var fora = [].some.call(i.querySelectorAll("*"), function (x) { var q = x.getBoundingClientRect(), k = i.getBoundingClientRect(); return q.width && (q.right > k.right + 1 || q.bottom > k.bottom + 1); });
+              var b = i.querySelector("input").getBoundingClientRect();
+              if (Math.abs(b.width - b.height) > 0.5 || b.width > 21) fora = true;
+              return { alto: l.height, corta: n.scrollHeight > n.clientHeight + 2, fora: fora, aberta: i.classList.contains("escolha-aberta") };
+            }) };
+          });
+          if (r.lado || r.ruins.some(function (x) { return x.alto < 44 || x.fora || (x.corta && (x.aberta || c[2] === 200 || c[0] === 160)); })) e.push("lista apertada " + c.join("/") + ", " + id + ": " + json(r));
+        }
+      } finally { await t.c.close(); }
+    }
   },
   /* A missão pedida acabou em outro aparelho: a tela para, nunca cai em outra. */
   pedidaAcabou: async function (m, e) {
@@ -534,6 +878,26 @@ var CASOS = {
 };
 
 var MUTANTES = [
+  { nome: "⚠️ o nome é de uma missão e o registro vai para outra", casos: ["escolherNaLista"], arquivo: "hoje.js", de: 'comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), modelo)', para: 'comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), (missoesDoDia || [modelo])[0])' },
+  { nome: "⚠️ trocar de missão não troca o botão", casos: ["escolherNaLista"], arquivo: "hoje.js", de: "  pintarAcao(modelo, semRede);\n", para: "  if (!trocando) pintarAcao(modelo, semRede);\n" },
+  { nome: "a marcada não é a aberta", casos: ["escolherNaLista"], arquivo: "hoje.js", de: "var ehEla = bola.value === String(aberta.id);", para: "var ehEla = bola.value === String(missoesDoDia[0].id);" },
+  { nome: "sem internet, a outra missão sem os dias dela", casos: ["escolherNaLista"], arquivo: "hoje.js", de: "linhas: modelos.map(copiaDaLinha)", para: "linhas: modelos.map(function (x) { return Object.assign(copiaDaLinha(x), { feitos: [] }); })" },
+  { nome: "a volta com a lista no fim", casos: ["escolherNaVolta"], arquivo: "hoje.js", de: 'document.getElementById("acoes-recuperacao").after(escolha)', para: 'document.getElementById("vista-recuperacao").appendChild(escolha)' },
+  { nome: "trocar apaga a conversa", casos: ["conversaAoTrocar"], arquivo: "assistente.js", de: "    if (!emUso()) {", para: "    if (true) {" },
+{ nome: "⚠️ a ajuda de crise fica presa na vista do dia", casos: ["criseFica"], arquivo: "hoje.js", de: '  if (conversa.classList.contains("crise")) {\n    depoisDe', para: "  if (false) {\n    depoisDe" },
+  { nome: "⚠️ a letra grande corta o começo da frase de crise", casos: ["criseLetraGrande"], arquivo: "hoje.js", de: 'document.getElementById("assistente-resposta").scrollIntoView({ block: "start" })', para: 'document.getElementById("assistente-ajuda").scrollIntoView({ block: "nearest" })' },
+  { nome: "⚠️ com 1 missão, a crise fica escondida no erro", casos: ["criseNaRecarga"], arquivo: "hoje.js", de: "if (!missoesDoDia && !(crise && escondida)) return;", para: "if (!missoesDoDia) return;" },
+  { nome: "⚠️ recarregar os dados apaga a ajuda de crise", casos: ["criseFica"], arquivo: "assistente.js", de: "    if (emCrise()) return;\n    var escolhida", para: "    var escolhida" },
+  { nome: "⚠️ a crise atrasada chega na vista escondida", casos: ["respostaAtrasada"], arquivo: "assistente.js", de: "    avisarHoje();\n    if (focar)", para: "    if (focar)" },
+  { nome: "a resposta atrasada leva o foco", casos: ["respostaAtrasada"], arquivo: "assistente.js", de: "return !comLista || !ativo", para: "return true || !ativo" },
+  { nome: "a resposta normal chega na vista escondida", casos: ["respostaAtrasada"], arquivo: "hoje.js", de: "&& A && A.emUso()) {", para: "&& false) {" },
+  { nome: "⚠️ a lista guarda a nota", casos: ["notasNoAparelho"], arquivo: "hoje.js", de: "  delete copia.nota;\n", para: "" },
+  { nome: "⚠️ retirar o sim só limpa a aberta", casos: ["notasNoAparelho"], arquivo: "api.js", de: '["nexus_v2_hoje", "nexus_v2_hoje_varias"].forEach', para: '["nexus_v2_hoje"].forEach' },
+  { nome: "o botão da outra vista fica", casos: ["umBotaoSo"], arquivo: "hoje.js", de: '  document.getElementById("acoes").replaceChildren();\n', para: "" },
+  { nome: "«Perguntar de novo» se perde", casos: ["perguntarDeNovo"], arquivo: "assistente.js", de: "return ocupado || !!pendente ||", para: "if (guardado) guardado = null; return ocupado ||" },
+  { nome: "o estado aparece duas vezes", casos: ["estadoUmaVez"], arquivo: "hoje.css", de: ".escolha-aberta:has(.estado:not(:empty)) .escolha-estado {", para: ".nada {" },
+  { nome: "⚠️ trocar traz o urso na crise", casos: ["conversaAoTrocar"], arquivo: "hoje.js", de: '  if (document.getElementById("assistente").classList.contains("crise")) return;', para: "" },
+  { nome: "a 200%, o nome da lista corta", casos: ["listaApertada"], arquivo: "hoje.css", de: "@container (max-width: 14em)", para: "@container (max-width: 1em)" },
   { nome: "o botão sem o nome", casos: ["missaoCerta"], arquivo: "hoje.js", de: "modelo && modelo.varias === true &&", para: "false &&" },
   { nome: "o nome aparece com uma missão só", casos: ["umaMissao"], arquivo: "hoje.js", de: "modelo && modelo.varias === true &&", para: "modelo &&" },
   { nome: "o nome é o da primeira da lista", casos: ["missaoCerta"], arquivo: "hoje.js", de: "modelo.titulo.trim() : \"\";\n  if (!nome) {\n    botao", para: "(missoesDoDia || [modelo])[0].titulo.trim() : \"\";\n  if (!nome) {\n    botao" },
@@ -591,6 +955,8 @@ async function prints() {
     "hoje-3-missoes-nome-comprido": ["hoje.html", function () { return [ler10({ titulo: LONGO }), andar(), mesa()]; }],
     "hoje-3-missoes-uma-feita": ["hoje.html", function () { return [ler10(FEITA), andar(), mesa()]; }],
     "hoje-3-missoes-sem-internet": ["hoje.html", function () { return [ler10(), andar(), mesa()]; }, true],
+    "hoje-2-missoes": ["hoje.html", function () { return [ler10(), andar()]; }],
+    "volta-3-missoes-uma-feita": ["hoje.html", function () { return [ler10({ seq: FALTOU, feitos: ate(9) }), andar({ feitos: ate(5) }), mesa()]; }],
     "hoje-neutro": ["hoje.html", function () { return [ler10({ feitos: ate(12), seq: { relapse_days: [12] } })]; }],
     "hoje-convidada-do-duo": ["hoje.html", function () { return [duo({ feitos: [1, 4], par: [1, 5] })]; }],
     "volta-1-missao": ["hoje.html", function () { return [ler10({ seq: FALTOU, feitos: ate(9) })]; }],
@@ -615,7 +981,7 @@ async function prints() {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v126"') === -1) falhas.push("o cache não está em nexus-v2-v126");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v127"') === -1) falhas.push("o cache não está em nexus-v2-v127");
   if (ler("moedas-textos.js").indexOf('"A forma muda os quadradinhos dos dias que você cumpriu."') === -1) falhas.push("Moedas: falta a frase da forma");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });
   if (falhas.length) throw new Error(falhas.join("; "));
@@ -637,7 +1003,7 @@ async function principal() {
     navegador = await chromium.launch();
     /* Entra pela tela de verdade; o formato da missão e da sequência vem do mock. */
     var c = await navegador.newContext({ serviceWorkers: "block" });
-    await c.route("http://localhost:3000/**", async function (route) { await route.fulfill({ response: await route.fetch({ url: route.request().url().replace("http://localhost:3000", API) }) }).catch(function () {}); });
+    await c.route("http://localhost:3000/**", async function (route) { try { await route.fulfill({ response: await route.fetch({ url: route.request().url().replace("http://localhost:3000", API) }) }); } catch (e) {} });
     var p = await c.newPage();
     await p.goto(SITE + "index.html#entrar");
     await p.fill("#entrar-email", "solo-com-dias@exemplo.com");

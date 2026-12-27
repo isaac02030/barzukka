@@ -72,6 +72,9 @@
          aria-live: depois de registrar, o leitor de tela ouve a conta nova. -->
     <p class="contagem-missoes" id="contagem-missoes" aria-live="polite" hidden></p>
 
+    <!-- Só para o leitor de tela: a resposta que chegou com a pessoa em outra missão. -->
+    <p class="sr-only" id="aviso-conversa" role="status"></p>
+
     <!-- Carregando: texto fixo, sem nada girando. -->
     <section class="vista" id="vista-carregando" aria-live="polite">
       <p class="carregando-texto">Abrindo o dia…</p>
@@ -133,8 +136,15 @@
         <p class="recomeco-titulo" id="recomeco-titulo"></p>
         <p class="recomeco-texto" id="recomeco-texto"></p>
       </div>
+      <!-- Com 2 ou 3 missões (Clara, 27/12): todas aqui em cima, uma aberta. A lista toma
+           o lugar do cartão, e o mínimo e o estado entram na missão aberta (hoje.js).
+           Na recuperação, ela vai para logo depois dos botões de volta. -->
+      <fieldset class="escolha" id="escolha" hidden>
+        <legend class="sr-only">Missões de hoje</legend>
+        <div class="escolha-lista" id="escolha-lista"></div>
+      </fieldset>
       <!-- Primeiro o que fazer (cartão e estado); depois o dia, a trilha e a força. -->
-      <article class="cartao-missao" aria-labelledby="titulo-missao">
+      <article class="cartao-missao" id="cartao-missao" aria-labelledby="titulo-missao">
         <div class="cabeca-missao">
           <h2 class="titulo-missao" id="titulo-missao" tabindex="-1"></h2>
           <p class="inicio-missao" id="inicio-missao" hidden></p>
@@ -169,13 +179,6 @@
       <p class="linha-espera" id="linha-espera" hidden>Você já pode cumprir o dia em Solo. O par entra quando aceitar o convite.</p>
       <p class="linha-dificeis" id="linha-dificeis" hidden></p>
       <p class="nota-hoje" id="nota-hoje" hidden></p>
-      <!-- As outras missões do dia: uma linha cada, separadas por fio, sem cartão.
-           «Registrar» é secundário; a única luz é a da missão aberta acima.
-           O bloco vai para a vista que estiver aberta (dia ou recuperação). -->
-      <div class="bloco-varias" id="bloco-varias" hidden>
-        <ul class="outras-missoes" id="outras-missoes"></ul>
-        <div id="alerta-registro-linhas" class="alerta alerta-rede" role="alert" hidden></div>
-      </div>
       <!-- Conversa do Grande Irmão no Solo. Só abre com o interruptor ligado.
            Sem texto gravado: o servidor não guarda a conversa e este aparelho
            guarda só um contador diário, sem pergunta nem resposta. -->
