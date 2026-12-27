@@ -39,6 +39,19 @@
   /* Só no exemplo de localhost: depois de guardar, o exemplo responde normal. */
   var contextoDeExemploGuardado = false;
   var atualizarContadorContexto = function () {};
+  /* Com 2 ou 3 missões, a pessoa pode estar em outra quando a resposta chega. */
+  var comLista = false;
+
+  /* O foco só vem para a conversa se a pessoa está nela (ou em lugar nenhum). */
+  function podeFocar() {
+    var ativo = document.activeElement;
+    var secao = elemento("assistente");
+    return !comLista || !ativo || ativo === document.body || !secao || secao.contains(ativo);
+  }
+
+  function avisarHoje() {
+    if (typeof window.nexusConversaMudou === "function") window.nexusConversaMudou();
+  }
 
   function diaDeHoje() {
     return new Date().toISOString().slice(0, 10);
@@ -143,7 +156,10 @@
     aviso.textContent = "";
     ajuda.hidden = false;
     var secao = elemento("assistente");
-    if (secao) secao.classList.add("crise");
+    if (secao) {
+      secao.classList.add("crise");
+      secao.hidden = false;
+    }
     if (window.NexusSaldo) NexusSaldo.ajuda();
     /* Crise nunca mostra urso, nem no escuro. */
     var urso = elemento("urso-hoje");
@@ -159,7 +175,9 @@
     if (form) form.hidden = true;
     var limite = elemento("assistente-limite");
     if (limite) limite.hidden = true;
-    ajuda.focus();
+    var focar = podeFocar();
+    avisarHoje();
+    if (focar) ajuda.focus();
   }
 
   /* Só em localhost (?cenario=assistente...): respostas de exemplo, sem rede. */
@@ -303,6 +321,7 @@
     } finally {
       ocupado = false;
       definirEnviando(false);
+      if (!emCrise()) avisarHoje();
     }
   }
 
@@ -336,7 +355,7 @@
     mostrarContexto(true);
     permitirEnvio();
     mostrarContexto(true);
-    if (campo) campo.focus();
+    if (campo && podeFocar()) campo.focus();
   }
 
   function definirGuardando(ligar) {
@@ -404,6 +423,7 @@
       deNovo.hidden = !pendente;
       /* Mostra qual pergunta volta (revisão da Clara, texto aprovado em 01/12). */
       deNovo.textContent = NexusContexto.TEXTOS.perguntarDeNovo.replace("{pergunta}", pendente);
+      if (!podeFocar()) return;
       if (pendente) deNovo.focus();
       else {
         var pergunta = elemento("assistente-pergunta");
@@ -651,6 +671,9 @@
   function preparar(modelo, semRede, varias) {
     var secao = elemento("assistente");
     if (!secao) return;
+    comLista = Array.isArray(varias) && varias.length >= 2;
+    /* ⚠️ Recarregar os dados não tira a ajuda de crise da tela. */
+    if (emCrise()) return;
     var escolhida = escolher(modelo, varias);
     var ligadoAqui = !semRede && NexusAbas.assistenteAtivo();
     var comDupla = duoAberta(modelo) || rivalAberta(modelo);
@@ -709,18 +732,29 @@
     }
   }
 
+  function emCrise() {
+    var secao = elemento("assistente");
+    return !!secao && !!secao.classList && typeof secao.classList.contains === "function" && secao.classList.contains("crise");
+  }
+
+  /* Escrevendo, esperando, com resposta, contexto ou «Perguntar de novo» na tela. */
+  function emUso() {
+    var secao = elemento("assistente");
+    if (!secao || secao.hidden || missaoId === null) return false;
+    var campo = elemento("assistente-pergunta");
+    var resposta = elemento("assistente-resposta");
+    var caixa = elemento("assistente-contexto");
+    var guardado = elemento("assistente-contexto-ok");
+    return ocupado || !!pendente || !!(campo && campo.value) || !!(resposta && resposta.textContent) ||
+      !!(caixa && !caixa.hidden) || !!(guardado && !guardado.hidden);
+  }
+
   /* No Hoje, a pessoa abriu outra missão da lista. Com a conversa em uso (escrevendo,
      esperando, com resposta ou contexto na tela), ela fica como está e segue dizendo de
      qual missão fala; só a linha da dupla muda. Com a ajuda de crise, nada muda. */
   function acompanhar(modelo, semRede, varias) {
-    var secao = elemento("assistente");
-    if (!secao || (secao.classList && secao.classList.contains("crise"))) return;
-    var campo = elemento("assistente-pergunta");
-    var resposta = elemento("assistente-resposta");
-    var caixa = elemento("assistente-contexto");
-    var emUso = !secao.hidden && missaoId !== null &&
-      (ocupado || !!(campo && campo.value) || !!(resposta && resposta.textContent) || !!(caixa && !caixa.hidden));
-    if (!emUso) {
+    if (emCrise()) return;
+    if (!emUso()) {
       preparar(modelo, semRede, varias);
       return;
     }
@@ -742,6 +776,7 @@
   window.NexusAssistente = {
     preparar: preparar,
     acompanhar: acompanhar,
+    emUso: emUso,
     anotarRestantes: anotarRestantes,
     TEXTO_CRISE: TEXTO_CRISE,
     LIMITE: LIMITE,

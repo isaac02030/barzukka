@@ -603,7 +603,7 @@ var VOLTAR = {
     }
     await t.p.goto(SITE + "comunidades.html");
     await assentar(t.p);
-    if (await t.p.locator("#link-moedas, #link-meu-merito, main a[href^='moedas'], main a[href^='merito']").count()) e.push("a lista de Comunidades ainda tem Cantinho ou Mérito");
+    if (await t.p.locator("#link-moedas, #link-meu-merito, main a[href^='moedas']:not(#saldo-canto), main a[href^='merito']").count()) e.push("a lista de Comunidades ainda tem Cantinho ou Mérito");
     if (!(await t.p.locator("#link-criar").count())) e.push("a lista de Comunidades perdeu «Criar uma comunidade»");
     /* Dentro de uma comunidade, o Mérito continua e volta para ela. */
     await t.p.goto(SITE + "merito.html?c=leitura");

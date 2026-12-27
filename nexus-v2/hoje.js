@@ -878,8 +878,8 @@ function levarUrsoPara(idVista) {
 function pintarUrso(modelo, semRede) {
   var urso = document.getElementById("urso-hoje");
   if (!urso) return;
-  /* Com a ajuda de crise na conversa, trocar de missão não traz o urso de volta. */
-  if (trocando && document.getElementById("assistente").classList.contains("crise")) return;
+  /* Com a ajuda de crise na conversa, trocar de missão ou recarregar não traz o urso de volta. */
+  if (document.getElementById("assistente").classList.contains("crise")) return;
   var arquivo = modelo && modelo.hojeFeito ? "icons/urso-contente.svg" : "icons/urso-firme.svg";
   if (urso.tagName === "IMG" && urso.getAttribute("src") !== arquivo) urso.setAttribute("src", arquivo);
   var some = ursoSomeHoje(modelo, semRede);
@@ -1076,9 +1076,12 @@ function pintarRecuperacao(modelo, semRede) {
   }
   pintarCalor(modelo);
   esconderAlertaRegistro();
+  /* Um botão de registrar só na página: o da outra vista sai. */
+  document.getElementById("acoes").replaceChildren();
   pintarAcoesRecuperacao(modelo, semRede);
   levarUrsoPara("vista-recuperacao");
   pintarUrso(modelo, semRede);
+  if (trocando && window.NexusAssistente && NexusAssistente.emUso()) NexusAssistente.acompanhar(modelo, semRede, missoesDoDia);
   mostrarVista("recuperacao");
   mostrarFaixaRede(!!semRede);
   if (trocando) return;
@@ -1185,6 +1188,7 @@ function pintarDia(modelo, semRede) {
   }
 
   esconderAlertaRegistro();
+  document.getElementById("acoes-recuperacao").replaceChildren();
   pintarAcao(modelo, semRede);
   pintarRecomeco(modelo);
   if (window.NexusAssistente) {
@@ -1229,6 +1233,49 @@ function abrirModelo(modelo, semRede, varias) {
   }
   if (missoesDoDia) pintarVarias(missoesDoDia, modelo, semRede);
   else esconderVarias();
+  lugarDaConversa();
+}
+
+/* Onde mora a conversa do Grande Irmão. ⚠️ Com a ajuda de crise aberta, ela sai de
+   dentro das vistas e fica no alto da tela: trocar de missão, voltar, recarregar os
+   dados ou dar erro não a esconde. Em uso, acompanha a pessoa na recuperação. */
+function lugarDaConversa() {
+  var conversa = document.getElementById("assistente");
+  var A = window.NexusAssistente;
+  var depoisDe = document.getElementById("nota-hoje");
+  if (conversa.classList.contains("crise")) {
+    depoisDe = document.getElementById("aviso-conversa");
+  } else if (!document.getElementById("vista-recuperacao").hidden && A && A.emUso()) {
+    var escolha = document.getElementById("escolha");
+    var acoes = document.getElementById("acoes-recuperacao");
+    depoisDe = escolha.parentNode === acoes.parentNode ? escolha : acoes;
+  }
+  if (depoisDe.nextElementSibling === conversa) return false;
+  depoisDe.after(conversa);
+  return true;
+}
+
+/* A resposta chegou (assistente.js). Se a pessoa está em outra missão, ela aparece
+   onde a pessoa está e o leitor de tela é avisado; o foco não sai do lugar. */
+window.nexusConversaMudou = function () {
+  var conversa = document.getElementById("assistente");
+  var crise = conversa.classList.contains("crise");
+  if (!missoesDoDia) return;
+  var foco = document.activeElement;
+  var estaNela = !foco || foco === document.body || conversa.contains(foco);
+  if (estaNela && !conversa.closest(".vista[hidden]")) return;
+  if (lugarDaConversa()) {
+    var aviso = document.getElementById("aviso-conversa");
+    var frase = document.getElementById("assistente-resposta").textContent;
+    aviso.textContent = "";
+    window.setTimeout(function () { aviso.textContent = frase; }, 60);
+    window.setTimeout(function () { if (aviso.textContent === frase) aviso.textContent = ""; }, 8000);
+  }
+  if (crise) trazerAjuda();
+};
+
+function trazerAjuda() {
+  document.getElementById("assistente-ajuda").scrollIntoView({ block: "nearest" });
 }
 
 function abrirOffline() {
@@ -1425,6 +1472,7 @@ function trocarMissao(id, semRede) {
   NexusAbas.focar(agora);
   /* A opção tocada fica onde estava, sob o dedo. */
   if (antes !== null && agora) window.scrollBy(0, agora.getBoundingClientRect().top - antes);
+  if (document.getElementById("assistente").classList.contains("crise")) trazerAjuda();
 }
 
 function pintarVarias(modelos, aberta, semRede) {
@@ -1453,14 +1501,22 @@ function pintarVarias(modelos, aberta, semRede) {
   }
 }
 
+function copiaDaLinha(modelo) {
+  var copia = copiaDoModelo(modelo);
+  delete copia.nota;
+  delete copia.porque;
+  return copia;
+}
+
 function guardarCacheVarias(modelos, aberta) {
   try {
     localStorage.setItem(CHAVE_CACHE_VARIAS, JSON.stringify({
       versao: 2,
       proprios: true,
       aberta: aberta.id,
-      /* Inteiras, como a da aberta: sem internet, trocar de missão mostra a dela. */
-      linhas: modelos.map(copiaDoModelo)
+      /* Como a da aberta: sem internet, trocar de missão mostra a dela. ⚠️ Sem a nota
+         e sem o porquê, que a troca não usa: o texto da pessoa não fica em mais um lugar. */
+      linhas: modelos.map(copiaDaLinha)
     }));
   } catch (erro) {}
 }
@@ -1477,7 +1533,7 @@ function lerCacheVarias(aberta) {
     return dados.linhas.filter(function (l) { return l && typeof l.titulo === "string"; }).map(function (l) {
       if (l.id === aberta.id) return aberta;
       if (l.parConferido !== true) l.parNome = "";
-      return Object.assign({ varias: true }, l, { apelidoPar: apelidoSeguro(l.apelidoPar) });
+      return Object.assign({ varias: true }, l, { nota: "", apelidoPar: apelidoSeguro(l.apelidoPar) });
     });
   } catch (erro) {
     return null;
@@ -1488,6 +1544,7 @@ async function carregar() {
   var meu = ++ciclo;
   /* Antes de guardar o novo: o aviso «a dupla acabou» compara com este. */
   var cacheAntigo = lerCache();
+  if (document.getElementById("assistente").classList.contains("crise")) lugarDaConversa();
   esconderVarias();
   mostrarVista("carregando");
   if (semRedeAgora()) {

@@ -353,22 +353,29 @@ function nexusAvisoDeSessao(texto) {
 
 /* Notas neste aparelho (revisão do Argos no PR 24). Sem o «sim» confirmado
    pelo servidor, nenhuma cópia do texto da nota fica guardada: a cópia do
-   dia perde a nota e o rascunho do registro (check-in e dia difícil) sai.
+   dia (a da missão aberta e a lista das outras) perde a nota e o rascunho do registro (check-in e dia difícil) sai.
    NEXUS_CHAVE_ESCOLHA_NOTA guarda só a escolha («yes»), nunca texto. */
 var NEXUS_CHAVE_ESCOLHA_NOTA = "nexus_v2_escolha_nota";
 var NEXUS_CHAVE_RASCUNHO_NOTA = "nexus_v2_rascunho_checkin";
 
 function nexusEsquecerNotasLocais() {
-  try {
-    var bruto = localStorage.getItem("nexus_v2_hoje");
-    if (bruto) {
-      var cache = JSON.parse(bruto);
-      if (cache && typeof cache === "object" && cache.nota) {
-        cache.nota = "";
-        localStorage.setItem("nexus_v2_hoje", JSON.stringify(cache));
-      }
+  ["nexus_v2_hoje", "nexus_v2_hoje_varias"].forEach(function (chave) {
+    try {
+      var bruto = localStorage.getItem(chave);
+      if (!bruto) return;
+      var tinha = false;
+      /* Em qualquer formato, antigo ou novo: toda «nota», em qualquer nível. */
+      var cache = JSON.parse(bruto, function (nome, valor) {
+        if (nome !== "nota" || !valor) return valor;
+        tinha = true;
+        return "";
+      });
+      if (tinha) localStorage.setItem(chave, JSON.stringify(cache));
+    } catch (erroCache) {
+      /* Cópia que não dá para ler ou regravar pode ter a nota: sai inteira. */
+      try { localStorage.removeItem(chave); } catch (erroSair) {}
     }
-  } catch (erroCache) {}
+  });
   try {
     sessionStorage.removeItem(NEXUS_CHAVE_RASCUNHO_NOTA);
   } catch (erroRascunho) {}

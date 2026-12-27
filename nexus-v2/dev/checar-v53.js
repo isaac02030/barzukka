@@ -107,7 +107,9 @@ quer(textosJs.indexOf("comunidadeLinhaHoje") === -1 && hojeJs.indexOf("comunidad
 quer(missaoHtml.indexOf("linha-comunidades") === -1 && missaoCss.indexOf("linha-comunidades") === -1, "a linha «Comunidades» da Missão precisa sair");
 quer(/id="link-perfil"[\s\S]*id="link-moedas"[\s\S]*id="link-meu-merito" href="merito\.html">\s*<span>Meu mérito<\/span>[\s\S]*id="link-meus-dados"/.test(ajustesHtml), "«Cantinho» e «Meu mérito» ficam em Ajustes, entre Perfil e Meus dados");
 quer(ajustesJs.indexOf("encodeURIComponent") === -1, "Ajustes não escolhe mais a comunidade principal");
-quer(!/merito|moedas/.test(comunidadesHtml) && !/link-meu-merito|link-moedas/.test(comunidadesJs), "Cantinho e «Meu mérito» saem da lista de comunidades");
+/* O saldo no canto do título (27/12) não é linha da lista: sai antes de conferir. */
+var comunidadesSemCanto = comunidadesHtml.replace('<a class="saldo-canto" id="saldo-canto" href="moedas.html"></a>', "").replace('<script src="moedas-textos.js"></script>', "");
+quer(!/merito|moedas/.test(comunidadesSemCanto) && !/link-meu-merito|link-moedas/.test(comunidadesJs), "Cantinho e «Meu mérito» saem da lista de comunidades");
 quer(textosJs.indexOf('meritoTitulo: "Meu mérito"') !== -1, "o texto da linha «Meu mérito» mudou");
 quer(textosJs.indexOf('meritoERanking: "Meu mérito"') !== -1 && !/meritoERanking: "Meu mérito e o ranking"/.test(textosJs), "o mérito dentro da comunidade tem de ter o mesmo nome da lista");
 quer(/id="link-merito" href="merito\.html"><span data-texto-comunidade="meritoERanking">/.test(comunidadeHtml), "a comunidade por dentro precisa da linha «Meu mérito»");

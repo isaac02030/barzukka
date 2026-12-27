@@ -54,7 +54,8 @@
     [missao, sequencia, progresso].forEach(function (f) {
       if (!dia && f && typeof f.day === "number" && f.day >= 1) dia = Math.floor(f.day);
     });
-    if (!dia) dia = Math.floor((Date.now() - new Date(missao.started_at).getTime()) / 86400000) + 1;
+    /* Sem o dia dito pelo servidor não dá para saber se hoje pede cuidado. */
+    if (!dia) return null;
     var dificeis = [].concat(sequencia.difficult_days || [], missao.difficult_days || []).map(diaDe);
     NexusAbas.meusRegistros(progresso).forEach(function (r) {
       if (r && (r.difficult === true || r.is_difficult === true)) dificeis.push(Number(r.day));
