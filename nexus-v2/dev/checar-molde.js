@@ -593,7 +593,7 @@ var VOLTAR = {
     var linhas = await t.p.evaluate(function () {
       return Array.prototype.filter.call(document.querySelectorAll(".linha-lista"), function (x) { return x.checkVisibility(); }).map(function (x) { return x.id + "=" + x.innerText.trim(); });
     });
-    if (!/^link-perfil=Perfil,link-moedas=Cantinho do urso · \d+ moedas?,link-meu-merito=Meu mérito,link-meus-dados=/.test(linhas.join())) e.push("as linhas são " + linhas.join());
+    if (!/^link-perfil=Perfil,link-moedas=Cantinho do urso · \d+ pegadas?,link-meu-merito=Meu mérito,link-meus-dados=/.test(linhas.join())) e.push("as linhas são " + linhas.join());
     for (var par of [["#link-moedas", "#voltar"], ["#link-meu-merito", "#link-voltar"]]) {
       await andar(t, par[0]);
       var ativa = await t.p.evaluate(function () { return document.querySelector(".aba[aria-current]").innerText.trim(); });
