@@ -354,7 +354,7 @@ var MUTANTES = [
   ["playwright", "/opt/node22/lib/node_modules/playwright"].some(function (n) { try { pw = require(n); return true; } catch (e) { return false; } });
   if (!pw) { console.error("FALHOU: Playwright não encontrado"); process.exit(1); }
   if (PASTA) fs.mkdirSync(PASTA, { recursive: true });
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v136"') === -1) falhas.push("o cache não está em nexus-v2-v136");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v137"') === -1) falhas.push("o cache não está em nexus-v2-v137");
   ["api.js", "equipe.js", "equipe.html"].forEach(function (a) { if (/innerHTML|style=/.test(ler(a))) falhas.push(a + ": nada de innerHTML nem estilo na página"); });
   var s = site();
   SITE = "http://127.0.0.1:" + (await escutar(s)) + "/nexus-v2/";

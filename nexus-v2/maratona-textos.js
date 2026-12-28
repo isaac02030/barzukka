@@ -177,6 +177,8 @@
     if (codigo === "not_participant") return TEXTOS.naoParticipa;
     if (codigo === "not_member") return TEXTOS.semParticipar;
     if (codigo === "unavailable") return TEXTOS.indisponivel;
+    /* Comunidade em conferência: a frase pronta do servidor. */
+    if (codigo === "community_hidden" && typeof erro === "string" && erro) return erro;
     /* Código desconhecido nunca mostra texto cru do servidor na tela. */
     return TEXTOS.erroGenerico;
   }

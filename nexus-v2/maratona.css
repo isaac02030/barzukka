@@ -36,6 +36,36 @@
   transition: none;
 }
 
+/* «⋯» no canto da linha: o nome ao lado não passa por baixo dele. */
+.linha-maratona .lugar-mais {
+  float: right;
+  margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0 var(--space-2);
+}
+
+.linha-maratona .linha-maratona-meta {
+  clear: none;
+}
+
+.linha-maratona #maratona-escondida {
+  margin-bottom: var(--space-3);
+}
+
+.maratona-linha-dia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.maratona-linha-dia .lugar-mais {
+  flex: 0 0 auto;
+  margin: -10px calc(var(--space-3) * -1) -10px auto;
+}
+
+.maratona-escondida {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
 .linha-maratona[hidden] {
   display: none;
 }

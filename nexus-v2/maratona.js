@@ -102,12 +102,31 @@
       (resultado && (resultado.dados && resultado.dados.error || resultado.erro)) || T.abrindoErro));
   }
 
+  /* Bloqueou quem criou: como na comunidade, a lista volta do servidor já sem as
+     maratonas da pessoa, com a frase no topo. O endereço vira o da lista. */
+  async function aoBloquearCriador(texto) {
+    modo = "lista";
+    id = "";
+    history.replaceState(null, "", B.link("maratona.html", { c: slug }));
+    await carregar();
+    var falhouLista = document.getElementById("vista-lista").hidden;
+    if (falhouLista) {
+      if (!document.getElementById("vista-aviso").hidden) aviso(document.getElementById("alerta"), C.TEXTOS.bloquearSemLista);
+      return;
+    }
+    var feito = document.getElementById("aviso-bloqueio");
+    feito.textContent = texto;
+    feito.hidden = false;
+    NexusAbas.focar(feito);
+  }
+
   /* ---------- Lista ---------- */
 
   function pintarLista(resposta) {
     var itens = resposta.dados && Array.isArray(resposta.dados.marathons) ? resposta.dados.marathons : [];
     var lista = document.getElementById("lista-maratonas");
     lista.replaceChildren();
+    document.getElementById("aviso-bloqueio").hidden = true;
     itens.forEach(function (m) {
       var li = document.createElement("li");
       var link = document.createElement("a");
@@ -187,6 +206,13 @@
     visivel(dia, !!diaTexto);
     document.getElementById("valor-minimo").textContent =
       typeof maratona.description === "string" ? maratona.description : "";
+
+    var mais = document.getElementById("mais-maratona");
+    mais.replaceChildren();
+    var antiga = document.querySelector("#vista-detalhe .alvo-feito");
+    if (antiga) antiga.remove();
+    if (maratona.can_report === true) mais.appendChild(NexusDenunciar.doConteudo({ tipo: "maratona", id: maratona.id, lugar: mais.parentNode, aoBloquear: aoBloquearCriador }));
+    NexusDenunciar.pintarEscondida(document.getElementById("maratona-escondida"), maratona, C.TEXTOS.escondidaMaratona);
 
     var contagem = M.contagemDoGrupo(grupo);
     var feitos = contagem.feitos;

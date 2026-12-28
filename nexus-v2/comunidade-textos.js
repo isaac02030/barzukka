@@ -75,7 +75,7 @@
     /* PROPOSTA (fila com posts e comentários, visíveis e escondidos): espera a
        Clara e o sim do dono do projeto. «filaVazia» substitui «Nenhum post
        escondido agora.», que deixou de contar tudo o que a tela mostra. */
-    filaVazia: "Nenhum post ou comentário denunciado agora.",
+    filaVazia: "Nenhuma denúncia da comunidade agora.",
     filaPostEscondido: "Post escondido",
     filaPostVisivel: "Post ainda visível",
     filaComentarioEscondido: "Comentário escondido",
@@ -95,6 +95,56 @@
     filaComentariosErro: "Não foi possível carregar os comentários denunciados. Abra esta tela de novo.",
     listaMudou: "A lista mudou. Confira de novo antes de decidir.",
     ignorarIndisponivel: "Ainda não dá para ignorar denúncias. Tente mais tarde.",
+
+    /* PROPOSTA (denunciar comunidade, maratona e pessoa; plano, parte 5). */
+    denunciarComunidade: "Denunciar esta comunidade",
+    denunciarMaratona: "Denunciar esta maratona",
+    denunciarPessoa: "Denunciar esta pessoa",
+    denunciarCriador: "Denunciar quem criou",
+    bloquearCriador: "Bloquear quem criou",
+    bloquearCriadorTitulo: "Bloquear quem criou?",
+    bloquearCriadorTexto: "Vocês deixam de ver os posts e comentários um do outro. As comunidades e maratonas dessa pessoa saem das suas listas, mas ela ainda pode ver as que você criou. Nas que você já participa, só se entra pelo link. Dá para desfazer em Ajustes, Pessoas bloqueadas.",
+    /* Depois do bloqueio a pessoa some das telas: não sobra onde tocar para denunciar. */
+    denunciarAntes: "Se também quiser denunciar, denuncie antes de bloquear.",
+    maisDaComunidade: "Mais opções desta comunidade",
+    maisDaMaratona: "Mais opções desta maratona",
+    maisDaPessoa: "Mais opções de {nome}",
+    escondidaComunidade: "Esta comunidade está escondida enquanto a equipe confere. Quem já participa continua.",
+    escondidaMaratona: "Esta maratona está escondida enquanto a equipe confere. Quem já entrou continua registrando o dia.",
+    filaComunidadeEscondida: "Comunidade escondida",
+    filaComunidadeVisivel: "Comunidade ainda visível",
+    filaMaratonaEscondida: "Maratona escondida",
+    filaMaratonaVisivel: "Maratona ainda visível",
+    filaPessoa: "Pessoa denunciada",
+    filaOrigem: {
+      post: "Vista em um post",
+      comment: "Vista em um comentário",
+      community: "Vista em uma comunidade que criou",
+      community_mission: "Vista em uma maratona que criou",
+      ranking: "Vista no ranking"
+    },
+    filaOrigemComNome: "{origem}: {nome}",
+    filaOrigemComTexto: "{origem}:",
+    filaOrigemSemTexto: "{origem}. O texto foi apagado.",
+    filaAssunto: "Assunto: {texto}",
+    filaMinimo: "Mínimo de cada dia: {texto}",
+    filaConteudosIndisponiveis: "As comunidades, maratonas e pessoas denunciadas ainda não aparecem aqui. Tente mais tarde.",
+    filaConteudosErro: "Não foi possível carregar as comunidades, maratonas e pessoas denunciadas. Abra esta tela de novo.",
+    esconder: "Esconder",
+    esconderComunidadeTitulo: "Esconder esta comunidade?",
+    esconderMaratonaTitulo: "Esconder esta maratona?",
+    esconderComunidadeCorpo: "Ela some das listas, não entra gente nova e ninguém publica, comenta nem cria maratona até você restaurar aqui. Quem já participa continua lendo e registrando o dia.",
+    esconderMaratonaCorpo: "Ela some das listas e não entra gente nova. Quem já participa continua. Dá para restaurar aqui.",
+    escondidaFeito: "Escondida. Ela continua nesta lista, para você restaurar se quiser.",
+    restaurarComunidadeTitulo: "Restaurar esta comunidade?",
+    restaurarMaratonaTitulo: "Restaurar esta maratona?",
+    restaurarConteudoCorpo: "Ela volta para as listas e aceita gente nova. Só denúncias novas poderão escondê-la de novo.",
+    comunidadeRestaurada: "Comunidade restaurada.",
+    maratonaRestaurada: "Maratona restaurada.",
+    ignorarConteudoCorpo: "Nada muda para quem participa. Se chegar uma denúncia nova, ela volta para esta lista.",
+    ignorarPessoaCorpo: "Nada muda para a pessoa. Se chegar uma denúncia nova, ela volta para esta lista.",
+    suspenderCriadorTitulo: "Suspender a conta de quem criou?",
+    suspenderPessoaTitulo: "Suspender a conta desta pessoa?",
 
     /* PROPOSTA (suspender conta, plano de moderação, parte 4). */
     suspender: "Suspender conta",
@@ -322,8 +372,8 @@
        marcadas (srv) são as do servidor (routes/communities.js); a do par
        troca só as aspas, pela regra do site. NOVAS (esperam o sim do Isaac):
        bloquearTextoComunidade e bloquearSemLista. */
-    bloquearTextoComunidade: "Você não vai mais ver o que essa pessoa publica na comunidade, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
-    bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.", /* (srv) */
+    bloquearTextoComunidade: "Vocês deixam de ver os posts e comentários um do outro na comunidade. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+    bloquearOk: "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas.", /* (srv) */
     bloquearSemLista: "Pessoa bloqueada, mas a lista não atualizou. Toque em “Tentar de novo”.",
     fechar: "Fechar",
     bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.", /* (srv) */

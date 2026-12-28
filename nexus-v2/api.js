@@ -1039,6 +1039,25 @@ var NexusApi = {
   apagarMensagemDenunciada: function (id) {
     return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/delete-message"), {}, { metodo: "POST", auth: true });
   },
+  /* Denunciar comunidade, maratona ou pessoa (PRs 117 e 118).
+     alvo: { kind: "community" | "community_mission", id } ou
+     { kind: "person", from, id, community? }: de onde a pessoa foi vista. */
+  denunciarConteudo: function (alvo, motivo, detalhes) {
+    var corpo = Object.assign({}, alvo, { reason: motivo });
+    if (typeof detalhes === "string" && detalhes.trim()) corpo.details = detalhes.trim();
+    return nexusPedir(caminhoComCenario("/api/content-reports"), corpo, { metodo: "POST", auth: true });
+  },
+  bloquearPessoa: function (quem) {
+    return nexusPedir(caminhoComCenario("/api/content-reports/block"), quem, { metodo: "POST", auth: true });
+  },
+  /* Só admin: comunidades, maratonas e pessoas denunciadas.
+     acao: "hide" ou "restore" (num item visível, restore ignora as denúncias). */
+  conteudosDenunciados: function () {
+    return nexusPedir(caminhoComCenario("/api/content-reports/admin"), null, { metodo: "GET", auth: true });
+  },
+  decidirConteudo: function (tipo, id, acao, vistas) {
+    return nexusPedir(caminhoComCenario("/api/content-reports/admin/" + encodeURIComponent(tipo) + "/" + encodeURIComponent(id) + "/" + acao), { seen_reports: vistas }, { metodo: "POST", auth: true });
+  },
   /* Só admin: contas suspensas (PR 116). A lista traz só o código e a data.
      Suspender manda o item denunciado; o servidor acha quem escreveu, e o item
      tem de estar na fila: por isso suspender vem antes de apagar. */

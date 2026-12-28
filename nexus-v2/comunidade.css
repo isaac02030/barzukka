@@ -242,6 +242,39 @@ body:has(.tela-comunidade) {
   stroke-width: 2.6;
 }
 
+/* «⋯» fora de um post: no fim da linha, sem posição fixa. */
+.btn-mais-linha {
+  position: static;
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.lugar-mais:empty,
+.lugar-frase:empty {
+  display: none;
+}
+
+.linha-ranking .alvo-feito {
+  flex: 1 0 100%;
+}
+
+.linha-ranking .btn-mais-linha {
+  align-self: center;
+  margin: calc(var(--space-2) * -1) calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0;
+}
+
+.comunidade-meta .lugar-mais {
+  margin: -10px calc(var(--space-3) * -1) -10px 0;
+}
+
+.comunidade-meta .meta-membro:empty {
+  display: block;
+}
+
+.post-denunciado.alvo-feito {
+  margin-left: 0;
+}
+
 .post-denunciado {
   display: flex;
   align-items: flex-start;
@@ -591,6 +624,10 @@ body:has(.tela-comunidade) {
   white-space: pre-line;
 }
 
+.escondido-nome {
+  font: var(--text-label);
+}
+
 /* Uma denúncia por bloco: motivo em negrito e o comentário dela logo abaixo.
    Um traço fino separa uma denúncia da outra. */
 .denuncias {
@@ -618,6 +655,16 @@ body:has(.tela-comunidade) {
 .denuncia-comentario {
   font: var(--text-body);
   color: var(--text);
+}
+
+/* Onde a pessoa denunciada foi vista. O texto de lá mantém as quebras de linha. */
+.denuncia-origem {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.denuncia-texto-visto {
+  white-space: pre-wrap;
 }
 
 .escondido-acoes {

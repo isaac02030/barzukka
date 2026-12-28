@@ -95,6 +95,18 @@
     tempo.className = "ranking-tempo";
     tempo.textContent = C.tempoNaComunidade(linha.days_in_community);
     item.appendChild(tempo);
+    /* «⋯» só com o código que o servidor manda para esta pessoa (person_ref). */
+    if (linha.is_me !== true && typeof linha.person_ref === "string" && linha.person_ref) {
+      var frase = document.createElement("span");
+      frase.className = "lugar-frase";
+      item.appendChild(NexusDenunciar.daPessoa({
+        nome: nome.textContent,
+        quem: { from: "ranking", id: linha.person_ref, community: B.parametro("c") },
+        lugar: frase,
+        aoBloquear: depoisDeBloquear
+      }));
+      item.appendChild(frase);
+    }
     return item;
   }
 
@@ -104,6 +116,7 @@
     var aviso = document.getElementById("ranking-aviso");
     var alerta = document.getElementById("alerta-ranking");
     lista.replaceChildren();
+    document.getElementById("aviso-bloqueio").hidden = true;
     aviso.hidden = true;
     B.esconderAviso(alerta);
     document.getElementById("titulo-ranking").textContent = C.preencher(T.rankingDe, { nome: nomeDaComunidade });
@@ -126,6 +139,16 @@
       aviso.textContent = T.rankingForaVoce;
       aviso.hidden = false;
     }
+  }
+
+  /* A lista volta do servidor já sem a pessoa. */
+  async function depoisDeBloquear(texto) {
+    await carregar();
+    if (document.getElementById("vista-merito").hidden) return;
+    var aviso = document.getElementById("aviso-bloqueio");
+    aviso.textContent = texto;
+    aviso.hidden = false;
+    NexusAbas.focar(aviso);
   }
 
   async function carregar() {

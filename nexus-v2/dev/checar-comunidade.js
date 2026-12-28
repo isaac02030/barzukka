@@ -242,7 +242,9 @@ if (!/resultado\.status === 503\) return mostrarAviso\(alerta, "falha", T\.denun
 if (!/resultado\.ok && resultado\.dados && resultado\.dados\.reported === true/.test(comJs)) falhas.push("só reported: true conta como denúncia feita");
 if (/hidden_message|report_count|reports_count|\.reports\b/.test(comJs)) falhas.push("o aviso ao autor não pode usar contagem nem frase do servidor");
 if (!/semIdade\(resultado\)\) return abrirIdade\(\)/.test(comJs)) falhas.push("o 403 de idade precisa mostrar o aviso");
-if (/\.username|user_id|reporter_id|\.reporter\b/.test(eqJs)) falhas.push("a área da equipe não pode mostrar autor nem quem denunciou");
+/* Só o item «Pessoa denunciada» mostra o nome público: é ele que se julga. */
+var NOME_DA_PESSOA = 'if (alvo.tipo === "pessoa") return { nome: String(dado.username || ""), linhas: [] };';
+if (eqJs.split(NOME_DA_PESSOA).length !== 2 || /\.username|user_id|reporter_id|\.reporter\b/.test(eqJs.replace(NOME_DA_PESSOA, ""))) falhas.push("a área da equipe não pode mostrar autor nem quem denunciou");
 if (/denuncias-rotulo|adminDenuncias/.test(eqJs + css)) falhas.push("o rótulo solto «Denúncias» voltou");
 if (!/T\.apagarTitulo[\s\S]*T\.apagarCorpo/.test(eqJs) || !/aria-describedby="explica explica-antes"/.test(eqHtml)) falhas.push("a confirmação precisa de título curto + corpo");
 if (!/\.motivo input \{[^}]*appearance: none;[^}]*border: 2px solid var\(--border\);/.test(css)) falhas.push("o radio precisa do contorno em --border (contraste medido)");
@@ -281,7 +283,7 @@ if (!/de === "denuncia" && window\.NexusComunidade[\s\S]*TEXTOS\.denunciaCrise/.
 ["comunidade-textos.js", "comunidade.html", "comunidade.css", "comunidade.js", "equipe.html", "equipe.js"].forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v136"') === -1) falhas.push("o cache não está em nexus-v2-v136");
+if (sw.indexOf('CACHE = "nexus-v2-v137"') === -1) falhas.push("o cache não está em nexus-v2-v137");
 
 /* A pasta antiga não muda neste trabalho. */
 if (!fs.existsSync(path.join(raiz, "..", "nexus"))) falhas.push("a pasta nexus/ sumiu");

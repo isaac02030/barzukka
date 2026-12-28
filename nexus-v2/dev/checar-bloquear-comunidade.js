@@ -42,10 +42,10 @@ var textos = ler("comunidade-textos.js");
 var ESPERADOS = {
   bloquear: "Bloquear esta pessoa",
   bloquearTitulo: "Bloquear esta pessoa?",
-  bloquearTextoComunidade: "Você não vai mais ver o que essa pessoa publica na comunidade, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+  bloquearTextoComunidade: "Vocês deixam de ver os posts e comentários um do outro na comunidade. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
   bloquearConfirmar: "Bloquear",
   bloqueando: "Bloqueando…",
-  bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+  bloquearOk: "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
   bloquearSemLista: "Pessoa bloqueada, mas a lista não atualizou. Toque em “Tentar de novo”.",
   fechar: "Fechar",
   bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.",
@@ -73,7 +73,7 @@ var comHtml = ler("comunidade.html");
 quer(/<dialog class="folha dialogo-sair dialogo-bloquear" id="dialogo-bloquear" aria-labelledby="titulo-bloquear" aria-describedby="texto-bloquear">/.test(comHtml), "a confirmação precisa ser um dialog com título e texto");
 quer(/id="alerta-bloquear" class="alerta" role="alert" hidden/.test(comHtml), "o erro do bloqueio precisa de role=alert");
 quer(/id="aviso-bloqueio" role="status"/.test(comHtml), "a frase do servidor precisa de role=status");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v136"') !== -1, "o cache não está em nexus-v2-v136");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v137"') !== -1, "o cache não está em nexus-v2-v137");
 var css = ler("comunidade.css");
 quer(/\.folha-mais \.btn-mais-bloquear \{\n  color: var\(--text\);\n\}/.test(css), "«Bloquear» no menu sem vermelho");
 
