@@ -86,13 +86,13 @@
     equipeVazio: "Nenhuma mensagem do chat foi denunciada.",
     equipeIndisponivel: "As denúncias do chat ainda não estão disponíveis.",
     equipeErro: "Não foi possível carregar as denúncias do chat. Tente de novo.",
-    /* PROPOSTA (agir nas mensagens denunciadas): espera a Clara e o sim do dono
-       do projeto. */
+    /* PROPOSTA (agir nas mensagens denunciadas), com as frases da Clara: espera o
+       sim do dono do projeto. */
     equipeIgnorarTitulo: "Ignorar esta denúncia?",
-    equipeIgnorarCorpo: "A mensagem continua na conversa e a denúncia é apagada. Isso não dá para desfazer.",
+    equipeIgnorarCorpo: "A mensagem fica na conversa. Isso não dá para desfazer.",
     equipeIgnorada: "Denúncia ignorada.",
-    equipeApagarTitulo: "Apagar esta mensagem para sempre?",
-    equipeApagarCorpo: "A mensagem some da conversa para os dois. Isso não dá para desfazer.",
+    equipeApagarTitulo: "Apagar mensagem?",
+    equipeApagarCorpo: "Ela some para os dois. Isso não dá para desfazer.",
     equipeApagada: "Mensagem apagada.",
     equipeAcaoIndisponivel: "Ainda não dá para agir nas mensagens do chat. Tente mais tarde."
   };

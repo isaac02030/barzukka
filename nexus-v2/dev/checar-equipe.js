@@ -77,6 +77,14 @@ async function abrir(mock, o, mutante) {
     j.comments[1].content = "https://exemplo.test/" + "a".repeat(200);
     await rota.fulfill({ response: r2, json: j });
   });
+  if (o.longas) await c.route(/\/api\/(communities\/admin\/(hidden-posts|comments)|messages\/admin\/reports)/, async function (rota) {
+    var u = new URL(rota.request().url());
+    var r3 = await rota.fetch({ url: mock.url + u.pathname });
+    var k = await r3.json();
+    (k.posts || k.comments || []).forEach(function (x) { x.content = LONGA; });
+    (k.reports || []).forEach(function (x) { x.excerpt = LONGA; });
+    await rota.fulfill({ response: r3, json: k });
+  });
   if (o.letra) await t.p.addInitScript(function (l) { document.addEventListener("DOMContentLoaded", function () { document.documentElement.style.fontSize = l; }); }, o.letra);
   await t.p.goto(SITE + "equipe.html");
   await t.p.waitForSelector("#vista-carregando", { state: "hidden" });
@@ -104,6 +112,7 @@ var TODOS = [
   "comentario-32:Comentário ainda visível:Ignorar+Apagar"
 ];
 var CHAT = ["chat-2:Conselho perigoso para a saúde:Ignorar+Apagar", "chat-3:Ofensa ou desrespeito:Ignorar+Apagar", "chat-1:Spam:Ignorar+Apagar"];
+var LONGA = "palavra ".repeat(34) + "acabou!!";
 var SO_POSTS = [TODOS[0], TODOS[2], TODOS[3]];
 
 function igual(e, nome, veio, quer) {
@@ -214,16 +223,33 @@ var CASOS = {
     igual(e, "lista", await t.chat(), CHAT);
     igual(e, "mensagem como texto", await t.texto('[data-item="chat-2"] .escondido-trecho'), "<b>Você</b> não serve para nada, desiste logo.");
     igual(e, "nada virou HTML", await t.p.$$eval("#denuncias-chat b, #denuncias-chat img", function (l) { return l.length; }), 0);
-    igual(e, "ignorar", await t.agir("chat-1", "Ignorar"), "Ignorar esta denúncia? A mensagem continua na conversa e a denúncia é apagada. Isso não dá para desfazer. [btn-cancelar]");
+    igual(e, "ignorar", await t.agir("chat-1", "Ignorar"), "Ignorar esta denúncia? A mensagem fica na conversa. Isso não dá para desfazer. [btn-cancelar]");
     igual(e, "ignorada", await t.avisoChat(), "Denúncia ignorada. [status-chat]");
     igual(e, "saiu só ela", await t.chat(), CHAT.slice(0, 2));
-    igual(e, "apagar", await t.agir("chat-2", "Apagar"), "Apagar esta mensagem para sempre? A mensagem some da conversa para os dois. Isso não dá para desfazer. [btn-cancelar]");
+    igual(e, "apagar", await t.agir("chat-2", "Apagar"), "Apagar mensagem? Ela some para os dois. Isso não dá para desfazer. [btn-cancelar]");
     await t.p.waitForSelector('[data-item="chat-2"]', { state: "detached" });
     igual(e, "apagada", await t.avisoChat(), "Mensagem apagada. [status-chat]");
     igual(e, "saem as duas denúncias da mensagem", await t.chat(), []);
     igual(e, "vazio", await t.texto("#chat-vazio"), "Nenhuma mensagem do chat foi denunciada.");
     igual(e, "os posts não mudam", await t.fila(), TODOS);
     igual(e, "pedidos", t.pedidos, ["POST /api/messages/admin/reports/1/dismiss {}", "POST /api/messages/admin/reports/2/delete-message {}"]);
+    return t;
+  },
+  inteiras: async function (abre, e) {
+    /* 280 letras, o máximo: post, comentário e mensagem aparecem até o fim. */
+    var t = await abre({ longas: true });
+    for (var chave of ["post-21", "comentario-31", "chat-1"]) igual(e, chave, await t.texto('[data-item="' + chave + '"] .escondido-trecho'), LONGA);
+    return t;
+  },
+  perguntaDoComeco: async function (abre, e) {
+    for (var botao of ["Ignorar", "Apagar"]) {
+      var t = await abre({ largura: 320, altura: 440, letra: "200%" });
+      await t.p.click('[data-item="chat-1"] button:text-is("' + botao + '")');
+      igual(e, botao + ": abre do começo, com o foco em Cancelar", await t.p.evaluate(function () {
+        var d = document.getElementById("confirmacao");
+        return [d.scrollTop, document.getElementById("pergunta").getBoundingClientRect().top >= d.getBoundingClientRect().top, document.activeElement.id];
+      }), [0, true, "btn-cancelar"]);
+    }
     return t;
   },
   chatIgnorarUma: async function (abre, e) {
@@ -336,7 +362,7 @@ async function rodarCaso(nome, mutante) {
 var MUTANTES = [
   { nome: "visíveis fora da fila", caso: "fila", arquivo: "equipe.js", de: 'daLista(dados, "pending")', para: "[]" },
   { nome: "sem perigoso primeiro", caso: "fila", arquivo: "equipe.js", de: '(b.dado.priority === "alta" ? 1 : 0) - (a.dado.priority === "alta" ? 1 : 0)', para: "0" },
-  { nome: "texto como HTML", caso: "fila", arquivo: "equipe.js", de: 'texto.textContent = alvo.tipo', para: 'texto.innerHTML = alvo.tipo' },
+  { nome: "texto como HTML", caso: "fila", arquivo: "equipe.js", de: 'texto.textContent = String(post.content', para: 'texto.innerHTML = String(post.content' },
   { nome: "explicação como HTML", caso: "fila", arquivo: "equipe.js", de: "comentario.textContent = denuncia.details", para: "comentario.innerHTML = denuncia.details" },
   { nome: "nome do autor", caso: "fila", arquivo: "equipe.js", de: "tipo.textContent = rotuloDoTipo(alvo);", para: "tipo.textContent = rotuloDoTipo(alvo); texto_ = document.createElement('p'); texto_.textContent = post.username; item.appendChild(texto_);" },
   { nome: "comentário vai na rota do post", caso: "acoes", arquivo: "equipe.js", de: 'if (alvo.tipo === "comentario") return tipo', para: "if (false) return tipo" },
@@ -345,11 +371,14 @@ var MUTANTES = [
   { nome: "404 vira erro", caso: "antigo", arquivo: "equipe.js", de: "resultado.status === 404 || resultado.status === 403 ||", para: "" },
   { nome: "vazio com comentários faltando", caso: "comentariosErro", arquivo: "equipe.js", de: "lista.children.length > 0 || faltou", para: "lista.children.length > 0" },
   { nome: "lista reaberta sem aviso", caso: "jaApagado", arquivo: "equipe.js", de: 'avisarNaLista("info", T.listaMudou);', para: "" },
+  { nome: "post cortado", caso: "inteiras", arquivo: "equipe.js", de: 'String(post.content || "")', para: 'String(post.content || "").slice(0, 279)' },
+  { nome: "mensagem cortada", caso: "inteiras", arquivo: "equipe.js", de: 'String(denuncia.excerpt || "")', para: 'String(denuncia.excerpt || "").slice(0, 279)' },
+  { nome: "pergunta escondida pela rolagem", caso: "perguntaDoComeco", arquivo: "equipe.js", de: "dialogo.scrollTop = 0;", para: "" },
   { nome: "chat: apagar chama ignorar", caso: "chatAcoes", arquivo: "equipe.js", de: "NexusApi.apagarMensagemDenunciada(id)", para: "NexusApi.ignorarDenunciaDoChat(id)" },
   { nome: "chat: ignorar tira as outras", caso: "chatIgnorarUma", arquivo: "equipe.js", de: '(tipo === "apagar" && item.dataset.mensagem', para: '(item.dataset.mensagem' },
   { nome: "chat: apagar deixa a outra denúncia", caso: "chatAcoes", arquivo: "equipe.js", de: '(tipo === "apagar" && item.dataset.mensagem', para: '(false && item.dataset.mensagem' },
   { nome: "chat: servidor antigo sem frase própria", caso: "chatAntigo", arquivo: "equipe.js", de: "if (itemNaTela(alvo.chave))", para: "if (false)" },
-  { nome: "chat: mensagem como HTML", caso: "chatAcoes", arquivo: "equipe.js", de: "texto.textContent = trecho(denuncia.excerpt)", para: "texto.innerHTML = trecho(denuncia.excerpt)" }
+  { nome: "chat: mensagem como HTML", caso: "chatAcoes", arquivo: "equipe.js", de: 'texto.textContent = String(denuncia.excerpt || "")', para: "texto.innerHTML = denuncia.excerpt" }
 ];
 
 async function prints() {

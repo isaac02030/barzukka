@@ -8,7 +8,6 @@
 var T = window.NexusComunidade.TEXTOS;
 var C = window.NexusComunidade;
 var ciclo = 0;
-var TRECHO = 240;
 var acaoAberta = null;
 
 function hostDeDesenvolvimento() {
@@ -102,13 +101,6 @@ function abrirNegado() {
   focarTitulo();
 }
 
-function trecho(texto) {
-  var limpo = typeof texto === "string" ? texto.trim() : "";
-  var letras = Array.from(limpo);
-  if (letras.length <= TRECHO) return limpo;
-  return letras.slice(0, TRECHO).join("").trim() + "…";
-}
-
 function rotuloDoMotivo(codigo) {
   var achado = C.motivo(codigo);
   return achado ? achado.rotulo : "";
@@ -166,8 +158,8 @@ function itemEscondido(alvo) {
 
   var texto = document.createElement("p");
   texto.className = "escondido-trecho";
-  /* O comentário tem no máximo 280: aparece inteiro. */
-  texto.textContent = alvo.tipo === "comentario" ? String(post.content || "") : trecho(post.content);
+  /* Sempre inteiro: não se apaga sem ler tudo. */
+  texto.textContent = String(post.content || "");
   item.appendChild(texto);
 
   if (post.repeat_reporter_alert === true) {
@@ -264,7 +256,7 @@ function itemDoChat(denuncia) {
   }
   var texto = document.createElement("p");
   texto.className = "escondido-trecho";
-  texto.textContent = trecho(denuncia.excerpt);
+  texto.textContent = String(denuncia.excerpt || "");
   item.appendChild(texto);
   var lista = document.createElement("ul");
   lista.className = "denuncias";
@@ -371,6 +363,8 @@ function abrirConfirmacao(tipo, alvo, origem) {
   if (typeof dialogo.showModal === "function") dialogo.showModal();
   else dialogo.setAttribute("open", "");
   document.getElementById("btn-cancelar").focus();
+  /* Letra grande: o foco rolaria a janela e esconderia o começo da pergunta. */
+  dialogo.scrollTop = 0;
 }
 
 function fecharConfirmacao() {

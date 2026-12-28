@@ -954,7 +954,7 @@ var NexusApi = {
   desbloquear: function (blockId) {
     return nexusPedir(caminhoComCenario("/api/users/me/blocks/" + encodeURIComponent(blockId)), null, { metodo: "DELETE", auth: true });
   },
-  /* Só admin: denúncias do chat (trecho, motivo e comentário, sem nomes). */
+  /* Só admin: denúncias do chat (mensagem, motivo e comentário, sem nomes). */
   denunciasDoChat: function () {
     return nexusPedir(caminhoComCenario("/api/messages/admin/reports"), null, { metodo: "GET", auth: true });
   },
