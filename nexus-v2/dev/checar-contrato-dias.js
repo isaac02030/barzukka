@@ -213,7 +213,7 @@ if (!/if \(modelo\.diaLivre === true\) mostrarLinha\("minimo", NexusDias\.TEXTOS
 });
 
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v135"') === -1) falhas.push("o cache não está em nexus-v2-v135");
+if (sw.indexOf('CACHE = "nexus-v2-v136"') === -1) falhas.push("o cache não está em nexus-v2-v136");
 if (sw.indexOf('"./dias-da-missao.js"') === -1) falhas.push("o cache não guarda dias-da-missao.js");
 if (sw.indexOf('"./registro-dias.js"') === -1) falhas.push("o cache não guarda registro-dias.js");
 ["hoje.html", "missao.html"].forEach(function (nome) {

@@ -160,6 +160,8 @@ async function aceitar() {
     focarTitulo();
     return;
   }
+  /* Suspensa: dá para reverter, então o convite e o botão ficam (api.js avisa). */
+  if (res.contaSuspensa) return;
   aviso(alerta, res.semRede ? TV.semRedeAceitar : V.textoDoErro(res));
   /* Recusa definitiva (18+, bloqueio, usado, vencido, já em par): sem botão
      «Aceitar» convidando a tentar de novo. Sem internet e falha do servidor: fica. */

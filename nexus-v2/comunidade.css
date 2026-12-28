@@ -630,6 +630,21 @@ body:has(.tela-comunidade) {
   min-height: 48px;
 }
 
+/* «Suspender conta»: texto, na linha de baixo e alinhado com o item. */
+.escondido-suspender .btn {
+  min-height: 48px;
+  padding: 0;
+  text-align: left;
+}
+
+.suspensa-codigo {
+  margin: 0;
+  font: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
 /* Apagar: só texto e contorno em --danger, nunca fundo vermelho. */
 .btn-perigo {
   background: var(--surface);

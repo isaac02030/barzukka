@@ -370,6 +370,38 @@ body:has(> main > .topo) {
 }
 
 /* Aviso de sessão (503 auth_unavailable), posto pelo api.js no topo da tela. */
+/* Conta suspensa (api.js): a mesma janela em qualquer tela. Sem vermelho. */
+.aviso-suspensa {
+  box-sizing: border-box;
+  width: min(100% - 2 * var(--space-4), 26rem);
+  max-height: calc(100dvh - var(--space-5));
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  overflow-y: auto;
+}
+
+.aviso-suspensa::backdrop {
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+
+.aviso-suspensa p {
+  margin: 0 0 var(--space-4);
+  font: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.aviso-suspensa .btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.aviso-suspensa .btn-texto {
+  margin-top: var(--space-3);
+}
+
 .aviso-sessao {
   width: min(100%, 28rem);
   margin: 0 auto var(--space-4);

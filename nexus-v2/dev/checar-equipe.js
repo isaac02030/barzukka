@@ -89,8 +89,8 @@ async function abrir(mock, o, mutante) {
   await t.p.goto(SITE + "equipe.html");
   await t.p.waitForSelector("#vista-carregando", { state: "hidden" });
   if (await t.p.isVisible("#vista-lista")) await t.p.waitForFunction(function () { return document.querySelector("#denuncias-chat li, #chat-vazio:not([hidden]), #alerta-chat:not([hidden])"); });
-  t.fila = function () { return t.p.$$eval("#escondidos > li", function (l) { return l.map(function (i) { return i.dataset.item + ":" + i.querySelector(".escondido-tipo").textContent + ":" + Array.from(i.querySelectorAll("button")).map(function (b) { return b.textContent; }).join("+"); }); }); };
-  t.chat = function () { return t.p.$$eval("#denuncias-chat > li", function (l) { return l.map(function (i) { return i.dataset.item + ":" + i.querySelector(".denuncia-motivo").textContent + ":" + Array.from(i.querySelectorAll("button")).map(function (b) { return b.textContent; }).join("+"); }); }); };
+  t.fila = function () { return t.p.$$eval("#escondidos > li", function (l) { return l.map(function (i) { return i.dataset.item + ":" + i.querySelector(".escondido-tipo").textContent + ":" + Array.from(i.querySelectorAll(".escondido-acoes button")).map(function (b) { return b.textContent; }).join("+"); }); }); };
+  t.chat = function () { return t.p.$$eval("#denuncias-chat > li", function (l) { return l.map(function (i) { return i.dataset.item + ":" + i.querySelector(".denuncia-motivo").textContent + ":" + Array.from(i.querySelectorAll(".escondido-acoes button")).map(function (b) { return b.textContent; }).join("+"); }); }); };
   t.avisoChat = async function () { await t.p.waitForSelector("#status-chat:not([hidden])"); return (await t.texto("#status-chat")) + " [" + (await t.p.evaluate(function () { return document.activeElement.id; })) + "]"; };
   t.texto = function (s) { return t.p.$eval(s, function (e) { return e.hidden ? "" : e.textContent.trim(); }); };
   /* Toca no botão do item e confirma; devolve o que a pergunta dizia. */
