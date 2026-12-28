@@ -97,7 +97,7 @@ Object.keys(textos).forEach(function (n) { falhas = falhas.concat(conferirPagina
 
 var hosts = (ler("api.js").match(/"https?:\/\/[^"]+"/g) || []).map(function (x) { return x.slice(1, -1); }).sort().join(" ");
 quer(hosts === APP.match(/connect-src ([^;]+)/)[1].split(" ").sort().join(" "), "connect-src diferente dos endereços do api.js: " + hosts);
-fs.readdirSync(V2).filter(function (n) { return /\.js$/.test(n); }).forEach(function (n) {
+fs.readdirSync(V2).filter(function (n) { return /\.js$/.test(n); }).concat("raiz/raiz.js").forEach(function (n) {
   var t = ler(n);
   quer(!/\beval\(|new Function\(|set(Timeout|Interval)\(\s*["'`]|setAttribute\(\s*["'`](style|on\w+)/.test(t), n + ": código que a política bloqueia");
   quer(n === "api.js" || n === "sw.js" || !/\bfetch\(|XMLHttpRequest|sendBeacon|EventSource|WebSocket\(/.test(t), n + ": pedido de rede fora do api.js");

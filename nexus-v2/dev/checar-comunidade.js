@@ -211,9 +211,9 @@ if (M.linhaDoMotivo("qualquer") !== "" || M.linhaDoMotivo(null) !== "") falhas.p
 
 /* ---------- 3. Telas: comunidade e equipe ---------- */
 
-var comHtml = ler("comunidade.html");
+var comHtml = require("./pagina-inteira.js")("comunidade.html");
 var comJs = semComentarios(ler("comunidade.js"));
-var eqHtml = ler("equipe.html");
+var eqHtml = require("./pagina-inteira.js")("equipe.html");
 var eqJs = semComentarios(ler("equipe.js"));
 var css = ler("comunidade.css");
 var crise = require("./pagina-inteira.js")("crise.html");

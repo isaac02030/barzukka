@@ -1,5 +1,5 @@
 /* Página de apresentação (index.html da raiz do site). */
-@font-face { font-family: Figtree; src: url(fonts/Figtree-Variable.woff2); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: Figtree; src: url(../fonts/Figtree-Variable.woff2); font-weight: 400 700; font-style: normal; font-display: swap; }
 :root { --fundo: #000; --tinta: #EEF1EC; --apagado: #9AA8A3; --verde: #3EF0C6; --ciano: #4FD8FF; --linha: rgba(238, 241, 236, 0.16); --brilho: rgba(62, 240, 198, 0.35); --barra: 64px; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }

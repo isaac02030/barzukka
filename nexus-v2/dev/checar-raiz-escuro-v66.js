@@ -19,7 +19,8 @@ function lerV2(nome) {
 }
 
 /* ---------- Raiz ---------- */
-var indexRaiz = ler("index.html");
+/* O código da página de apresentação mora em nexus-v2/raiz/ (CSP). */
+var indexRaiz = ler("index.html") + ler("nexus-v2/raiz/raiz.js");
 /* Desde o PR 78 a raiz é a página de apresentação: leva ao app por links
    para ./nexus-v2/, sem redirecionar sozinha. */
 if (!/href=["']?\.\/nexus-v2\//.test(indexRaiz)) falhas.push("a raiz não tem link para ./nexus-v2/");
@@ -31,7 +32,7 @@ if (indexRaiz.indexOf('name="theme-color" content="#000000"') === -1) falhas.pus
 /* ---------- Escuro por padrão em todas as telas ---------- */
 var html = fs.readdirSync(raiz).filter(function (n) { return /\.html$/.test(n); });
 html.forEach(function (nome) {
-  var t = lerV2(nome);
+  var t = require("./pagina-inteira.js")(nome);
   if (t.indexOf('localStorage.getItem("nexus_v2_tema") || "escuro"') === -1) falhas.push(nome + ": o padrão não é escuro");
   if (t.indexOf('var escuro = tema !== "claro";') === -1) falhas.push(nome + ": a cor não ignora o aparelho");
   if (t.indexOf('setAttribute("data-theme", "dark")') === -1) falhas.push(nome + ": não fixa o escuro antes da pintura");
