@@ -241,6 +241,51 @@
     elemento.hidden = !texto;
   }
 
+  var DESENHO_VISTO = "M5 12.5l4.5 4.5L19 7.5";
+
+  /* As 7 caixas da semana (dias-grade.css): o começo e «Mudar dias livres» usam a mesma. */
+  function montarGrade(grade, marcados) {
+    var pecas = CURTOS.map(function (curto, i) {
+      var rotulo = document.createElement("label");
+      rotulo.className = "dia";
+      var caixa = document.createElement("input");
+      caixa.type = "checkbox";
+      caixa.name = "mission_weekdays";
+      caixa.value = String(i + 1);
+      caixa.checked = marcados.indexOf(i + 1) !== -1;
+      caixa.setAttribute("aria-label", LONGOS[i]);
+      var visual = document.createElement("span");
+      visual.className = "dia-caixa";
+      visual.setAttribute("aria-hidden", "true");
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("class", "dia-visto");
+      var traco = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      traco.setAttribute("fill", "none");
+      traco.setAttribute("stroke", "currentColor");
+      traco.setAttribute("stroke-width", "2.5");
+      traco.setAttribute("stroke-linecap", "round");
+      traco.setAttribute("stroke-linejoin", "round");
+      traco.setAttribute("d", DESENHO_VISTO);
+      svg.appendChild(traco);
+      var nome = document.createElement("span");
+      nome.textContent = curto;
+      visual.appendChild(svg);
+      visual.appendChild(nome);
+      rotulo.appendChild(caixa);
+      rotulo.appendChild(visual);
+      return rotulo;
+    });
+    grade.replaceChildren.apply(grade, pecas);
+  }
+
+  /* Data do Dia N no relógio deste aparelho, pelo started_at da missão. */
+  function dataDoDia(startedAt, dia) {
+    var inicio = new Date(startedAt);
+    if (!startedAt || isNaN(inicio.getTime())) return null;
+    return new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + dia - 1);
+  }
+
   window.NexusDias = {
     TEXTOS: TEXTOS,
     CURTOS: CURTOS,
@@ -263,6 +308,8 @@
     fraseDiaLivre: fraseDiaLivre,
     erroDoServidor: erroDoServidor,
     textoComecouEm: textoComecouEm,
-    pintarComecouEm: pintarComecouEm
+    pintarComecouEm: pintarComecouEm,
+    montarGrade: montarGrade,
+    dataDoDia: dataDoDia
   };
 })();

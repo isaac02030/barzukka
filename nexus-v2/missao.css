@@ -431,6 +431,40 @@
   color: var(--text);
 }
 
+/* Dias trocados no meio da missão: logo abaixo da linha dos dias. */
+.dias-novos {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text-muted);
+}
+
+/* «Mudar dias livres» pertence à linha dos dias: sem divisória entre os dois. */
+.contexto-missao.mudar-dias {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mudar-passo,
+.caminho-dias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mudar-passo[hidden],
+.caminho-dias[hidden] {
+  display: none;
+}
+
+.mudar-passo .contexto-titulo:focus {
+  outline: none;
+}
+
+.caminho-dias .btn {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
 /* Contexto da missão (01/12): texto simples com divisória, sem caixa. */
 .contexto-missao {
   display: flex;

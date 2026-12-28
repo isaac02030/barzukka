@@ -889,6 +889,12 @@ var NexusApi = {
     if (dados && typeof dados.daily_minimum === "string" && dados.daily_minimum.trim()) corpo.daily_minimum = dados.daily_minimum.trim();
     return nexusPedir("/api/missions/" + encodeURIComponent(missaoId) + "/direction", corpo, { metodo: "POST", auth: true });
   },
+  /* Troca única dos dias da semana (27/12): { mission_weekdays: [1 a 7] }.
+     200 { saved, from_day, starts_on, mission, message }; erros com error e code.
+     404 sem code: servidor sem a rota. 503 weekdays_unavailable: sem a migração 032. */
+  mudarDiasDaSemana: function (missaoId, dias) {
+    return nexusPedir("/api/missions/" + encodeURIComponent(missaoId) + "/weekdays", { mission_weekdays: dias.slice() }, { metodo: "POST", auth: true });
+  },
   /* Lembretes e novidades (PR 29). GET { reminders: { choice, decided_at },
      news: {...} }; PUT só com true/false de verdade. O site só mexe nos
      lembretes: o interruptor de novidades fica escondido (decisão de 22/11). */

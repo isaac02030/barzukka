@@ -384,6 +384,19 @@ var CENARIO_POR_EMAIL = {
   "solo-com-dias@exemplo.com": "solo-com-dias",
   "ex-par-zero@exemplo.com": "ex-par-zero",
   "ex-par-com-dias@exemplo.com": "ex-par-com-dias",
+  "mudar-dias@exemplo.com": "mudar-dias",
+  "mudar-dias-duo@exemplo.com": "mudar-dias-duo",
+  "mudar-dias-convidado@exemplo.com": "mudar-dias-convidado",
+  "mudar-dias-rival@exemplo.com": "mudar-dias-rival",
+  "mudar-dias-todos@exemplo.com": "mudar-dias-todos",
+  "mudar-dias-fim@exemplo.com": "mudar-dias-fim",
+  "mudar-dias-esperando-rival@exemplo.com": "mudar-dias-esperando-rival",
+  "mudar-dias-404@exemplo.com": "mudar-dias-404",
+  "mudar-dias-503@exemplo.com": "mudar-dias-503",
+  "mudar-dias-500@exemplo.com": "mudar-dias-500",
+  "mudar-dias-lento@exemplo.com": "mudar-dias-lento",
+  "mudar-dias-outro-aparelho@exemplo.com": "mudar-dias-outro-aparelho",
+  "mudar-dias-ultima@exemplo.com": "mudar-dias-ultima",
   "dias-trocados@exemplo.com": "dias-trocados",
   "dias-trocados-futuro@exemplo.com": "dias-trocados-futuro",
   "dias-trocados-par@exemplo.com": "dias-trocados-par",
@@ -463,6 +476,20 @@ var CENARIOS = {
   "dona-do-duo": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5] },
   /* Dias da missão trocados no meio (weekday_history, PR 109 do servidor). semana: 0 é a
      segunda desta semana, 1 a próxima. No «livre», hoje é livre só pelos dias novos. */
+  /* Mudar dias livres (PR 110 do servidor): rotaDias escolhe a resposta com erro. */
+  "mudar-dias": { dia: 10, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5] },
+  "mudar-dias-duo": { dia: 10, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3] },
+  "mudar-dias-convidado": { dia: 10, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3], souParceiro: true },
+  "mudar-dias-rival": { dia: 10, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], modo: "rival", parNome: "Ana", parFeitos: [1, 2, 3] },
+  "mudar-dias-todos": { dia: 10, feitos: [1, 2, 3], dificeis: [] },
+  "mudar-dias-fim": { dia: 30, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5] },
+  "mudar-dias-esperando-rival": { dia: 10, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], preferencia: "rival" },
+  "mudar-dias-404": { dia: 10, feitos: [1], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], rotaDias: "sem-rota" },
+  "mudar-dias-503": { dia: 10, feitos: [1], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], rotaDias: "weekdays_unavailable" },
+  "mudar-dias-500": { dia: 10, feitos: [1], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], rotaDias: "error" },
+  "mudar-dias-lento": { dia: 10, feitos: [1], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], rotaDias: "lento" },
+  "mudar-dias-outro-aparelho": { dia: 10, feitos: [1], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], rotaDias: "outro-aparelho" },
+  "mudar-dias-ultima": { dia: 10, feitos: [1], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], rotaDias: "no_days_left" },
   "dias-trocados": { dia: 17, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], troca: { semana: 0, dias: [3, 4, 5, 6, 7] } },
   "dias-trocados-futuro": { dia: 10, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], troca: { semana: 1, dias: [3, 4, 5, 6, 7] } },
   "dias-trocados-par": { dia: 17, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], troca: { semana: 0, dias: [3, 4, 5, 6, 7] }, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], souParceiro: true },
@@ -2010,7 +2037,9 @@ function montarCenario(nome, usuario) {
   }
 
   var streak = ajustarSequencia(sequenciaDe(new Set(feitos), dia, sequenciaDoCenario(spec, dificeis, restantes, acrescentouDificil)), spec);
-  if (diasDaSemana || mission.weekday_history) {
+  if (spec.preferencia) mission.match_preference = spec.preferencia;
+  if (trocasFeitas[usuario.email + "|" + nome]) mission.weekday_history = trocasFeitas[usuario.email + "|" + nome];
+  if (diasDaSemana || spec.diasOriginais || mission.weekday_history) {
     /* Como o servidor: o dia livre não é falta e não pede recuperação. */
     Object.assign(streak, camposDosDias(mission, dia), {
       missed_yesterday: false,
@@ -2098,6 +2127,49 @@ async function contextoMock(email, id, corpo, cenario) {
   if (doCenario) descricoesDoCenario[email + "|" + conta] = lido.valor;
   missao.context = lido.valor;
   return { status: 200, dados: { saved: true, context: lido.valor, message: lido.valor ? "Descrição guardada." : "Descrição apagada." } };
+}
+
+/* POST /api/missions/:id/weekdays, como routes/missions.js e lib/weekday-change.js do
+   servidor (PR 110): só o dono, ativa, nunca Rival, uma vez, mesma quantidade, a partir
+   da próxima segunda. */
+var trocasFeitas = {};
+var ERROS_DOS_DIAS = {
+  not_found: [404, "Missão não encontrada."],
+  mission_not_active: [409, "Só dá para trocar os dias de uma missão em andamento."],
+  rival_no_change: [409, "No Rival, os dias da missão não mudam."],
+  weekdays_unavailable: [503, "Ainda não dá para trocar os dias. Tente de novo mais tarde."],
+  already_changed: [409, "Os dias desta missão já foram trocados uma vez."],
+  no_free_days: [409, "Esta missão é todos os dias, então não há dia livre para trocar."],
+  same_days: [400, "Estes já são os dias da sua missão. Escolha outros."],
+  no_days_left: [409, "A missão acaba antes de os dias novos começarem. Siga com os dias de agora."],
+  error: [500, "Não deu para trocar os dias agora. Tente de novo daqui a pouco."]
+};
+async function mudarDiasMock(email, id, corpo, conta) {
+  function nega(code) { return { status: ERROS_DOS_DIAS[code][0], dados: { error: ERROS_DOS_DIAS[code][1], code: code } }; }
+  var spec = CENARIOS[conta] || {};
+  if (spec.rotaDias === "sem-rota") return { status: 404, dados: { error: "Rota não encontrada" } };
+  var lido = validarDias(corpo && corpo.mission_weekdays);
+  if (!lido.ok || !lido.valor) return { status: 400, dados: { error: lido.erro || MSG_DIAS_FORMATO, code: "invalid_weekdays" } };
+  if (spec.rotaDias === "lento") await new Promise(function (r) { setTimeout(r, 1500); });
+  if (ERROS_DOS_DIAS[spec.rotaDias]) return nega(spec.rotaDias);
+  var chave = email + "|" + conta;
+  if (spec.rotaDias === "outro-aparelho" && !trocasFeitas[chave]) trocasFeitas[chave] = [{ from_day: 10 + 8 - semanaDe(new Date()), days: [2, 3, 4, 5, 6] }];
+  var pacote = conta ? montarCenario(conta, usuarios[email]) : null;
+  var m = pacote && pacote.mission && String(pacote.mission.id) === String(id) ? pacote.mission : acharMissao(email, id);
+  if (!m || m.user_id !== usuarios[email].id) return nega("not_found");
+  if (m.status !== "active") return nega("mission_not_active");
+  if (m.mode === "rival" || m.match_preference === "rival") return nega("rival_no_change");
+  if (m.weekday_history) return nega("already_changed");
+  if (!Array.isArray(m.mission_weekdays) || m.mission_weekdays.length >= 7) return nega("no_free_days");
+  if (lido.valor.length !== m.mission_weekdays.length) return { status: 400, dados: { error: "Escolha " + m.mission_weekdays.length + " dias por semana, como antes.", code: "different_count" } };
+  if (lido.valor.join() === m.mission_weekdays.join()) return nega("same_days");
+  var dia = m.day || numeroDoDia(m.started_at);
+  var ate = 8 - semanaDe(new Date());
+  if (dia + ate > m.duration_days) return nega("no_days_left");
+  m.weekday_history = [{ from_day: dia + ate, days: lido.valor }];
+  if (conta) trocasFeitas[chave] = m.weekday_history;
+  var comeca = diaISODeslocado(ate);
+  return { status: 200, dados: { saved: true, from_day: dia + ate, starts_on: comeca, mission: m, message: "Pronto. Os dias novos valem a partir de segunda-feira, " + Number(comeca.slice(8)) + "/" + Number(comeca.slice(5, 7)) + "." } };
 }
 
 function acharMissao(email, id) {
@@ -4486,6 +4558,11 @@ var servidor = http.createServer(function (req, res) {
     if (contextoUrl && req.method === "PATCH") {
       if (acesso.status !== 200) return negar(acesso);
       return contextoMock(acesso.email, contextoUrl[1], corpo, nomeDoCenario(req));
+    }
+    var diasUrl = url.match(/^\/api\/missions\/(\d+)\/weekdays$/);
+    if (diasUrl && req.method === "POST") {
+      if (acesso.status !== 200) return negar(acesso);
+      return mudarDiasMock(acesso.email, diasUrl[1], corpo, cenarioDe(req, acesso.email));
     }
     if (url === "/api/missions" && req.method === "POST") {
       if (acesso.status !== 200) return negar(acesso);

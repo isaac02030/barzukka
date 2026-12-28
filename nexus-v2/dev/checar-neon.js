@@ -200,7 +200,7 @@ if ((hojeJs.match(/btn-luz/g) || []).length !== 1) falhas.push("hoje.js: o botã
 /* Seleção sem aqua cheio no escuro; no claro, como sempre. */
 if (escuro["sel-fundo"] !== "var(--surface)" || escuro["sel-borda"] !== "2px") falhas.push("no escuro, o dia escolhido tem fundo escuro e borda aqua de 2 px");
 if (claro["sel-fundo"] !== "var(--accent)" || claro["sel-borda"] !== "1px") falhas.push("no claro, o dia escolhido continua cheio");
-if (!/\.dia input:checked \+ \.dia-caixa \{[\s\S]*?background: var\(--sel-fundo\);/.test(ler("onboarding.css"))) falhas.push("onboarding.css: o dia escolhido usa os tokens --sel-*");
+if (!/\.dia input:checked \+ \.dia-caixa \{[\s\S]*?background: var\(--sel-fundo\);/.test(ler("dias-grade.css"))) falhas.push("dias-grade.css: o dia escolhido usa os tokens --sel-*");
 
 /* ---------- Logo, ícones, theme-color e cache ---------- */
 ["index.html", "onboarding.html", "offline.html", "recuperacao.html"].forEach(function (nome) {
@@ -225,7 +225,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.(html|js)$/.test(n); }).for
   if (/#161411/.test(ler(nome))) falhas.push(nome + ": theme-color antigo do escuro (#161411); agora #000000");
 });
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v130"') === -1) falhas.push("o cache não está em nexus-v2-v130");
+if (sw.indexOf('CACHE = "nexus-v2-v131"') === -1) falhas.push("o cache não está em nexus-v2-v131");
 ["./icons/urso-firme.svg", "./icons/urso-contente.svg", "./icons/urso-firme-16.svg", "./icons/urso-firme-32.svg", "./icons/urso-contente-16.svg", "./icons/urso-contente-32.svg", "./icons/logo-16.svg", "./icons/logo-32.svg", "./icons/favicon-16.png", "./icons/favicon-32.png"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

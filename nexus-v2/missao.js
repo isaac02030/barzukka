@@ -493,6 +493,8 @@ function mostrarLinha(id, valor) {
    rastro já mostra o dia livre. */
 function pintarDiasDaSemana(modelo) {
   var linha = document.getElementById("dias-linha");
+  var novos = document.getElementById("dias-novos");
+  novos.hidden = true;
   var dias = NexusDias.diasNoDia(modelo.diasSemana, modelo.trocasDias, typeof modelo.dia === "number" ? modelo.dia : 1);
   if (!dias || typeof modelo.semanaDia1 !== "number") {
     linha.hidden = true;
@@ -501,6 +503,8 @@ function pintarDiasDaSemana(modelo) {
   }
   linha.hidden = false;
   linha.textContent = NexusDias.TEXTOS.rotuloPrevia + ": " + NexusDias.resumo(dias);
+  novos.textContent = NexusMudarDias.fraseDaTroca(modelo);
+  novos.hidden = !novos.textContent;
 }
 
 function rastroCabe(modelo) {
@@ -924,6 +928,7 @@ function abrirConfirmacao() {
   var linhaNotas = textoNotasAbandono(modeloAtual);
   notas.textContent = linhaNotas;
   notas.hidden = !linhaNotas;
+  document.getElementById("caminho-dias").hidden = !NexusMudarDias.pode();
   document.getElementById("aviso-abandono").textContent = "";
   document.getElementById("pergunta-abandono").hidden = true;
   document.getElementById("btn-continuar").hidden = false;
@@ -1132,6 +1137,7 @@ async function carregar() {
   modeloAtual = null;
   missaoAtual = null;
   sequenciaAtual = null;
+  NexusMudarDias.pintar(null, null);
   fecharConfirmacao();
   mostrarVista("carregando");
   if (semRedeAgora()) {
@@ -1213,6 +1219,7 @@ async function carregar() {
   abrirModelo(base);
   pintarConversa(base, missao);
   pintarTroca(missao, base);
+  NexusMudarDias.pintar(missao, base);
 }
 
 /* ---------- Troca única para «missão de parar» (Parte 5) ---------- */
@@ -1503,6 +1510,20 @@ function iniciar() {
   });
   document.getElementById("btn-cancelar-troca").addEventListener("click", function () { fecharTroca(true); });
   document.getElementById("form-troca").addEventListener("submit", enviarTroca);
+  NexusMudarDias.iniciar(function (historico, comecaEm) {
+    /* Só o histórico muda: o resto da missão na tela continua como estava. */
+    missaoAtual.weekday_history = historico;
+    modeloAtual.trocasDias = NexusDias.trocas(historico);
+    modeloAtual.trocaComecaEm = comecaEm;
+    guardarCache(modeloAtual);
+    pintar(modeloAtual);
+  });
+  document.getElementById("btn-caminho-dias").addEventListener("click", function () {
+    if (abandonando) return;
+    abandonoCancelado = true;
+    fecharConfirmacao();
+    NexusMudarDias.abrir();
+  });
   document.getElementById("btn-abandonar").addEventListener("click", abrirConfirmacao);
   document.getElementById("btn-continuar").addEventListener("click", avancarConfirmacao);
   document.getElementById("btn-confirmar").addEventListener("click", confirmarAbandono);

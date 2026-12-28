@@ -435,42 +435,8 @@ function atualizarPrevia() {
 
 /* ---------- Passo 4: os dias ---------- */
 
-var DESENHO_VISTO = "M5 12.5l4.5 4.5L19 7.5";
-
 function montarDias() {
-  var grade = document.getElementById("dias-grade");
-  var pecas = NexusDias.CURTOS.map(function (curto, i) {
-    var rotulo = document.createElement("label");
-    rotulo.className = "dia";
-    var caixa = document.createElement("input");
-    caixa.type = "checkbox";
-    caixa.name = "mission_weekdays";
-    caixa.value = String(i + 1);
-    caixa.checked = true;
-    caixa.setAttribute("aria-label", NexusDias.LONGOS[i]);
-    var visual = document.createElement("span");
-    visual.className = "dia-caixa";
-    visual.setAttribute("aria-hidden", "true");
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("class", "dia-visto");
-    var traco = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    traco.setAttribute("fill", "none");
-    traco.setAttribute("stroke", "currentColor");
-    traco.setAttribute("stroke-width", "2.5");
-    traco.setAttribute("stroke-linecap", "round");
-    traco.setAttribute("stroke-linejoin", "round");
-    traco.setAttribute("d", DESENHO_VISTO);
-    svg.appendChild(traco);
-    var nome = document.createElement("span");
-    nome.textContent = curto;
-    visual.appendChild(svg);
-    visual.appendChild(nome);
-    rotulo.appendChild(caixa);
-    rotulo.appendChild(visual);
-    return rotulo;
-  });
-  grade.replaceChildren.apply(grade, pecas);
+  NexusDias.montarGrade(document.getElementById("dias-grade"), NexusDias.TODOS);
 }
 
 function caixasDosDias() {

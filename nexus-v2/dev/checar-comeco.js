@@ -506,7 +506,7 @@ var MUTANTES = [
   { nome: "a caixa do consentimento já marcada", caso: "parar", arquivo: "onboarding.html", de: 'name="health_consent" type="checkbox"', para: 'name="health_consent" checked type="checkbox"' },
   { nome: "o plano vai sem o sim", caso: "parar", arquivo: "onboarding.js", de: 'var vontade = parar.saude === "yes" ? vontadeParaEnviar() : "";', para: 'var vontade = document.getElementById("vontade").value;' },
   { nome: "o consentimento não aparece depois da frase", caso: "parar", arquivo: "onboarding.js", de: '  bloco.hidden = !menos || parar.saude === "indisponivel";', para: "  bloco.hidden = true;" },
-  { nome: "a 200% os dias se cobrem", caso: "estreito", arquivo: "onboarding.css", de: "  .dias-grade {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n", para: "" },
+  { nome: "a 200% os dias se cobrem", caso: "estreito", arquivo: "dias-grade.css", de: "  .dias-grade {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n", para: "" },
   { nome: "crise não abre a ajuda", caso: "crise", arquivo: "onboarding.js", de: "      apagarContratoDoAparelho();\n      abrirAjudaDoContrato();\n", para: "" }
 ];
 

@@ -278,6 +278,14 @@ Checagem: `node nexus-v2/dev/checar-dias-do-par.js` (com `--prints <pasta>`, gua
 
 Checagem: `node nexus-v2/dev/checar-dias-historico.js`.
 
+### Mudar dias livres (cache v131)
+
+Em «Sua missão», logo abaixo da linha «Dias», o dono troca uma vez quais dias da semana são livres (`mudar-dias.js`, com todos os textos). `POST /api/missions/:id/weekdays` com `{ mission_weekdays }`; a data mostrada depois é o `starts_on` da resposta. Não aparece no Rival, para quem entrou por convite, em missão de todos os dias, já trocada, ou sem segunda-feira pela frente. A confirmação de abandonar oferece o mesmo caminho. Quem trocou e o par do Duo leem os dias novos e desde quando. Sem a rota (404) ou sem a migração (503), só uma frase; nada muda.
+
+As caixas dos 7 dias são as do começo da missão: `NexusDias.montarGrade` e `dias-grade.css`.
+
+Checagem: `node nexus-v2/dev/checar-mudar-dias.js` (com `--prints <pasta>`). No mock: `mudar-dias@exemplo.com`, `mudar-dias-duo@`, `mudar-dias-503@`.
+
 ### Lembrança (cache v113)
 
 Depois da frase final e antes dos caminhos do fim fica «Sua lembrança»: uma imagem PNG de 1080 por 1350, grátis, desenhada neste aparelho num `canvas` (`lembranca.js`). Não há pedido de rede, biblioteca nem cópia guardada. Com zero dias registrados, o bloco não aparece.
@@ -330,7 +338,7 @@ O placar só aparece no Rival ativo. A primeira linha é «Você». A outra é o
 
 `?cenario=link-fake` só mostra um link em `localhost` ou `127.0.0.1`. O endereço fica em `dev/convite-exemplo.js`. A checagem é `node nexus-v2/dev/checar-convite-exemplo.js`. Em outro host, a página não carrega esse arquivo.
 
-«Abandonar missão» fica no fim da página, longe dos botões de cima. O primeiro passo diz o que acontece e o botão é «Continuar». O segundo pergunta «Abandonar mesmo?» e o botão é «Sim, abandonar». «Cancelar» fica nos dois. O pedido `POST /api/missions/:id/abandon` só sai no segundo. No Solo, a missão termina e a pessoa não registra mais os dias dela. Com par, quem sai é removido e a outra pessoa continua em Solo. A tela não chama `continue-solo`. Se falhar ou estiver sem internet, a missão continua na tela.
+«Abandonar missão» fica no fim da página, longe dos botões de cima. O primeiro passo diz o que acontece e o botão é «Continuar para abandonar». O segundo pergunta «Abandonar mesmo?» e o botão é «Sim, abandonar». «Cancelar» fica nos dois. O pedido `POST /api/missions/:id/abandon` só sai no segundo. No Solo, a missão termina e a pessoa não registra mais os dias dela. Com par, quem sai é removido e a outra pessoa continua em Solo. A tela não chama `continue-solo`. Se falhar ou estiver sem internet, a missão continua na tela.
 
 No mock, com a sessão já gravada:
 
