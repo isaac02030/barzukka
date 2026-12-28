@@ -104,7 +104,7 @@
     bloquearCriador: "Bloquear quem criou",
     bloquearCriadorTitulo: "Bloquear quem criou?",
     bloquearCriadorTexto: "Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. As comunidades e maratonas dela saem das suas listas. Se você participa de alguma, só volta a ela pelo link. Para desfazer, vá em Ajustes, Pessoas bloqueadas: o nome dela aparece lá.",
-    /* Depois do bloqueio a pessoa some das telas e o servidor não aceita a denúncia. */
+    /* Depois do bloqueio a pessoa some das telas: não sobra onde tocar para denunciar. */
     denunciarAntes: "Se também quiser denunciar, denuncie antes de bloquear.",
     maisDaComunidade: "Mais opções desta comunidade",
     maisDaMaratona: "Mais opções desta maratona",
@@ -123,6 +123,7 @@
       community_mission: "Vista em uma maratona que criou",
       ranking: "Vista no ranking"
     },
+    filaOrigemComNome: "{origem}: {nome}",
     filaOrigemComTexto: "{origem}:",
     filaOrigemSemTexto: "{origem}. O texto foi apagado.",
     filaMinimo: "Mínimo de cada dia: {texto}",
@@ -131,7 +132,7 @@
     esconder: "Esconder",
     esconderComunidadeTitulo: "Esconder esta comunidade?",
     esconderMaratonaTitulo: "Esconder esta maratona?",
-    esconderComunidadeCorpo: "Ela some das listas, não entra gente nova e ninguém publica nem comenta até você restaurar aqui. Quem já participa continua lendo e registrando o dia.",
+    esconderComunidadeCorpo: "Ela some das listas, não entra gente nova e ninguém publica, comenta nem cria maratona até você restaurar aqui. Quem já participa continua lendo e registrando o dia.",
     esconderMaratonaCorpo: "Ela some das listas e não entra gente nova. Quem já participa continua. Dá para restaurar aqui.",
     escondidaFeito: "Escondida. Ela continua nesta lista, para você restaurar se quiser.",
     restaurarComunidadeTitulo: "Restaurar esta comunidade?",

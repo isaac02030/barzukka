@@ -199,6 +199,8 @@ function origemDaDenuncia(denuncia) {
   var origem = T.filaOrigem[denuncia.source];
   if (!origem) return [];
   var temTexto = typeof denuncia.source_text === "string" && !!denuncia.source_text.trim();
+  /* Nome da comunidade ou da maratona, enquanto ela existe. */
+  if (typeof denuncia.source_name === "string" && denuncia.source_name.trim()) origem = C.preencher(T.filaOrigemComNome, { origem: origem, nome: denuncia.source_name });
   var escrevia = denuncia.source === "post" || denuncia.source === "comment";
   var onde = document.createElement("span");
   onde.className = "denuncia-origem";

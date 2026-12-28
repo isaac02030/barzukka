@@ -3707,7 +3707,7 @@ function recusaDeParticipar(email, comunidade) {
   return { status: 403, dados: corpoTrancado(part) };
 }
 
-var CORPO_PAUSADA = { error: "Esta comunidade está em conferência pela equipe do Nexus. Por enquanto, não dá para publicar nem comentar. Você continua podendo ler, registrar o dia e sair.", code: "community_hidden" };
+var CORPO_PAUSADA = { error: "Esta comunidade está em conferência pela equipe do Nexus. Por enquanto, não dá para publicar, comentar nem criar maratona. Você continua podendo ler, registrar o dia e sair.", code: "community_hidden" };
 function acessoDaComunidade(email, comunidade, cenario) {
   var acesso = acessoSemPausa(email, comunidade, cenario);
   return temCenario(cenario, "escondida") ? Object.assign(acesso, { can_post_forum: false, post_code: CORPO_PAUSADA.code, post_requirement: CORPO_PAUSADA.error }) : acesso;
@@ -4230,13 +4230,14 @@ async function responderMaratona(req, caminho, corpo) {
       return copia;
     }).filter(Boolean);
     var partLista = participacaoMock(email, comunidadePorSlug(slug));
-    return { status: 200, dados: { marathons: itens, can_create: podeCriarMaratona(email, slug, cenario) && partLista.allowed, participation: partLista } };
+    return { status: 200, dados: { marathons: itens, can_create: !temCenario(cenario, "escondida") && podeCriarMaratona(email, slug, cenario) && partLista.allowed, participation: partLista } };
   }
 
   /* Criar: crise primeiro, depois os limites do contrato. */
   if (metodo === "POST" && (partes.length === 1 || partes[2] === "join" || partes[2] === "checkin")) {
     var recusaMaratona = recusaDeParticipar(email, comunidadePorSlug(slug));
     if (recusaMaratona) return recusaMaratona;
+    if (partes.length === 1 && temCenario(cenario, "escondida")) return { status: 403, dados: CORPO_PAUSADA };
   }
   if (partes.length === 1 && metodo === "POST") {
     var dados = corpo || {};
@@ -4543,7 +4544,8 @@ function conteudosIniciais() {
     people: [{ kind: "person", id: 77, username: "perfil_de_exemplo", hidden: false, priority: "normal", reports: [
       { reason: "ofensa", details: "Ofende todo mundo.", created_at: hora(3), source: "post", source_text: "Quem falta é <b>fraco</b>.\nNem apareça." },
       { reason: "outro", details: null, created_at: hora(2), source: "comment", source_text: null },
-      { reason: "spam", details: null, created_at: hora(1), source: "ranking", source_text: null }] }]
+      { reason: "spam", details: null, created_at: hora(1), source: "ranking", source_text: null, source_name: "Leitura <i>calma</i>" },
+      { reason: "spam", details: null, created_at: hora(1), source: "community", source_text: null, source_name: null }] }]
   };
 }
 async function responderDenunciaDeAlvo(req, url, corpo) {
