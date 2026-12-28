@@ -62,31 +62,32 @@
     /* Área da equipe. */
     soEquipe: "Esta área é só da equipe.",
     prioridadeAlta: "Perigoso, conferir primeiro",
-    alertaRepetido: "Atenção: quem escondeu este post escondeu vários hoje. Confira se a denúncia é justa.",
+    alertaRepetido: "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.",
     restaurar: "Restaurar",
     apagar: "Apagar",
     /* Confirmações: título curto + explicação em corpo normal (revisão da Clara).
-       Apagar: as mesmas palavras da spec, só divididas. Restaurar: texto novo da Clara, sem «feed». */
+       Apagar: diz o que some e para quem (Clara, 28/12). Restaurar: texto novo da Clara, sem «feed». */
     restaurarTitulo: "Restaurar este post?",
     restaurarCorpo: "Ele volta para a comunidade. Só denúncias novas poderão escondê-lo de novo.",
     apagarTitulo: "Apagar este post para sempre?",
-    apagarCorpo: "Isso não dá para desfazer.",
+    apagarCorpo: "O post e os comentários dele somem para todos. Isso não dá para desfazer.",
 
     /* PROPOSTA (fila com posts e comentários, visíveis e escondidos): espera a
        Clara e o sim do dono do projeto. «filaVazia» substitui «Nenhum post
        escondido agora.», que deixou de contar tudo o que a tela mostra. */
-    filaVazia: "Nenhuma denúncia para conferir agora.",
+    filaVazia: "Nenhum post ou comentário denunciado agora.",
     filaPostEscondido: "Post escondido",
     filaPostVisivel: "Post ainda visível",
     filaComentarioEscondido: "Comentário escondido",
     filaComentarioVisivel: "Comentário ainda visível",
-    alertaRepetidoVisivel: "Atenção: quem denunciou este post denunciou vários hoje. Confira se a denúncia é justa.",
+    alertaRepetidoVisivel: "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.",
     ignorar: "Ignorar",
     ignorarTitulo: "Ignorar estas denúncias?",
     ignorarPostCorpo: "O post continua na comunidade. Se chegar uma denúncia nova, ele volta para esta lista.",
     ignorarComentarioCorpo: "O comentário continua na comunidade. Se chegar uma denúncia nova, ele volta para esta lista.",
     restaurarComentarioTitulo: "Restaurar este comentário?",
     apagarComentarioTitulo: "Apagar este comentário para sempre?",
+    apagarComentarioCorpo: "O comentário some para todos. Isso não dá para desfazer.",
     ignorado: "Denúncias ignoradas.",
     comentarioRestaurado: "Comentário restaurado.",
     comentarioApagado: "Comentário apagado.",

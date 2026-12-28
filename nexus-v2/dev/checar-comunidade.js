@@ -65,11 +65,11 @@ var APROVADOS = {
   escondidoEquipe: "Uma pessoa da equipe vai conferir. Ninguém além de você vê este post.",
   soEquipe: "Esta área é só da equipe.",
   prioridadeAlta: "Perigoso, conferir primeiro",
-  alertaRepetido: "Atenção: quem escondeu este post escondeu vários hoje. Confira se a denúncia é justa.",
+  alertaRepetido: "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.",
   restaurar: "Restaurar",
   apagar: "Apagar",
   apagarTitulo: "Apagar este post para sempre?",
-  apagarCorpo: "Isso não dá para desfazer.",
+  apagarCorpo: "O post e os comentários dele somem para todos. Isso não dá para desfazer.",
   /* Revisão da Clara (22/11): título curto + corpo, sem «feed». Novos, esperam o sim. */
   restaurarTitulo: "Restaurar este post?",
   restaurarCorpo: "Ele volta para a comunidade. Só denúncias novas poderão escondê-lo de novo.",

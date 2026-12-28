@@ -330,7 +330,7 @@ function definirOcupado(ligado) {
 function palavras(tipo, alvo) {
   var comentario = alvo.tipo === "comentario";
   if (tipo === "apagar") {
-    return { titulo: comentario ? T.apagarComentarioTitulo : T.apagarTitulo, corpo: T.apagarCorpo, botao: T.apagar, feito: comentario ? T.comentarioApagado : T.apagado };
+    return { titulo: comentario ? T.apagarComentarioTitulo : T.apagarTitulo, corpo: comentario ? T.apagarComentarioCorpo : T.apagarCorpo, botao: T.apagar, feito: comentario ? T.comentarioApagado : T.apagado };
   }
   if (tipo === "ignorar") {
     return { titulo: T.ignorarTitulo, corpo: comentario ? T.ignorarComentarioCorpo : T.ignorarPostCorpo, botao: T.ignorar, feito: T.ignorado };

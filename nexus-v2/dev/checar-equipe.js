@@ -114,8 +114,10 @@ var CASOS = {
     igual(e, "nada virou HTML", await t.p.$$eval("#escondidos b, #escondidos img", function (l) { return l.length; }), 0);
     igual(e, "motivos do comentário", await t.p.$$eval('[data-item="comentario-32"] .denuncia-motivo', function (l) { return l.map(function (m) { return m.textContent; }); }), ["Spam", "Spam"]);
     igual(e, "perigoso com rótulo", await t.p.$$eval(".rotulo-prioridade", function (l) { return l.map(function (m) { return m.closest("li").dataset.item; }).filter(Boolean); }), ["post-21", "comentario-31"]);
-    igual(e, "alerta do visível", await t.texto('[data-item="post-23"] .alerta-repetido'), "Atenção: quem denunciou este post denunciou vários hoje. Confira se a denúncia é justa.");
+    igual(e, "alerta do visível", await t.texto('[data-item="post-23"] .alerta-repetido'), "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.");
     if (/conta_teste|user_id/.test(await t.p.textContent("body"))) e.push("apareceu o nome de alguém");
+    igual(e, "chat só para ler, logo abaixo do título", await t.texto("#titulo-chat + p"), "Só para ler: ainda não há botões para estas mensagens.");
+    igual(e, "alerta do escondido", await t.texto('[data-item="post-21"] .alerta-repetido'), "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.");
     igual(e, "sem aviso de comentários", await t.texto("#alerta-comentarios"), "");
     igual(e, "sem frase de vazio", await t.texto("#lista-vazia"), "");
     return t;
@@ -127,15 +129,15 @@ var CASOS = {
     igual(e, "saiu só ele", await t.fila(), TODOS.filter(function (x) { return x.indexOf("post-23") !== 0; }));
     igual(e, "ignorar comentário", await t.agir("comentario-32", "Ignorar"), "Ignorar estas denúncias? O comentário continua na comunidade. Se chegar uma denúncia nova, ele volta para esta lista. [btn-cancelar]");
     await t.p.waitForSelector('[data-item="comentario-32"]', { state: "detached" });
-    igual(e, "apagar comentário", await t.agir("comentario-31", "Apagar"), "Apagar este comentário para sempre? Isso não dá para desfazer. [btn-cancelar]");
+    igual(e, "apagar comentário", await t.agir("comentario-31", "Apagar"), "Apagar este comentário para sempre? O comentário some para todos. Isso não dá para desfazer. [btn-cancelar]");
     await t.p.waitForSelector('[data-item="comentario-31"]', { state: "detached" });
     igual(e, "comentário apagado", await t.aviso(), "Comentário apagado.");
     igual(e, "restaurar post", await t.agir("post-22", "Restaurar"), "Restaurar este post? Ele volta para a comunidade. Só denúncias novas poderão escondê-lo de novo. [btn-cancelar]");
     await t.p.waitForSelector('[data-item="post-22"]', { state: "detached" });
     igual(e, "post restaurado", await t.aviso(), "Post restaurado.");
-    await t.agir("post-21", "Apagar");
+    igual(e, "apagar post", await t.agir("post-21", "Apagar"), "Apagar este post para sempre? O post e os comentários dele somem para todos. Isso não dá para desfazer. [btn-cancelar]");
     await t.p.waitForSelector('[data-item="post-21"]', { state: "detached" });
-    igual(e, "vazio depois de tudo", await t.texto("#lista-vazia"), "Nenhuma denúncia para conferir agora.");
+    igual(e, "vazio depois de tudo", await t.texto("#lista-vazia"), "Nenhum post ou comentário denunciado agora.");
     igual(e, "pedidos", t.pedidos, [
       'POST /api/communities/admin/posts/23/restore {"seen_reports":1}',
       'POST /api/communities/admin/comments/32/restore {"seen_reports":2}',
@@ -154,7 +156,7 @@ var CASOS = {
   vazia: async function (abre, e) {
     var t = await abre({ cenario: "equipe-vazia" });
     igual(e, "fila", await t.fila(), []);
-    igual(e, "frase", await t.texto("#lista-vazia"), "Nenhuma denúncia para conferir agora.");
+    igual(e, "frase", await t.texto("#lista-vazia"), "Nenhum post ou comentário denunciado agora.");
     return t;
   },
   antigo: async function (abre, e) {
@@ -266,6 +268,7 @@ var MUTANTES = [
   { nome: "nome do autor", caso: "fila", arquivo: "equipe.js", de: "tipo.textContent = rotuloDoTipo(alvo);", para: "tipo.textContent = rotuloDoTipo(alvo); texto_ = document.createElement('p'); texto_.textContent = post.username; item.appendChild(texto_);" },
   { nome: "comentário vai na rota do post", caso: "acoes", arquivo: "equipe.js", de: 'if (alvo.tipo === "comentario") return tipo', para: "if (false) return tipo" },
   { nome: "não manda quantas viu", caso: "chegouNova", arquivo: "api.js", de: "{ seen_reports: vistas }", para: "{}" },
+  { nome: "apagar post com a frase do comentário", caso: "acoes", arquivo: "equipe.js", de: "T.apagarComentarioCorpo : T.apagarCorpo", para: "T.apagarComentarioCorpo : T.apagarComentarioCorpo" },
   { nome: "404 vira erro", caso: "antigo", arquivo: "equipe.js", de: "resultado.status === 404 || resultado.status === 403 ||", para: "" },
   { nome: "vazio com comentários faltando", caso: "comentariosErro", arquivo: "equipe.js", de: "lista.children.length > 0 || faltou", para: "lista.children.length > 0" },
   { nome: "lista reaberta sem aviso", caso: "jaApagado", arquivo: "equipe.js", de: 'avisarNaLista("info", T.listaMudou);', para: "" }
@@ -274,12 +277,14 @@ var MUTANTES = [
 async function prints() {
   fs.mkdirSync(PASTA, { recursive: true });
   var lista = [["fila-claro-390", { tema: "claro" }], ["fila-escuro-390", { tema: "escuro" }], ["fila-claro-320-a-200", { largura: 320, letra: "200%" }], ["fila-escuro-320-a-200", { largura: 320, letra: "200%", tema: "escuro" }],
-    ["fila-claro-160", { largura: 160 }], ["antigo-claro-390", { cenario: "equipe-antigo" }], ["erro-escuro-390", { cenario: "equipe-comentarios-erro", tema: "escuro" }], ["vazia-claro-390", { cenario: "equipe-vazia" }], ["vazia-escuro-390", { cenario: "equipe-vazia", tema: "escuro" }],
+    ["fila-claro-160", { largura: 160 }], ["antigo-claro-390", { cenario: "equipe-antigo" }], ["erro-escuro-390", { cenario: "equipe-comentarios-erro", tema: "escuro" }], ["vazia-claro-390", { cenario: "equipe-vazia" }], ["vazia-escuro-390", { cenario: "equipe-vazia", tema: "escuro" }], ["vazia-claro-320-a-200", { cenario: "equipe-vazia", largura: 320, letra: "200%" }], ["vazia-escuro-320-a-200", { cenario: "equipe-vazia", largura: 320, letra: "200%", tema: "escuro" }],
+    ["apagar-post-claro-390", { apagar: 1 }], ["apagar-post-escuro-390", { apagar: 1, tema: "escuro" }], ["apagar-post-claro-320-a-200", { apagar: 1, largura: 320, letra: "200%" }], ["apagar-post-escuro-320-a-200", { apagar: 1, largura: 320, letra: "200%", tema: "escuro" }],
     ["confirma-claro-390", { confirma: 1 }], ["confirma-escuro-390", { confirma: 1, tema: "escuro" }], ["confirma-claro-320-a-200", { confirma: 1, largura: 320, letra: "200%" }]];
   for (var x of lista) {
     var mock = await subirMock();
     var t = await abrir(mock, x[1]);
     if (x[1].confirma) await t.p.click('[data-item="comentario-32"] button:text-is("Ignorar")');
+    else if (x[1].apagar) await t.p.click('[data-item="post-21"] button:text-is("Apagar")');
     else {
       /* Janela da altura da página, para a barra de baixo não cobrir o meio. */
       var alto = await t.p.evaluate(function () { return document.documentElement.scrollHeight; });
