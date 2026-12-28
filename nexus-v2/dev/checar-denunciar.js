@@ -110,9 +110,9 @@ async function abrir(mock, o, mutante) {
 
 var COM = "comunidade.html?c=ingles-diario";
 var OK = "Recebemos sua denúncia. Obrigado por avisar.";
-var BLOQUEOU = "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.";
+var BLOQUEOU = "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas.";
 var PAUSADA = "Esta comunidade está em conferência pela equipe do Nexus. Por enquanto, não dá para publicar, comentar nem criar maratona. Você continua podendo ler, registrar o dia e sair.";
-var CRIOU = "Vocês deixam de ver o que o outro publica. As comunidades e maratonas dessa pessoa saem das suas listas; nas que você já participa, só se entra pelo link. Dá para desfazer em Ajustes, Pessoas bloqueadas.";
+var CRIOU = "Vocês deixam de ver os posts e comentários um do outro. As comunidades e maratonas dessa pessoa saem das suas listas, mas ela ainda pode ver as que você criou. Nas que você já participa, só se entra pelo link. Dá para desfazer em Ajustes, Pessoas bloqueadas.";
 var MAIS_COM = "#mais-comunidade button";
 var MAIS_MAR = "#mais-maratona button";
 
@@ -351,7 +351,7 @@ var CASOS = {
     var t = await abre({});
     igual(e, "um «perigoso» na frente dos comuns", await t.p.$$eval("#escondidos > li", function (l) { return l.map(function (i) { return i.dataset.item; }); }), ["post-21", "comentario-31", "maratona-9", "post-22", "post-23", "comentario-32", "comunidade-2", "pessoa-77"]);
     var item = function (chave) { return t.p.$eval('[data-item="' + chave + '"]', function (i) { return [i.querySelector(".escondido-tipo").textContent, Array.from(i.querySelectorAll(".escondido-trecho")).map(function (x) { return x.textContent; }).join(" / "), Array.from(i.querySelectorAll("button")).map(function (b) { return b.textContent; }).join("+")]; }); };
-    igual(e, "comunidade", await item("comunidade-2"), ["Comunidade ainda visível", "🏋️ Academia <b>cedo</b> / Aqui quem falta é fraco.", "Ignorar+Esconder+Suspender conta"]);
+    igual(e, "comunidade", await item("comunidade-2"), ["Comunidade ainda visível", "🏋️ Academia <b>cedo</b> / Assunto: fit<i>ness</i> / Aqui quem falta é fraco.", "Ignorar+Esconder+Suspender conta"]);
     igual(e, "maratona", await item("maratona-9"), ["Maratona escondida", "Três dias só de água / Mínimo de cada dia: Não comer nada", "Restaurar+Suspender conta"]);
     igual(e, "pessoa", await item("pessoa-77"), ["Pessoa denunciada", "perfil_de_exemplo", "Ignorar+Suspender conta"]);
     igual(e, "onde a pessoa foi vista", await t.p.$$eval('[data-item="pessoa-77"] .denuncia', function (l) { return l.map(function (d) { return Array.from(d.children).map(function (x) { return x.textContent; }).join(" / "); }); }), ["Ofensa ou desrespeito / Ofende todo mundo. / Vista em um post: / Quem falta é <b>fraco</b>.\nNem apareça.", "Outro motivo / Vista em um comentário. O texto foi apagado.", "Spam / Vista no ranking: Leitura <i>calma</i>", "Spam / Vista em uma comunidade que criou"]);
@@ -384,6 +384,16 @@ var CASOS = {
     await t.p.click("#btn-confirmar");
     await t.p.waitForSelector("#status-acao:not([hidden])");
     igual(e, "avisa e mostra a nova", [await t.texto("#status-acao"), await t.p.$$eval('[data-item="pessoa-77"] .denuncia', function (l) { return l.length; })], ["A lista mudou. Confira de novo antes de decidir.", 5]);
+  },
+  /* Sem assunto (vazio, só espaço ou null): a linha não aparece. */
+  equipeSemAssunto: async function (abre, e) {
+    var t = await abre({ pagina: "equipe.html?cenario=equipe-vazia" });
+    await t.p.route(/\/api\/content-reports\/admin/, function (rota) {
+      return rota.fulfill({ json: { communities: ["", "  ", null, "corrida"].map(function (a, i) { return { kind: "community", id: i + 1, name: "C" + i, category: a, description: "Regras", icon: null, hidden: false, priority: "normal", reports: [{ reason: "spam", details: null }] }; }), community_missions: [], people: [] } });
+    });
+    await t.p.reload();
+    await t.p.waitForSelector('[data-item="comunidade-4"]');
+    igual(e, "linhas", await t.p.$$eval("#escondidos > li", function (l) { return l.map(function (i) { return Array.from(i.querySelectorAll(".escondido-trecho")).map(function (x) { return x.textContent; }).join("/"); }); }), ["C0/Regras", "C1/Regras", "C2/Regras", "C3/Assunto: corrida/Regras"]);
   },
   equipeSemAFila: async function (abre, e) {
     var t = await abre({ pagina: "equipe.html?cenario=equipe-conteudos-503" });
@@ -507,6 +517,7 @@ var MUTANTES = [
   { nome: "erro 500 cru do servidor", caso: "falhas", arquivo: "denunciar.js", de: "[400, 404, 409, 429].indexOf(r.status) !== -1 && r.erro", para: "r.erro", parou: true },
   { nome: "escondida sem aviso", caso: "escondida", arquivo: "denunciar.js", de: "el.hidden = !sim;", para: "el.hidden = true;" },
   { nome: "equipe: perigoso novo no fim", caso: "equipe", arquivo: "equipe.js", de: '(b.dado.priority === "alta" ? 1 : 0) - (a.dado.priority === "alta" ? 1 : 0)', para: "0" },
+  { nome: "equipe: assunto vazio aparece", caso: "equipeSemAssunto", arquivo: "equipe.js", de: 'String(dado.category || "").trim() ?', para: "true ?" },
   { nome: "equipe: nome como HTML", caso: "equipe", arquivo: "equipe.js", de: "nome.textContent = escrito.nome;", para: "nome.innerHTML = escrito.nome;" },
   { nome: "equipe: não manda quantas viu", caso: "equipeChegouNova", arquivo: "api.js", de: '{ seen_reports: vistas }, { metodo: "POST", auth: true });\n  },\n  /* Só admin: contas', para: '{}, { metodo: "POST", auth: true });\n  },\n  /* Só admin: contas' },
   { nome: "escondida: o texto do post some", caso: "escondida", arquivo: "comunidade.js", de: 'if (dados.code === "community_hidden")', para: "if (false)", parou: true },

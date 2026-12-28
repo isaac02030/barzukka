@@ -42,10 +42,10 @@ var textos = ler("comunidade-textos.js");
 var ESPERADOS = {
   bloquear: "Bloquear esta pessoa",
   bloquearTitulo: "Bloquear esta pessoa?",
-  bloquearTextoComunidade: "Você não vai mais ver o que essa pessoa publica na comunidade, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+  bloquearTextoComunidade: "Vocês deixam de ver os posts e comentários um do outro na comunidade. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
   bloquearConfirmar: "Bloquear",
   bloqueando: "Bloqueando…",
-  bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+  bloquearOk: "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
   bloquearSemLista: "Pessoa bloqueada, mas a lista não atualizou. Toque em “Tentar de novo”.",
   fechar: "Fechar",
   bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.",

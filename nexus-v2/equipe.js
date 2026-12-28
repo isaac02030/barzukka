@@ -180,7 +180,7 @@ function textoDoItem(alvo) {
   var dado = alvo.dado;
   if (alvo.tipo === "pessoa") return { nome: String(dado.username || ""), linhas: [] };
   if (alvo.tipo === "maratona") return { nome: String(dado.title || ""), linhas: dado.description ? [C.preencher(T.filaMinimo, { texto: dado.description })] : [] };
-  if (alvo.tipo === "comunidade") return { nome: [dado.icon, dado.name].filter(Boolean).join(" "), linhas: [dado.description].filter(Boolean) };
+  if (alvo.tipo === "comunidade") return { nome: [dado.icon, dado.name].filter(Boolean).join(" "), linhas: [String(dado.category || "").trim() ? C.preencher(T.filaAssunto, { texto: dado.category }) : "", dado.description].filter(Boolean) };
   return { nome: "", linhas: [String(dado.content || "")] };
 }
 

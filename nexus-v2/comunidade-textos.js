@@ -103,7 +103,7 @@
     denunciarCriador: "Denunciar quem criou",
     bloquearCriador: "Bloquear quem criou",
     bloquearCriadorTitulo: "Bloquear quem criou?",
-    bloquearCriadorTexto: "Vocês deixam de ver o que o outro publica. As comunidades e maratonas dessa pessoa saem das suas listas; nas que você já participa, só se entra pelo link. Dá para desfazer em Ajustes, Pessoas bloqueadas.",
+    bloquearCriadorTexto: "Vocês deixam de ver os posts e comentários um do outro. As comunidades e maratonas dessa pessoa saem das suas listas, mas ela ainda pode ver as que você criou. Nas que você já participa, só se entra pelo link. Dá para desfazer em Ajustes, Pessoas bloqueadas.",
     /* Depois do bloqueio a pessoa some das telas: não sobra onde tocar para denunciar. */
     denunciarAntes: "Se também quiser denunciar, denuncie antes de bloquear.",
     maisDaComunidade: "Mais opções desta comunidade",
@@ -126,6 +126,7 @@
     filaOrigemComNome: "{origem}: {nome}",
     filaOrigemComTexto: "{origem}:",
     filaOrigemSemTexto: "{origem}. O texto foi apagado.",
+    filaAssunto: "Assunto: {texto}",
     filaMinimo: "Mínimo de cada dia: {texto}",
     filaConteudosIndisponiveis: "As comunidades, maratonas e pessoas denunciadas ainda não aparecem aqui. Tente mais tarde.",
     filaConteudosErro: "Não foi possível carregar as comunidades, maratonas e pessoas denunciadas. Abra esta tela de novo.",
@@ -371,8 +372,8 @@
        marcadas (srv) são as do servidor (routes/communities.js); a do par
        troca só as aspas, pela regra do site. NOVAS (esperam o sim do Isaac):
        bloquearTextoComunidade e bloquearSemLista. */
-    bloquearTextoComunidade: "Você não vai mais ver o que essa pessoa publica na comunidade, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
-    bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.", /* (srv) */
+    bloquearTextoComunidade: "Vocês deixam de ver os posts e comentários um do outro na comunidade. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+    bloquearOk: "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas.", /* (srv) */
     bloquearSemLista: "Pessoa bloqueada, mas a lista não atualizou. Toque em “Tentar de novo”.",
     fechar: "Fechar",
     bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.", /* (srv) */

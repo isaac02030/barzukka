@@ -3256,7 +3256,7 @@ async function bloquearNaComunidadeMock(email, slug, postId, commentId, corpo, c
     bloqueadosNaComunidade[email][alvo.username] = true;
     listaDeBloqueios(email).push(criarBloqueio(email, alvo.username, new Date().toISOString()));
   }
-  return { status: 200, dados: { blocked: true, message: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas." } };
+  return { status: 200, dados: { blocked: true, message: "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas." } };
 }
 
 function comunidadePorSlug(slug) {
@@ -4540,7 +4540,7 @@ var conteudosDaEquipe = null;
 function conteudosIniciais() {
   var hora = function (h) { return new Date(Date.now() - h * 3600000).toISOString(); };
   return {
-    communities: [{ kind: "community", id: 2, name: "Academia <b>cedo</b>", slug: "academia-cedo", category: "fitness", description: "Aqui quem falta é fraco.", icon: "🏋️", hidden: false, priority: "normal", reports: [{ reason: "ofensa", details: "Humilha quem falta.", created_at: hora(5) }] }],
+    communities: [{ kind: "community", id: 2, name: "Academia <b>cedo</b>", slug: "academia-cedo", category: "fit<i>ness</i>", description: "Aqui quem falta é fraco.", icon: "🏋️", hidden: false, priority: "normal", reports: [{ reason: "ofensa", details: "Humilha quem falta.", created_at: hora(5) }] }],
     community_missions: [{ kind: "community_mission", id: 9, title: "Três dias só de água", description: "Não comer nada", community_slug: "academia-cedo", hidden: true, priority: "alta", reports: [{ reason: "perigoso", details: "<img src=x>", created_at: hora(4) }] }],
     people: [{ kind: "person", id: 77, username: "perfil_de_exemplo", hidden: false, priority: "normal", reports: [
       { reason: "ofensa", details: "Ofende todo mundo.", created_at: hora(3), source: "post", source_text: "Quem falta é <b>fraco</b>.\nNem apareça." },
@@ -4584,7 +4584,7 @@ async function responderDenunciaDeAlvo(req, url, corpo) {
       bloqueadosNaComunidade[email][nome] = true;
       listaDeBloqueios(email).push(criarBloqueio(email, nome, new Date().toISOString()));
     }
-    return { status: 200, dados: { blocked: true, message: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas." } };
+    return { status: 200, dados: { blocked: true, message: "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas." } };
   }
   if (/não aguento mais viver/.test(corpo.details || "")) return { status: 201, dados: { reported: true, crisis: true, crisis_level: "alto", message: "Sua denúncia foi registrada, sem o texto que você escreveu. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
   if (temCenario(cenario, "alvo-503")) return { status: 503, dados: { error: "A denúncia ainda não está disponível. Tente de novo mais tarde.", code: "unavailable" } };
