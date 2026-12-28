@@ -423,3 +423,5 @@ As checagens são `node nexus-v2/dev/checar-cantinho.js` e `node nexus-v2/dev/ch
 Com a ajuda de crise aberta na conversa do Hoje, «Registrar o dia» solta do rodapé (hoje.css), para não tapar «Ver ajuda», e fica secundário (`tomDoRegistrar`) até ela fechar. Ir à ajuda e voltar mostra a frase de novo, uma vez: `nexus_v2_volta_hoje` fica só nesta aba (sessionStorage), com a hora, qual das duas frases e o número da conta; vale por 30 minutos e sai assim que o Hoje a lê. Nada do que a pessoa escreveu. Checagem: `node nexus-v2/dev/checar-ajuda-a-vista.js`.
 
 Regras do Nexus (`regras.html`): as 8 regras aprovadas, abre sem login e, depois de aberta, sem internet. Links em Ajustes, na lista de comunidades e junto de publicar e comentar; com texto escrito, o link abre à parte para o texto não se perder. Checagem: `node nexus-v2/dev/checar-regras.js`.
+
+No comentário de outra pessoa há o mesmo «⋯» do post (Denunciar, Denunciar esta pessoa, Bloquear); pressão longa e menu de contexto abrem a mesma folha, e o rodapé fica só com «Apoiar». Checagens: `checar-denunciar.js --caso teclado` e `checar-comentario-sem-denuncia.js`.

@@ -161,8 +161,8 @@ var CASOS = {
     igual(e, "no próprio post, só compartilhar", await t.p.$$eval("#folha-mais button", function (l) { return l.filter(function (b) { return b.checkVisibility(); }).map(function (b) { return b.textContent; }); }), ["Compartilhar", "Agora não"]);
     await t.p.click("#btn-mais-fechar");
     await t.p.click("#posts .acoes-principais button >> nth=0");
-    await t.p.waitForSelector("#posts .comentario:has(.btn-bloquear-comentario)");
-    var c = t.p.locator("#posts .comentario:has(.btn-bloquear-comentario)").first();
+    await t.p.waitForSelector("#posts .comentario:has(.btn-mais)");
+    var c = t.p.locator("#posts .comentario:has(.btn-mais)").first();
     var id = await c.getAttribute("data-comment");
     await c.locator(".comentario-texto").click({ button: "right" });
     await t.p.click("#btn-mais-pessoa");
@@ -187,32 +187,90 @@ var CASOS = {
       }
     }
   },
-  /* Só teclado: Tab chega a «Denunciar esta pessoa» num comentário, à vista, e o foco volta. */
+  /* Só teclado: o «⋯» do comentário, a folha certa e o foco de volta. */
   teclado: async function (abre, e) {
     var t = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura" });
     await t.p.waitForSelector("#posts .btn-comentarios");
     await t.p.click("#posts .btn-comentarios >> nth=0");
-    var c = t.p.locator("#posts .comentario:has(.btn-bloquear-comentario)").first();
+    var c = t.p.locator("#posts .comentario:has(.btn-mais)").nth(1);
     await c.waitFor();
     var id = await c.getAttribute("data-comment");
-    var medida = function () { return c.locator(".btn-denunciar-pessoa").evaluate(function (b) { var r = b.getBoundingClientRect(); return [Math.round(r.width) > 40, Math.round(r.height) >= 44]; }); };
-    igual(e, "sem foco, fora da vista", await medida(), [false, false]);
-    await c.locator(".btn-denunciar").focus();
+    var nome = await c.locator(".comentario-autor").textContent();
+    var mais = c.locator(".btn-mais");
+    igual(e, "um «⋯», com o apelido e 44 px", [await c.locator(".btn-mais").count(), await mais.getAttribute("aria-label"), await mais.evaluate(function (b) { var r = b.getBoundingClientRect(); return [r.width >= 44, r.height >= 44]; })], [1, "Mais opções do comentário de " + nome, [true, true]]);
+    igual(e, "rodapé só com «Apoiar»", await c.locator(".comentario-rodape button").evaluateAll(function (l) { return l.map(function (b) { return b.className.indexOf("btn-apoiar") !== -1; }); }), [true]);
+    var noMais = function () { return t.p.evaluate(function (i) { var a = document.activeElement; return a.classList.contains("btn-mais") && a.closest(".comentario").dataset.comment === i; }, id); };
+    var folha = function () { return t.p.$$eval("#folha-mais button", function (l) { return l.filter(function (b) { return b.checkVisibility(); }).map(function (b) { return b.textContent; }); }); };
+    /* Tab a partir do «Apoiar» do comentário de cima chega ao «⋯» deste. */
+    await t.p.locator("#posts .comentario:has(.btn-mais)").first().locator(".btn-apoiar-comentario").focus();
     await t.p.keyboard.press("Tab");
-    igual(e, "Tab chega, à vista e com o autor", [await t.foco(), await medida(), await t.p.evaluate(function () { return !!document.getElementById(document.activeElement.getAttribute("aria-describedby")); })], ["Denunciar esta pessoa", [true, true], true]);
+    igual(e, "Tab chega ao «⋯»", await noMais(), true);
     await t.p.keyboard.press("Enter");
-    igual(e, "abre a folha", await t.texto("#titulo-alvo"), "Denunciar esta pessoa");
+    igual(e, "a folha do comentário", await folha(), ["Denunciar", "Denunciar esta pessoa", "Bloquear esta pessoa", "Agora não"]);
     await t.p.keyboard.press("Escape");
-    await t.p.waitForFunction(function () { return document.activeElement.classList.contains("btn-denunciar-pessoa"); });
+    await t.p.locator("#folha-mais").waitFor({ state: "hidden" });
+    igual(e, "Esc volta ao «⋯»", await noMais(), true);
     await t.p.keyboard.press("Enter");
-    await t.p.keyboard.press("Space");
-    await t.p.click("#btn-enviar-alvo");
+    await t.p.click("#btn-mais-fechar");
+    igual(e, "«Agora não» volta ao «⋯»", await noMais(), true);
+    await t.p.keyboard.press("Enter");
+    await t.p.click("#btn-mais-denunciar");
+    await t.p.click("#btn-cancelar-denuncia");
+    igual(e, "cancelar a denúncia volta ao «⋯»", await noMais(), true);
+    await t.p.keyboard.press("Enter");
+    await t.p.click("#btn-mais-bloquear");
+    await t.p.click("#btn-bloquear-cancelar");
+    await t.p.waitForTimeout(100);
+    igual(e, "cancelar o bloqueio volta ao «⋯»", await noMais(), true);
+    await t.p.keyboard.press("Enter");
+    await t.p.click("#btn-mais-denunciar");
+    await t.p.locator('#folha-denuncia input[name="motivo"]').first().check();
+    var motivo = await t.p.locator('#folha-denuncia input[name="motivo"]').first().getAttribute("value");
+    await t.p.click("#btn-enviar-denuncia");
+    await t.p.waitForSelector(".comentario .post-denunciado");
+    var pedido = t.pedidos[t.pedidos.length - 1];
+    igual(e, "a denúncia é deste comentário", [new RegExp("/comments/" + id + "/report ").test(pedido), pedido.indexOf('"' + motivo + '"') !== -1, await c.locator(".post-denunciado").count()], [true, true, 1]);
+    await mais.click();
+    await t.p.click("#btn-mais-pessoa");
+    igual(e, "abre a folha da pessoa", await t.texto("#titulo-alvo"), "Denunciar esta pessoa");
+    await t.p.keyboard.press("Escape");
+    await t.p.waitForFunction(function () { return document.activeElement.classList.contains("btn-mais"); });
+    igual(e, "Esc volta ao «⋯» (pessoa)", await noMais(), true);
+    await mais.click();
+    await t.p.click("#btn-mais-pessoa");
+    await t.enviar("perigoso");
     await t.p.waitForSelector(".comentario .alvo-feito");
-    igual(e, "pedido", t.pedidos, ['POST /api/content-reports {"kind":"person","from":"comment","id":' + id + ',"reason":"perigoso"}']);
+    igual(e, "pedido", t.pedidos[t.pedidos.length - 1], 'POST /api/content-reports {"kind":"person","from":"comment","id":' + id + ',"reason":"perigoso"}');
+    /* O comentário da própria pessoa não tem «⋯». */
+    var post = c.locator("xpath=ancestor::li[contains(@class,'post')][1]");
+    await post.locator(".formulario-comentario textarea").fill("Boa ideia.");
+    await post.locator('.formulario-comentario button[type="submit"]').click();
+    var meu = post.locator('.comentario:has(.comentario-autor:text-is("Você"))').first();
+    await meu.waitFor();
+    igual(e, "comentário meu sem «⋯»", await meu.locator(".btn-mais").count(), 0);
+    /* 390 px e 320 px com letra a 200%: o «⋯» não cobre o apelido nem o texto. */
+    for (var v2 of [["claro"], ["escuro"], ["claro", 320, 568, "200%"], ["escuro", 320, 568, "200%"]]) {
+      var p = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura", tema: v2[0], largura: v2[1], altura: v2[2], letra: v2[3] });
+      await p.p.click("#posts .btn-comentarios >> nth=0");
+      await p.p.waitForSelector("#posts .comentario .btn-mais");
+      igual(e, "sem sobrepor (" + v2.join(" ") + ")", await p.p.$$eval("#posts .comentario:has(.btn-mais)", function (l) {
+        return l.filter(function (c) {
+          var b = c.querySelector(".btn-mais").getBoundingClientRect();
+          var corpo = c.querySelector(".comentario-texto").getBoundingClientRect();
+          return b.right > innerWidth + 0.5 || corpo.top < b.bottom - 0.5 || [".comentario-autor", ".post-data"].some(function (s) {
+            var alvo = c.querySelector(s);
+            if (!alvo) return false;
+            var faixa = document.createRange();
+            faixa.selectNodeContents(alvo);
+            return Array.prototype.some.call(faixa.getClientRects(), function (r) { return r.left < b.right - 0.5 && r.right > b.left + 0.5 && r.top < b.bottom - 0.5 && r.bottom > b.top + 0.5; });
+          });
+        }).length;
+      }), 0);
+    }
     var v = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura&cenario=denuncia-antiga" });
     await v.p.click("#posts .btn-comentarios >> nth=0");
-    await v.p.waitForSelector("#posts .btn-bloquear-comentario", { state: "attached" });
-    igual(e, "servidor antigo: sem o botão", await v.p.$$eval(".btn-denunciar-pessoa", function (l) { return l.length; }), 0);
+    await v.p.click("#posts .comentario .btn-mais >> nth=0");
+    igual(e, "servidor antigo: sem denunciar pessoa", await v.p.$$eval("#folha-mais button", function (l) { return l.filter(function (b) { return b.checkVisibility(); }).map(function (b) { return b.textContent; }); }), ["Denunciar", "Bloquear esta pessoa", "Agora não"]);
   },
   /* Bloqueou, mas a lista não veio: diz isso, e «Tentar de novo» abre a lista. */
   bloqueouSemLista: async function (abre, e) {
@@ -506,8 +564,11 @@ var MUTANTES = [
   { nome: "post: pessoa no próprio post", caso: "noPost", arquivo: "comunidade.js", de: "ehMeu(post) || !denunciaPessoa", para: "!denunciaPessoa" },
   { nome: "ranking: sem a comunidade", caso: "ranking", arquivo: "merito.js", de: ', community: B.parametro("c") }', para: " }" },
   { nome: "quem criou vira a própria comunidade", caso: "comunidade", arquivo: "denunciar.js", de: 'Object.assign({ kind: "person" }, quem)', para: "{ kind: KIND[alvo.tipo], id: alvo.id }", parou: true },
-  { nome: "comentário: pessoa só no toque longo", caso: "teclado", arquivo: "comunidade.js", de: "rodape.appendChild(pessoa);", para: "", parou: true },
-  { nome: "comentário: pessoa com servidor antigo", caso: "teclado", arquivo: "comunidade.js", de: "    if (denunciaPessoa) {", para: "    if (true) {" },
+  { nome: "comentário: sem «⋯»", caso: "teclado", arquivo: "comunidade.js", de: "cabeca.appendChild(mais);", para: "", parou: true },
+  { nome: "comentário: pessoa com servidor antigo", caso: "teclado", arquivo: "comunidade.js", de: "ehMeu(post) || !denunciaPessoa", para: "ehMeu(post)" },
+  { nome: "comentário: foco se perde", caso: "teclado", arquivo: "comunidade.js", de: "abrirFolha(estado.post, mais, comentario);", para: "abrirFolha(estado.post, item, comentario);", parou: true },
+  { nome: "comentário: «⋯» no meu", caso: "teclado", arquivo: "comunidade.js", de: "  if (!meu) {\n    var mais", para: "  if (true) {\n    var mais" },
+  { nome: "comentário: «⋯» sobre o texto", caso: "teclado", arquivo: "comunidade.css", de: "  padding-right: var(--target);\n}\n\n.comentario-autor", para: "  padding-right: 0;\n  min-height: 0;\n}\n\n.comentario-autor" },
   { nome: "maratona: fica na tela depois de bloquear", caso: "maratona", arquivo: "maratona.js", de: ", aoBloquear: aoBloquearCriador", para: "" },
   { nome: "404 com «Tente de novo»", caso: "naoEncontrada", arquivo: "comunidade.js", de: "resultado.status === 404) {\n    document", para: "false) {\n    document" },
   { nome: "erro de rede sem «Tentar de novo»", caso: "naoEncontrada", arquivo: "comunidade.js", de: 'return abrirAviso("rede", T.semRede);\n  if (sessao', para: 'return document.getElementById("btn-tentar").hidden = true, abrirAviso("rede", T.semRede);\n  if (sessao' },

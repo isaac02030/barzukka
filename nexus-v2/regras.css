@@ -1,5 +1,5 @@
 /* Regras do Nexus. Texto direto no papel: a lista numerada e, quando há,
-   a ação curta logo abaixo da regra. */
+   a nota ou a ação curta logo abaixo da regra. */
 
 .regras-lista {
   margin: var(--space-4) 0 0;
@@ -14,6 +14,12 @@
 
 .regras-lista p {
   margin: 0;
+}
+
+.regras-lista .regra-nota {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font: var(--text-small);
 }
 
 /* O e-mail é uma palavra só: a 200% ele quebra em vez de abrir rolagem lateral. */

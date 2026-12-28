@@ -108,7 +108,14 @@ var CASOS = {
     if (JSON.stringify(lista) !== JSON.stringify(quer)) e.push("as regras ou os links mudaram: " + JSON.stringify(lista));
     if (await t.p.$$eval("main ol", function (l) { return l.length !== 1 || getComputedStyle(l[0]).listStyleType !== "decimal"; })) e.push("não é uma lista numerada à vista");
     if ((await t.p.textContent("#link-regra-email")) !== EMAIL) e.push("o texto do e-mail mudou");
-    if (await t.p.$$eval("main p", function (l) { return l.some(function (p) { return p.children.length; }); })) e.push("a regra tem de ser texto puro");
+    if (await t.p.$$eval("main li > p:first-of-type", function (l) { return l.some(function (p) { return p.children.length; }); })) e.push("a regra tem de ser texto puro");
+    var nota = await t.p.$eval("main li:nth-child(5) .regra-nota", function (p) {
+      var lido = p.cloneNode(true);
+      lido.querySelectorAll('[aria-hidden="true"]').forEach(function (x) { x.remove(); });
+      return [p.textContent, lido.textContent, p.querySelectorAll("a").length, parseFloat(getComputedStyle(p).fontSize) < parseFloat(getComputedStyle(p.previousElementSibling).fontSize)];
+    });
+    if (JSON.stringify(nota) !== JSON.stringify(["Ele fica nos três pontinhos (⋯).", "Ele fica nos três pontinhos.", 0, true])) e.push("linha da regra 5: " + JSON.stringify(nota));
+    if (!/@<wbr>gmail\.com<\/a>/.test(await t.p.innerHTML("#link-regra-email").then(function (h) { return h + "</a>"; }))) e.push("sem o <wbr> depois do @");
     if (t.pedidos.length) e.push("a tela mandou pedido: " + t.pedidos);
     var ordem = [];
     for (var i = 0; i < 5; i++) {
@@ -201,6 +208,27 @@ var CASOS = {
     }
     await t.c.close();
   },
+  /* O «⋯» do comentário, para os prints: folha fechada e aberta. */
+  tresPontinhos: async function (base, e, mock) {
+    var vistas = [["390-claro", 390, 844, false, "claro"], ["390-escuro", 390, 844, false, "escuro"], ["320-letra-200", 320, 568, true, "claro"]];
+    for (var v of vistas) {
+      var t = await abrir(base, COM, { conta: "com-missao", mock: mock, largura: v[1], altura: v[2], letra: v[3], tema: v[4] });
+      await t.p.waitForSelector(".btn-comentarios");
+      await t.p.click(".btn-comentarios >> nth=0");
+      var mais = t.p.locator(".comentario .btn-mais").first();
+      await mais.waitFor();
+      await t.p.evaluate(function () { if (document.activeElement) document.activeElement.blur(); });
+      await mais.evaluate(function (b) { b.closest(".comentario").scrollIntoView({ block: "center" }); });
+      await foto(t, "comentarios-tres-pontinhos-" + v[0]);
+      if (v[0] === "390-claro") {
+        await mais.click();
+        if (!(await t.p.isVisible("#btn-mais-denunciar"))) e.push("o «⋯» não abriu a folha");
+        await foto(t, "comentarios-tres-pontinhos-aberta");
+      }
+      e.push.apply(e, t.erros);
+      await t.c.close();
+    }
+  },
   semRede: async function (base, e, mock, s) {
     var t = await abrir(base, "regras.html", { sw: true });
     await t.p.evaluate(function () { return navigator.serviceWorker.ready.then(function () {}); });
@@ -219,6 +247,7 @@ var MUTANTES = [
   { nome: "e-mail não quebra a 200%", caso: "tamanhos", arquivo: "regras.css", de: "overflow-wrap: anywhere;", para: "white-space: nowrap;" },
   { nome: "sem a linha junto de publicar", caso: "publicar", arquivo: "comunidade.html", de: "link-inline link-regras", para: "link-inline" },
   { nome: "o texto se perde", caso: "publicar", arquivo: "comunidade.js", de: 'link.target = "_blank"', para: 'link.target = ""' },
+  { nome: "leitor lê o símbolo", caso: "texto", arquivo: "regras.html", de: '<span aria-hidden="true"> (⋯)</span>', para: " (⋯)" },
   { nome: "sem a linha no comentário", caso: "comentar", arquivo: "comunidade.js", de: "form.appendChild(linhaDasRegras());", para: "" },
   { nome: "fora do cache", caso: "semRede", arquivo: "sw.js", de: "(termos|privacidade|regras)", para: "(termos|privacidade)" }
 ];
