@@ -154,6 +154,22 @@ function rotularRegistrar(botao, modelo) {
   botao.setAttribute("aria-label", TEXTO_REGISTRAR_DE.replace("{missao}", function () { return nome; }));
 }
 
+/* ⚠️ Com a ajuda de crise aberta, «Registrar o dia» fica secundário: o destaque da tela
+   é «Ver ajuda». Volta ao tom de antes quando ela fecha. Chamada quando a conversa muda
+   e sempre que o botão entra na tela. */
+function tomDoRegistrar() {
+  var botao = document.getElementById("btn-registrar");
+  if (!botao) return;
+  var crise = document.getElementById("assistente").classList.contains("crise");
+  if (crise && !botao.tomDeAntes) {
+    botao.tomDeAntes = botao.className;
+    botao.className = "btn btn-secundario" + (botao.classList.contains("btn-registrar-duplo") ? " btn-registrar-duplo" : "");
+  } else if (!crise && botao.tomDeAntes) {
+    botao.className = botao.tomDeAntes;
+    botao.tomDeAntes = "";
+  }
+}
+
 /* Sem internet, Registrar não abre o check-in: diz que nada foi enviado. */
 function botaoRegistrarSemRede(idAlerta, modelo) {
   var botao = document.createElement("button");
@@ -945,6 +961,7 @@ function pintarAcao(modelo, semRede) {
   if (modelo.diaLivre === true) return;
   if (semRede) {
     acoes.appendChild(botaoRegistrarSemRede("alerta-registro", modelo));
+    tomDoRegistrar();
     return;
   }
   var link = document.createElement("a");
@@ -954,6 +971,7 @@ function pintarAcao(modelo, semRede) {
   link.href = "checkin.html" + comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), modelo);
   rotularRegistrar(link, modelo);
   acoes.appendChild(link);
+  tomDoRegistrar();
 }
 
 /* ⚠️ O link leva sempre a missão desta tela (?missao=ID), também com uma só: com o
@@ -1046,6 +1064,7 @@ function pintarAcoesRecuperacao(modelo, semRede) {
       rotularRegistrar(link, modelo);
       acoes.appendChild(link);
     }
+    tomDoRegistrar();
   }
   if (modelo.cicloEncerrado !== true && podeDiaDificil(modelo)) {
     var dificil = document.createElement("a");
@@ -1265,6 +1284,7 @@ function lugarDaConversa() {
 /* A resposta chegou (assistente.js). Se a pessoa está em outra missão, ela aparece
    onde a pessoa está e o leitor de tela é avisado; o foco não sai do lugar. */
 window.nexusConversaMudou = function () {
+  tomDoRegistrar();
   var conversa = document.getElementById("assistente");
   var crise = conversa.classList.contains("crise");
   var escondida = !!conversa.closest(".vista[hidden]");
@@ -1283,9 +1303,88 @@ window.nexusConversaMudou = function () {
   if (crise) trazerAjuda();
 };
 
+/* A faixa «Sem internet» fica presa no alto e taparia a frase. */
+function altoDaFaixa() {
+  var faixa = document.getElementById("faixa-rede");
+  return faixa.hidden ? 0 : Math.ceil(faixa.getBoundingClientRect().height);
+}
+
 /* A frase de crise começa no alto da tela, com «Ver ajuda» logo abaixo. O foco não muda. */
 function trazerAjuda() {
-  document.getElementById("assistente-resposta").scrollIntoView({ block: "start" });
+  var frase = document.getElementById("assistente-resposta");
+  var faixa = altoDaFaixa();
+  frase.style.scrollMarginTop = faixa ? faixa + 1 + "px" : "";
+  frase.scrollIntoView({ block: "start" });
+}
+
+/* Só rola se a frase ou «Ver ajuda» não estiverem inteiras na tela. */
+window.nexusMostrarAjuda = function () {
+  var frase = document.getElementById("assistente-resposta").getBoundingClientRect();
+  var ajuda = document.getElementById("assistente-ajuda").getBoundingClientRect();
+  var abas = document.getElementById("abas").getBoundingClientRect();
+  if (frase.top >= altoDaFaixa() && ajuda.bottom <= abas.top) return;
+  trazerAjuda();
+};
+
+/* ---------- Ir a «Ver ajuda» e voltar ----------
+   A página recarrega e a frase sumia. Fica uma marca só nesta aba (sessionStorage),
+   posta no toque que abre a ajuda e apagada assim que o Hoje abre de novo: vale para
+   uma volta. ⚠️ Nada do que a pessoa escreveu, nem o motivo: só a hora, qual das duas
+   frases e o número da conta. Sair da conta apaga (nexusLimparSessao); outra conta não a
+   usa, e ela só vale por 30 minutos. */
+var CHAVE_VOLTA = "nexus_v2_volta_hoje";
+var VOLTA_VALE_MS = 30 * 60 * 1000;
+
+function guardarVolta() {
+  var A = window.NexusAssistente;
+  var conta = NexusAbas.meuId();
+  if (!A || !conta || !document.getElementById("assistente").classList.contains("crise")) return;
+  var qual = document.getElementById("assistente-resposta").textContent === A.TEXTO_CRISE ? "1" : "2";
+  try { sessionStorage.setItem(CHAVE_VOLTA, [Date.now(), qual, conta].join(".")); } catch (erro) {}
+}
+
+/* Lê e apaga, valendo ou não. Devolve qual frase mostrar, ou "". Hora no futuro
+   (o relógio do aparelho voltou) ou que não é número não vale. */
+function lerVolta() {
+  var partes = [];
+  try {
+    partes = (sessionStorage.getItem(CHAVE_VOLTA) || "").split(".");
+    sessionStorage.removeItem(CHAVE_VOLTA);
+  } catch (erro) {
+    return "";
+  }
+  if (partes.length !== 3 || !/^\d+$/.test(partes[0])) return "";
+  var passou = Date.now() - Number(partes[0]);
+  if (passou < 0 || passou > VOLTA_VALE_MS) return "";
+  if (!partes[2] || partes[2] !== String(NexusAbas.meuId())) return "";
+  return partes[1] === "1" || partes[1] === "2" ? partes[1] : "";
+}
+
+function ligarVolta() {
+  document.addEventListener("click", function (evento) {
+    var link = evento.target.closest ? evento.target.closest('a[href^="crise.html"]') : null;
+    if (link && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey) guardarVolta();
+  });
+  /* O navegador guardou a página inteira: a frase já está nela, a marca sai. */
+  window.addEventListener("pageshow", function (evento) {
+    if (evento.persisted) lerVolta();
+  });
+}
+
+/* Na volta: a frase no alto, dita ao leitor de tela, e o foco em «Ver ajuda». */
+function mostrarVolta() {
+  if (!document.getElementById("assistente").classList.contains("crise")) return;
+  var aviso = document.getElementById("aviso-conversa");
+  var frase = document.getElementById("assistente-resposta").textContent;
+  /* Depois de o Hoje devolver a rolagem guardada (concluirRolagem). */
+  window.requestAnimationFrame(function () {
+    window.requestAnimationFrame(function () {
+      NexusAbas.focar(document.getElementById("assistente-ajuda"));
+      trazerAjuda();
+      aviso.textContent = frase;
+      window.setTimeout(function () { if (aviso.textContent === frase) aviso.textContent = ""; }, 8000);
+    });
+  });
 }
 
 function abrirOffline() {
@@ -1738,6 +1837,14 @@ function iniciar() {
   atualizarBarra();
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+  ligarVolta();
+  var volta = lerVolta();
+  if (volta && window.NexusAssistente) {
+    /* Antes de ler os dados: o Hoje já nasce sem urso, saldo e aviso. */
+    window.NexusAssistente.voltarDaAjuda(volta);
+    carregar().then(mostrarVolta);
+    return;
   }
   carregar();
 }
