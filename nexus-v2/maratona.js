@@ -188,6 +188,13 @@
     document.getElementById("valor-minimo").textContent =
       typeof maratona.description === "string" ? maratona.description : "";
 
+    var mais = document.getElementById("mais-maratona");
+    mais.replaceChildren();
+    var antiga = document.querySelector("#vista-detalhe .alvo-feito");
+    if (antiga) antiga.remove();
+    if (maratona.can_report === true) mais.appendChild(NexusDenunciar.doConteudo({ tipo: "maratona", id: maratona.id, lugar: mais.parentNode }));
+    NexusDenunciar.pintarEscondida(document.getElementById("maratona-escondida"), maratona, C.TEXTOS.escondidaMaratona);
+
     var contagem = M.contagemDoGrupo(grupo);
     var feitos = contagem.feitos;
     var total = contagem.total;

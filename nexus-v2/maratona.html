@@ -92,7 +92,12 @@
 
     <section class="vista" id="vista-detalhe" hidden>
       <h1 class="titulo" id="nome-maratona" tabindex="-1"></h1>
-      <p class="maratona-dia" id="texto-dia-maratona" hidden></p>
+      <div class="maratona-linha-dia">
+        <p class="maratona-dia" id="texto-dia-maratona" hidden></p>
+        <!-- «⋯» (denunciar.js): só quando o servidor diz can_report. -->
+        <span class="lugar-mais" id="mais-maratona"></span>
+      </div>
+      <p class="aviso-texto maratona-escondida" id="maratona-escondida" hidden></p>
       <p class="maratona-minimo"><span data-texto-maratona="minimoRotulo"></span><span id="valor-minimo"></span></p>
       <p class="maratona-grupo" id="texto-grupo"></p>
       <p class="maratona-meu-dia" id="texto-meu-dia" hidden></p>
@@ -162,10 +167,13 @@
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="topo.js"></script>
   <script src="comunidade-textos.js"></script>
+  <script src="chat-textos.js"></script>
   <script src="maratona-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
+  <script src="nota-limite.js"></script>
   <script src="comunidade-base.js"></script>
+  <script src="denunciar.js"></script>
   <script src="maratona.js"></script>
 </body>
 </html>

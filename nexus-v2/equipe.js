@@ -1,7 +1,8 @@
-/* Área da equipe: posts e comentários denunciados, escondidos ou ainda visíveis,
+/* Área da equipe: posts, comentários, comunidades, maratonas e pessoas denunciados, escondidos ou ainda visíveis,
    numa fila só, com «perigoso» primeiro. Abaixo, as mensagens do chat denunciadas.
    Só admin: quem decide é o servidor (403 para os outros, com frase calma aqui).
-   Nunca mostra quem denunciou, nem o nome ou o id do autor.
+   Nunca mostra quem denunciou, nem o nome ou o id do autor. Só o item «Pessoa
+   denunciada» traz o nome público, porque é ele que se julga.
    Suspender (a conta de quem escreveu o item) vem antes de Apagar: o servidor
    só acha a conta enquanto o item está na fila. «Contas suspensas» fica no fim.
    Restaurar, Ignorar, Apagar, Suspender e Reverter pedem confirmação; o foco começa em «Cancelar».
@@ -126,7 +127,13 @@ function paraFila(tipo, dado, escondido) {
   return { tipo: tipo, dado: dado, escondido: escondido, denuncias: denuncias, chave: tipo + "-" + dado.id };
 }
 
+/* Comunidade, maratona e pessoa (PRs 117 e 118): kind na rota. */
+var CONTEUDOS = { comunidade: "community", maratona: "community_mission", pessoa: "person" };
+
 function rotuloDoTipo(alvo) {
+  if (alvo.tipo === "comunidade") return alvo.escondido ? T.filaComunidadeEscondida : T.filaComunidadeVisivel;
+  if (alvo.tipo === "maratona") return alvo.escondido ? T.filaMaratonaEscondida : T.filaMaratonaVisivel;
+  if (alvo.tipo === "pessoa") return T.filaPessoa;
   if (alvo.tipo === "comentario") return alvo.escondido ? T.filaComentarioEscondido : T.filaComentarioVisivel;
   return alvo.escondido ? T.filaPostEscondido : T.filaPostVisivel;
 }
@@ -167,6 +174,26 @@ function marcarSuspensa(alvo, frase, tipo) {
   NexusAbas.focar(aviso);
 }
 
+/* O que se julga: o texto inteiro. Na comunidade e na maratona, tudo que quem
+   criou escreveu, com o nome em destaque. */
+function textoDoItem(alvo) {
+  var dado = alvo.dado;
+  if (alvo.tipo === "pessoa") return { nome: String(dado.username || ""), linhas: [] };
+  if (alvo.tipo === "maratona") return { nome: String(dado.title || ""), linhas: dado.description ? [C.preencher(T.filaMinimo, { texto: dado.description })] : [] };
+  if (alvo.tipo === "comunidade") return { nome: [dado.icon, dado.name].filter(Boolean).join(" "), linhas: [dado.category, dado.description].filter(Boolean) };
+  return { nome: "", linhas: [String(dado.content || "")] };
+}
+
+function acoesDoItem(alvo) {
+  var acoes = document.createElement("div");
+  acoes.className = "escondido-acoes";
+  var conteudo = CONTEUDOS[alvo.tipo];
+  acoes.appendChild(botaoDaAcao(alvo.escondido ? "restaurar" : "ignorar", alvo));
+  if (!conteudo) acoes.appendChild(botaoDaAcao("apagar", alvo));
+  else if (alvo.tipo !== "pessoa" && !alvo.escondido) acoes.appendChild(botaoDaAcao("esconder", alvo));
+  return acoes;
+}
+
 /* Cada item: o que é, o texto, motivos e comentários da denúncia. Sem nomes. */
 function itemEscondido(alvo) {
   var post = alvo.dado;
@@ -184,11 +211,20 @@ function itemEscondido(alvo) {
   tipo.textContent = rotuloDoTipo(alvo);
   item.appendChild(tipo);
 
-  var texto = document.createElement("p");
-  texto.className = "escondido-trecho";
   /* Sempre inteiro: não se apaga sem ler tudo. */
-  texto.textContent = String(post.content || "");
-  item.appendChild(texto);
+  var escrito = textoDoItem(alvo);
+  if (escrito.nome) {
+    var nome = document.createElement("p");
+    nome.className = "escondido-trecho escondido-nome";
+    nome.textContent = escrito.nome;
+    item.appendChild(nome);
+  }
+  escrito.linhas.forEach(function (linha) {
+    var texto = document.createElement("p");
+    texto.className = "escondido-trecho";
+    texto.textContent = linha;
+    item.appendChild(texto);
+  });
 
   if (post.repeat_reporter_alert === true) {
     item.appendChild(linhaComIcone("alerta-repetido", DESENHOS.info, alvo.escondido ? T.alertaRepetido : T.alertaRepetidoVisivel));
@@ -220,11 +256,7 @@ function itemEscondido(alvo) {
     item.appendChild(lista);
   }
 
-  var acoes = document.createElement("div");
-  acoes.className = "escondido-acoes";
-  acoes.appendChild(botaoDaAcao(alvo.escondido ? "restaurar" : "ignorar", alvo));
-  acoes.appendChild(botaoDaAcao("apagar", alvo));
-  item.appendChild(acoes);
+  item.appendChild(acoesDoItem(alvo));
   var suspender = linhaDeSuspender(alvo);
   if (suspender) item.appendChild(suspender);
   return item;
@@ -233,7 +265,7 @@ function itemEscondido(alvo) {
 function conferirVazio() {
   var lista = document.getElementById("escondidos");
   /* Sem os comentários, a fila pode não estar vazia de verdade: fica só o aviso. */
-  var faltou = !document.getElementById("alerta-comentarios").hidden;
+  var faltou = !document.getElementById("alerta-comentarios").hidden || !document.getElementById("alerta-conteudos").hidden;
   document.getElementById("lista-vazia").hidden = lista.children.length > 0 || faltou;
 }
 
@@ -241,20 +273,25 @@ function daLista(dados, campo) {
   return dados && Array.isArray(dados[campo]) ? dados[campo].filter(function (p) { return p && p.id != null; }) : [];
 }
 
-/* Os comentários vêm de outra rota: se ela falhar, os posts aparecem do mesmo jeito. */
-function avisarComentarios(resultado) {
-  var alerta = document.getElementById("alerta-comentarios");
+/* Cada lista vem de uma rota: se uma falhar, as outras aparecem do mesmo jeito. */
+function avisarFalta(onde, resultado, fraseAntigo, fraseErro) {
+  var alerta = document.getElementById(onde);
   esconderAviso(alerta);
   if (resultado.ok) return;
   if (resultado.semRede) return mostrarAviso(alerta, "rede", T.semRede);
   var antigo = resultado.status === 404 || resultado.status === 403 || resultado.status === 503;
-  mostrarAviso(alerta, antigo ? "info" : "falha", antigo ? T.filaComentariosIndisponiveis : T.filaComentariosErro);
+  mostrarAviso(alerta, antigo ? "info" : "falha", antigo ? fraseAntigo : fraseErro);
 }
 
-function pintarLista(dados, comentarios) {
+function pintarLista(dados, comentarios, conteudos) {
+  var outros = conteudos.ok ? conteudos.dados : null;
+  function daRota(tipo, campo) {
+    return daLista(outros, campo).map(function (c) { return paraFila(tipo, c, c.hidden === true); });
+  }
   var ordem = daLista(dados, "posts").map(function (p) { return paraFila("post", p, true); })
     .concat(daLista(dados, "pending").map(function (p) { return paraFila("post", p, false); }))
-    .concat(daLista(comentarios.ok ? comentarios.dados : null, "comments").map(function (c) { return paraFila("comentario", c, c.hidden === true); }));
+    .concat(daLista(comentarios.ok ? comentarios.dados : null, "comments").map(function (c) { return paraFila("comentario", c, c.hidden === true); }))
+    .concat(daRota("comunidade", "communities"), daRota("maratona", "community_missions"), daRota("pessoa", "people"));
   /* priority "alta" primeiro, venha de onde vier; no resto, a ordem do servidor. */
   ordem.sort(function (a, b) {
     return (b.dado.priority === "alta" ? 1 : 0) - (a.dado.priority === "alta" ? 1 : 0);
@@ -264,7 +301,8 @@ function pintarLista(dados, comentarios) {
   ordem.forEach(function (alvo) {
     lista.appendChild(itemEscondido(alvo));
   });
-  avisarComentarios(comentarios);
+  avisarFalta("alerta-comentarios", comentarios, T.filaComentariosIndisponiveis, T.filaComentariosErro);
+  avisarFalta("alerta-conteudos", conteudos, T.filaConteudosIndisponiveis, T.filaConteudosErro);
   esconderAviso(document.getElementById("status-acao"));
   conferirVazio();
   mostrarVista("lista");
@@ -425,12 +463,18 @@ function definirOcupado(ligado) {
 
 /* As palavras de cada ação, para post, comentário e mensagem do chat. */
 function palavras(tipo, alvo) {
-  if (tipo === "suspender") return { titulo: T.suspenderTitulo, corpo: T.suspenderCorpo, botao: T.suspender };
+  if (tipo === "suspender") return { titulo: alvo.tipo === "pessoa" ? T.suspenderPessoaTitulo : (CONTEUDOS[alvo.tipo] ? T.suspenderCriadorTitulo : T.suspenderTitulo), corpo: T.suspenderCorpo, botao: T.suspender };
   if (tipo === "reverter") return { titulo: T.reverterTitulo, corpo: C.preencher(T.reverterCorpo, { codigo: alvo.dado.reference }), botao: T.reverter };
   if (alvo.tipo === "chat") {
     var X = window.NexusChat.TEXTOS;
     if (tipo === "apagar") return { titulo: X.equipeApagarTitulo, corpo: X.equipeApagarCorpo, botao: T.apagar, feito: X.equipeApagada };
     return { titulo: X.equipeIgnorarTitulo, corpo: X.equipeIgnorarCorpo, botao: T.ignorar, feito: X.equipeIgnorada };
+  }
+  if (CONTEUDOS[alvo.tipo]) {
+    var maratona = alvo.tipo === "maratona";
+    if (tipo === "esconder") return { titulo: maratona ? T.esconderMaratonaTitulo : T.esconderComunidadeTitulo, corpo: T.esconderCorpo, botao: T.esconder, feito: T.escondidaFeito };
+    if (tipo === "ignorar") return { titulo: T.ignorarTitulo, corpo: alvo.tipo === "pessoa" ? T.ignorarPessoaCorpo : T.ignorarConteudoCorpo, botao: T.ignorar, feito: T.ignorado };
+    return { titulo: maratona ? T.restaurarMaratonaTitulo : T.restaurarComunidadeTitulo, corpo: T.restaurarConteudoCorpo, botao: T.restaurar, feito: maratona ? T.maratonaRestaurada : T.comunidadeRestaurada };
   }
   var comentario = alvo.tipo === "comentario";
   if (tipo === "apagar") {
@@ -443,11 +487,12 @@ function palavras(tipo, alvo) {
 }
 
 /* O nome de cada tipo na rota de suspender (kind). */
-var TIPO_NO_SERVIDOR = { post: "post", comentario: "comment", chat: "message_report" };
+var TIPO_NO_SERVIDOR = { post: "post", comentario: "comment", chat: "message_report", comunidade: "community", maratona: "community_mission", pessoa: "person" };
 /* O campo que confirma cada ação: um 200 sem ele não conta como feito. */
 function campoDoFeito(tipo, alvo) {
   if (tipo === "apagar") return "deleted";
   if (tipo === "suspender") return "suspended";
+  if (tipo === "esconder") return "hidden";
   if (tipo === "reverter") return "reverted";
   return alvo.tipo === "chat" ? "dismissed" : "restored";
 }
@@ -456,6 +501,7 @@ function pedirAcao(tipo, alvo) {
   var id = alvo.dado.id;
   if (tipo === "suspender") return NexusApi.suspenderConta(TIPO_NO_SERVIDOR[alvo.tipo], id);
   if (tipo === "reverter") return NexusApi.reverterSuspensao(alvo.dado.reference);
+  if (CONTEUDOS[alvo.tipo]) return NexusApi.decidirConteudo(CONTEUDOS[alvo.tipo], id, tipo === "esconder" ? "hide" : "restore", alvo.denuncias.length);
   if (alvo.tipo === "chat") return tipo === "apagar" ? NexusApi.apagarMensagemDenunciada(id) : NexusApi.ignorarDenunciaDoChat(id);
   if (alvo.tipo === "comentario") return tipo === "apagar" ? NexusApi.apagarComentario(id) : NexusApi.restaurarComentario(id, alvo.denuncias.length);
   return tipo === "apagar" ? NexusApi.apagarPost(id) : NexusApi.restaurarPost(id, alvo.denuncias.length);
@@ -497,6 +543,15 @@ function tirarDaLista(chave, frase) {
   if (item) item.remove();
   conferirVazio();
   avisarNaLista("ok", frase);
+}
+
+/* Escondida continua na fila, agora com «Restaurar». */
+function marcarEscondida(alvo) {
+  var item = itemNaTela(alvo.chave);
+  alvo.escondido = true;
+  item.querySelector(".escondido-tipo").textContent = rotuloDoTipo(alvo);
+  item.querySelector(".escondido-acoes").replaceWith(acoesDoItem(alvo));
+  avisarNaLista("ok", T.escondidaFeito);
 }
 
 /* A mensagem apagada leva todas as denúncias dela; ignorar tira uma só. */
@@ -553,6 +608,7 @@ async function confirmar() {
       conferirSuspensas();
       return avisarNaLista("ok", T.reverterFeita, "status-suspensas");
     }
+    if (acao.tipo === "esconder") return marcarEscondida(acao.alvo);
     if (doChat) return tirarDoChat(acao.tipo, acao.alvo);
     tirarDaLista(acao.alvo.chave, palavras(acao.tipo, acao.alvo).feito);
     return;
@@ -607,13 +663,13 @@ async function carregar() {
     abrirAviso("rede", T.semRede);
     return;
   }
-  var respostas = await Promise.all([NexusApi.postsEscondidos(), NexusApi.comentariosDenunciados(), NexusApi.contasSuspensas()]);
+  var respostas = await Promise.all([NexusApi.postsEscondidos(), NexusApi.comentariosDenunciados(), NexusApi.contasSuspensas(), NexusApi.conteudosDenunciados()]);
   if (meu !== ciclo) return;
   var resultado = respostas[0];
   if (resultado.ok) {
     if (sessaoVencida(respostas[1])) return irParaEntrada();
     pintarSuspensas(respostas[2]);
-    pintarLista(resultado.dados, respostas[1]);
+    pintarLista(resultado.dados, respostas[1], respostas[3]);
     carregarChat();
     return;
   }

@@ -3726,10 +3726,19 @@ function acessoDaComunidade(email, comunidade, cenario) {
   };
 }
 
+/* can_report, hidden e hidden_message (PR 117). ?cenario=denuncia-antiga imita o
+   servidor sem a denúncia de comunidade, maratona e pessoa; «escondida», a escondida. */
+function camposDeDenuncia(pode, cenario, frase) {
+  if (temCenario(cenario, "denuncia-antiga")) return {};
+  return Object.assign({ can_report: pode }, temCenario(cenario, "escondida") ? { hidden: true, hidden_message: frase } : {});
+}
+var FRASE_MARATONA_ESCONDIDA = "Esta maratona está escondida e não aceita gente nova enquanto a equipe do Nexus confere. Quem já entrou continua registrando o dia.";
+
 function comunidadeParaLista(c, email, cenario) {
   return {
     id: c.id, slug: c.slug, name: c.name, category: c.category, area: c.area, description: c.description,
-    icon: c.icon, is_default: c.is_default, member_count: c.member_count, is_member: eMembro(email, c.slug, cenario)
+    icon: c.icon, is_default: c.is_default, member_count: c.member_count, is_member: eMembro(email, c.slug, cenario),
+    ...camposDeDenuncia(!c.is_default && c.criador !== email, cenario, "Esta comunidade está escondida e não aceita gente nova enquanto a equipe do Nexus confere. Quem já participa continua.")
   };
 }
 
@@ -3898,7 +3907,7 @@ function criarComunidadeMock(email, corpo, cenario) {
   if (comunidadePorSlug(slug) || ["admin", "suggest", "smart-suggest", "recommended", "merit"].indexOf(slug) !== -1) {
     return { status: 409, dados: { error: "Já existe uma comunidade com esse nome.", code: "name_taken" } };
   }
-  var nova = {
+  var nova = { criador: email,
     id: 300 + COMUNIDADES.length, slug: slug, name: nome, category: (corpo.category || corpo.area), area: corpo.area,
     description: corpo.description || null, member_count: 1, is_default: false, icon: icone || "⚡"
   };
@@ -3930,8 +3939,9 @@ function rankingMock(email, cenario) {
     return { status: 200, dados: { top: [], me: null, rule: "Vale o número de missões. No empate, o tempo na comunidade." } };
   }
   var top = RANKING_TESTE.map(function (r, i) {
-    return { position: i + 1, username: r.username, title: tituloMock(r.missions), missions: r.missions, days_in_community: r.dias, is_me: false };
-  });
+    return { position: i + 1, username: r.username, title: tituloMock(r.missions), missions: r.missions, days_in_community: r.dias, is_me: false, person_ref: "abcdef0123456789abcdef0" + i };
+  }).filter(function (r) { return !(bloqueadosNaComunidade[email] || {})[r.username]; });
+  if (temCenario(cenario, "denuncia-antiga")) top.forEach(function (r) { delete r.person_ref; });
   var eu = minhas > 0 ? { position: 4, username: usuarios[email].username, title: tituloMock(minhas), missions: minhas, days_in_community: 150, is_me: true } : null;
   return { status: 200, dados: { top: top, me: eu, rule: "Vale o número de missões. No empate, o tempo na comunidade." } };
 }
@@ -4207,6 +4217,8 @@ async function responderMaratona(req, caminho, corpo) {
     var itens = cenario === "maratona-vazia" ? [] : maratonasMock[slug].map(function (m) {
       var copia = maratonaDoCenario(m, cenario);
       if (copia.phase === "ended") return null;
+      Object.assign(copia, camposDeDenuncia(m.criador !== email, cenario, FRASE_MARATONA_ESCONDIDA));
+      delete copia.criador;
       copia.is_participant = participanteDoPrint(cenario) ||
         (participantesMaratona[m.id + "|" + email] === true && cenario !== "maratona-convite");
       return copia;
@@ -4245,7 +4257,7 @@ async function responderMaratona(req, caminho, corpo) {
     var criada = {
       id: proximoIdMaratona++, title: titulo, description: minimo, duration_days: dias,
       max_participants: pessoas, start_day: dados.start_day || diaISODeslocado(0),
-      phase: "active", day: 1, starts_in_days: null, participants: 1, days: []
+      phase: "active", day: 1, starts_in_days: null, participants: 1, days: [], criador: email
     };
     if (!maratonasMock[slug]) maratonasMock[slug] = [];
     maratonasMock[slug].push(criada);
@@ -4268,11 +4280,11 @@ async function responderMaratona(req, caminho, corpo) {
     return {
       status: 200,
       dados: {
-        marathon: {
+        marathon: Object.assign(camposDeDenuncia(vista.criador !== email, cenario, FRASE_MARATONA_ESCONDIDA), {
           id: vista.id, title: vista.title, description: vista.description,
           duration_days: vista.duration_days, max_participants: vista.max_participants,
           phase: vista.phase, day: vista.day, starts_in_days: vista.starts_in_days
-        },
+        }),
         group: { participants: vista.participants, today_done: feitos, days: vista.days },
         participation: participacaoMock(email, comunidadePorSlug(slug)),
         can_join: participacaoMock(email, comunidadePorSlug(slug)).allowed,
@@ -4500,6 +4512,7 @@ function responderSuspensoes(req, url, corpo) {
   }
   if (cenario === "equipe-suspender-admin") return { status: 403, dados: { error: "A conta da equipe não pode ser suspensa.", code: "admin_account" } };
   var fila = { post: (escondidosDaEquipe || []).concat(visiveisDaEquipe || []), comment: comentariosDaEquipe || [] }[corpo.kind];
+  if (!fila && conteudosDaEquipe) fila = conteudosDaEquipe[{ community: "communities", community_mission: "community_missions", person: "people" }[corpo.kind]];
   var noChat = corpo.kind === "message_report" && !chatResolvidas["denuncia-" + corpo.id];
   if (cenario === "equipe-suspender-sem-conta" || !(noChat || (fila && fila.some(function (i) { return i.id === corpo.id; })))) {
     return { status: 404, dados: { error: "Este item não está mais na lista de denúncias. Abra a lista de novo." } };
@@ -4510,6 +4523,66 @@ function responderSuspensoes(req, url, corpo) {
   return { status: 200, dados: Object.assign({ suspended: true, already: !!ja }, ja || suspensoesMock[0]) };
 }
 
+/* Denunciar comunidade, maratona e pessoa (PRs 117 e 118 do servidor).
+   Cenários: alvo-limite (429), alvo-503, alvo-erro (500), alvo-par (409 no
+   bloqueio), alvo-lento; equipe-conteudos-503. «não aguento mais viver» na
+   explicação: a ajuda, sem guardar o texto. */
+var denunciasDeAlvo = {};
+var conteudosDaEquipe = null;
+function conteudosIniciais() {
+  var hora = function (h) { return new Date(Date.now() - h * 3600000).toISOString(); };
+  return {
+    communities: [{ kind: "community", id: 2, name: "Academia <b>cedo</b>", slug: "academia-cedo", category: "fitness", description: "Aqui quem falta é fraco.", icon: "🏋️", hidden: false, priority: "normal", reports: [{ reason: "ofensa", details: "Humilha quem falta.", created_at: hora(5) }] }],
+    community_missions: [{ kind: "community_mission", id: 9, title: "Três dias só de água", description: "Não comer nada", community_slug: "academia-cedo", hidden: true, priority: "alta", reports: [{ reason: "perigoso", details: "<img src=x>", created_at: hora(4) }] }],
+    people: [{ kind: "person", id: 77, username: "perfil_de_exemplo", hidden: false, priority: "normal", reports: [{ reason: "outro", details: null, created_at: hora(2) }] }]
+  };
+}
+async function responderDenunciaDeAlvo(req, url, corpo) {
+  var acesso = autorizar(req);
+  if (acesso.status !== 200) return negar(acesso);
+  var email = acesso.email;
+  var cenario = nomeDoCenario(req);
+  var ERRO = { status: 500, dados: { error: "Não deu para concluir agora. Tente de novo daqui a pouco." } };
+  if (url.indexOf("/api/content-reports/admin") === 0) {
+    if (email !== EMAIL_ADMIN) return { status: 403, dados: { error: MSG_SO_ADMIN } };
+    if (cenario === "equipe-antigo") return { status: 404, dados: {} };
+    if (cenario === "equipe-conteudos-503") return { status: 503, dados: { error: "Esta fila ainda não está disponível: falta aplicar a migração 035.", code: "unavailable" } };
+    if (!conteudosDaEquipe) conteudosDaEquipe = conteudosIniciais();
+    if (req.method === "GET") return { status: 200, dados: cenario === "equipe-vazia" ? { communities: [], community_missions: [], people: [] } : conteudosDaEquipe };
+    if (cenario === "equipe-erro-acao") return ERRO;
+    var p = url.split("/").slice(4);
+    var campo = { community: "communities", community_mission: "community_missions", person: "people" }[p[0]];
+    var item = campo && conteudosDaEquipe[campo].filter(function (i) { return String(i.id) === p[1]; })[0];
+    if (!item || (p[0] === "person" && p[2] !== "restore")) return { status: 404, dados: { error: "Este item não existe mais. Abra a lista de novo." } };
+    if (p[2] === "hide") { item.hidden = true; return { status: 200, dados: { hidden: true, id: item.id } }; }
+    if (chegouNova(item, cenario, corpo)) return { status: 409, dados: { error: "Este item não tem denúncia para conferir, ou chegou uma nova. Abra a lista de novo." } };
+    conteudosDaEquipe[campo].splice(conteudosDaEquipe[campo].indexOf(item), 1);
+    return { status: 200, dados: { restored: true, id: item.id } };
+  }
+  if (!ehAdulto(email)) return { status: 403, dados: corpoSemIdade() };
+  if (temCenario(cenario, "alvo-lento")) await new Promise(function (r) { setTimeout(r, 700); });
+  if (temCenario(cenario, "alvo-erro")) return ERRO;
+  if (url === "/api/content-reports/block") {
+    if (temCenario(cenario, "alvo-par")) return { status: 409, dados: { error: "Vocês estão numa missão juntos. Para bloquear, use “Bloquear” no chat da missão: isso encerra a dupla e o outro lado fica sabendo que acabou.", code: "active_pair" } };
+    if (!corpo.from || !corpo.id) return { status: 404, dados: { error: "Não encontramos este conteúdo. Ele pode ter sido removido.", code: "not_found" } };
+    var nome = corpo.from === "ranking" ? RANKING_TESTE[Number(String(corpo.id).slice(-1))].username : "quem_criou";
+    if (!bloqueadosNaComunidade[email]) bloqueadosNaComunidade[email] = {};
+    if (!bloqueadosNaComunidade[email][nome]) {
+      bloqueadosNaComunidade[email][nome] = true;
+      listaDeBloqueios(email).push(criarBloqueio(email, nome, new Date().toISOString()));
+    }
+    return { status: 200, dados: { blocked: true, message: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas." } };
+  }
+  if (/não aguento mais viver/.test(corpo.details || "")) return { status: 201, dados: { reported: true, crisis: true, crisis_level: "alto", message: "Sua denúncia foi registrada, sem o texto que você escreveu. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
+  if (temCenario(cenario, "alvo-503")) return { status: 503, dados: { error: "A denúncia ainda não está disponível. Tente de novo mais tarde.", code: "unavailable" } };
+  if (temCenario(cenario, "alvo-limite")) return { status: 429, dados: { error: "Você já enviou 10 denúncias nas últimas 24 horas. Tente de novo mais tarde.", code: "report_limit" } };
+  if (MOTIVOS_DENUNCIA.indexOf(corpo.reason) === -1) return { status: 400, dados: { error: "Escolha um dos motivos da lista e envie de novo.", code: "invalid_reason" } };
+  var chave = [email, corpo.kind, corpo.from || "", corpo.id].join("|");
+  if (denunciasDeAlvo[chave]) return { status: 409, dados: { error: "Você já denunciou isto. Uma denúncia por pessoa já basta, obrigado.", already_reported: true } };
+  denunciasDeAlvo[chave] = true;
+  return { status: 201, dados: { reported: true, message: "Obrigado. Sua denúncia foi registrada." } };
+}
+
 var servidor = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {
     enviar(res, 204, {});
@@ -4517,6 +4590,9 @@ var servidor = http.createServer(function (req, res) {
   }
 
   var url = req.url.split("?")[0];
+  if (url.indexOf("/api/content-reports") === 0) return lerCorpo(req).then(function (corpo) {
+    return responderDenunciaDeAlvo(req, url, corpo);
+  }).then(function (r) { enviar(res, r.status, r.dados); });
   if (url === "/api/dev/suspender" && req.method === "POST") return lerCorpo(req).then(function (corpo) {
     contasSuspensasMock[corpo.email] = corpo.suspensa === true;
     enviar(res, 200, { ok: true });

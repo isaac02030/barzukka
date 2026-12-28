@@ -34,6 +34,9 @@ var avisoCompartilharTimer = null;
 var acoesDaFolhaMais = null;
 var alvoDoBloqueio = null;
 
+/* O servidor já aceita denunciar pessoa (manda can_report na comunidade)? */
+var denunciaPessoa = false;
+
 function hostDeDesenvolvimento() {
   return B.dev();
 }
@@ -459,6 +462,8 @@ function abrirFolhaMais(post, acoes, botao, doComentario) {
   if (denunciar) denunciar.hidden = ehMeu(post);
   var bloquear = folha.querySelector("#btn-mais-bloquear");
   if (bloquear) bloquear.hidden = ehMeu(post);
+  var pessoa = folha.querySelector("#btn-mais-pessoa");
+  if (pessoa) pessoa.hidden = ehMeu(post) || !denunciaPessoa;
   folha.setAttribute("aria-label", T.maisOpcoes);
   if (typeof folha.showModal === "function") folha.showModal();
   else folha.setAttribute("open", "");
@@ -501,6 +506,15 @@ function ligarFolhaMais() {
     fecharFolhaMais();
     if (atual && atual.comentario) atual.comentario.bloquear();
     else if (atual && atual.post && atual.botao) abrirBloqueio(atual.post, null, atual.botao);
+  });
+  /* «Denunciar esta pessoa»: o servidor acha quem é pelo post ou comentário. */
+  var pessoa = folha.querySelector("#btn-mais-pessoa");
+  if (pessoa) pessoa.addEventListener("click", function () {
+    var atual = acoesDaFolhaMais;
+    fecharFolhaMais();
+    if (!atual) return;
+    if (atual.comentario) atual.comentario.denunciarPessoa();
+    else NexusDenunciar.denunciarPessoa({ botao: atual.botao, lugar: atual.botao, quem: { from: "post", id: atual.post.id } });
   });
   if (fechar) fechar.addEventListener("click", fecharFolhaMais);
   folha.addEventListener("cancel", function () {
@@ -803,6 +817,25 @@ function pintarPostar(acesso, missao) {
   var texto = acesso && typeof acesso.post_requirement === "string" && acesso.post_requirement ? acesso.post_requirement : T.indisponivel;
   if (codigo === "mission_without_area") return mostrarMotivo(texto, T.irParaMissao, B.link("missao.html"));
   mostrarMotivo(texto, "", "");
+}
+
+/* Bloqueou quem criou: a lista volta do servidor, com a frase no topo. */
+function aoBloquearCriador(texto) {
+  return recarregarComAviso(texto, true);
+}
+
+/* «⋯» da comunidade criada por alguém e o aviso de escondida. O campo
+   can_report diz também se o servidor já aceita denunciar pessoa. */
+function pintarMaisDaComunidade(comunidade) {
+  var lugar = document.getElementById("mais-comunidade");
+  lugar.replaceChildren();
+  var antigo = document.querySelector("#vista-feed > .alvo-feito");
+  if (antigo) antigo.remove();
+  denunciaPessoa = typeof comunidade.can_report === "boolean";
+  if (comunidade.can_report === true) {
+    lugar.appendChild(NexusDenunciar.doConteudo({ tipo: "comunidade", id: comunidade.id, lugar: lugar.parentNode, aoBloquear: aoBloquearCriador }));
+  }
+  NexusDenunciar.pintarEscondida(document.getElementById("comunidade-escondida"), comunidade, T.escondidaComunidade);
 }
 
 /* Entrar (um toque) direto daqui, para quem ainda não é membro. */
@@ -1266,7 +1299,10 @@ function ligarDenunciaPorToque(item, botao) {
     }
     abrirFolhaMais(null, null, item, {
       denunciar: function () { botao.click(); },
-      bloquear: function () { bloquear.click(); }
+      bloquear: function () { bloquear.click(); },
+      denunciarPessoa: function () {
+        NexusDenunciar.denunciarPessoa({ botao: item, lugar: item.querySelector(".comentario-rodape"), quem: { from: "comment", id: Number(item.dataset.comment) } });
+      }
     });
   }
   function eAcao(alvo) {
@@ -1884,6 +1920,7 @@ function pintarComunidade(dados, destaques, pagina, missao, maratona) {
   chip.textContent = C.nomeDaArea(areaDaComunidade());
   chip.hidden = !chip.textContent;
   document.getElementById("meta-pessoas").textContent = C.contarPessoas(comunidade.member_count);
+  pintarMaisDaComunidade(comunidade);
   var souMembro = acesso.is_member === true || comunidade.is_member === true;
   pintarMembro(souMembro);
   pintarSaida(souMembro);
@@ -1918,7 +1955,7 @@ function pintarComunidade(dados, destaques, pagina, missao, maratona) {
   document.getElementById("link-merito").href = B.link("merito.html", { c: slugAtual });
   /* A Maratona é uma linha da comunidade. Sem a rota (503 da migração 017),
      ela não aparece; o resto da tela continua igual. */
-  NexusMaratonaLinha.pintar(maratona, acesso, slugAtual, trancado);
+  NexusMaratonaLinha.pintar(maratona, acesso, slugAtual, trancado, aoBloquearCriador);
   mostrarVista("feed");
   ligarVerMaisDosDestaques();
   if (!irParaPostCompartilhado()) focarTitulo();
