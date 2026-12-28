@@ -64,6 +64,10 @@ async function abrir(mock, o, mutante) {
     if (t.cenario) u.searchParams.set("cenario", t.cenario);
     try { await rota.fulfill({ response: await rota.fetch({ url: mock.url + u.pathname + u.search }) }); } catch (e) { await rota.abort().catch(function () {}); }
   });
+  /* Comunidades, maratonas e pessoas denunciadas: checar-denunciar.js confere. */
+  await c.route(/\/api\/content-reports\/admin/, function (rota) {
+    return t.rede ? rota.fulfill({ json: { communities: [], community_missions: [], people: [] } }) : rota.abort();
+  });
   if (mutante) await c.route("**/nexus-v2/" + mutante.arquivo, function (rota) {
     return rota.fulfill({ contentType: TIPOS[path.extname(mutante.arquivo)], body: ler(mutante.arquivo).split(mutante.de).join(mutante.para) });
   });
@@ -152,7 +156,7 @@ var CASOS = {
     igual(e, "post restaurado", await t.aviso(), "Post restaurado.");
     igual(e, "apagar post", await t.agir("post-21", "Apagar"), "Apagar este post para sempre? O post e os comentários dele somem para todos. Isso não dá para desfazer. [btn-cancelar]");
     await t.p.waitForSelector('[data-item="post-21"]', { state: "detached" });
-    igual(e, "vazio depois de tudo", await t.texto("#lista-vazia"), "Nenhum post ou comentário denunciado agora.");
+    igual(e, "vazio depois de tudo", await t.texto("#lista-vazia"), "Nenhuma denúncia da comunidade agora.");
     igual(e, "pedidos", t.pedidos, [
       'POST /api/communities/admin/posts/23/restore {"seen_reports":1}',
       'POST /api/communities/admin/comments/32/restore {"seen_reports":2}',
@@ -171,7 +175,7 @@ var CASOS = {
   vazia: async function (abre, e) {
     var t = await abre({ cenario: "equipe-vazia" });
     igual(e, "fila", await t.fila(), []);
-    igual(e, "frase", await t.texto("#lista-vazia"), "Nenhum post ou comentário denunciado agora.");
+    igual(e, "frase", await t.texto("#lista-vazia"), "Nenhuma denúncia da comunidade agora.");
     return t;
   },
   antigo: async function (abre, e) {
@@ -362,7 +366,7 @@ async function rodarCaso(nome, mutante) {
 var MUTANTES = [
   { nome: "visíveis fora da fila", caso: "fila", arquivo: "equipe.js", de: 'daLista(dados, "pending")', para: "[]" },
   { nome: "sem perigoso primeiro", caso: "fila", arquivo: "equipe.js", de: '(b.dado.priority === "alta" ? 1 : 0) - (a.dado.priority === "alta" ? 1 : 0)', para: "0" },
-  { nome: "texto como HTML", caso: "fila", arquivo: "equipe.js", de: 'texto.textContent = String(post.content', para: 'texto.innerHTML = String(post.content' },
+  { nome: "texto como HTML", caso: "fila", arquivo: "equipe.js", de: 'texto.textContent = linha;', para: 'texto.innerHTML = linha;' },
   { nome: "explicação como HTML", caso: "fila", arquivo: "equipe.js", de: "comentario.textContent = denuncia.details", para: "comentario.innerHTML = denuncia.details" },
   { nome: "nome do autor", caso: "fila", arquivo: "equipe.js", de: "tipo.textContent = rotuloDoTipo(alvo);", para: "tipo.textContent = rotuloDoTipo(alvo); texto_ = document.createElement('p'); texto_.textContent = post.username; item.appendChild(texto_);" },
   { nome: "comentário vai na rota do post", caso: "acoes", arquivo: "equipe.js", de: 'if (alvo.tipo === "comentario") return tipo', para: "if (false) return tipo" },
@@ -371,7 +375,7 @@ var MUTANTES = [
   { nome: "404 vira erro", caso: "antigo", arquivo: "equipe.js", de: "resultado.status === 404 || resultado.status === 403 ||", para: "" },
   { nome: "vazio com comentários faltando", caso: "comentariosErro", arquivo: "equipe.js", de: "lista.children.length > 0 || faltou", para: "lista.children.length > 0" },
   { nome: "lista reaberta sem aviso", caso: "jaApagado", arquivo: "equipe.js", de: 'avisarNaLista("info", T.listaMudou);', para: "" },
-  { nome: "post cortado", caso: "inteiras", arquivo: "equipe.js", de: 'String(post.content || "")', para: 'String(post.content || "").slice(0, 279)' },
+  { nome: "post cortado", caso: "inteiras", arquivo: "equipe.js", de: 'String(dado.content || "")', para: 'String(dado.content || "").slice(0, 279)' },
   { nome: "mensagem cortada", caso: "inteiras", arquivo: "equipe.js", de: 'String(denuncia.excerpt || "")', para: 'String(denuncia.excerpt || "").slice(0, 279)' },
   { nome: "pergunta escondida pela rolagem", caso: "perguntaDoComeco", arquivo: "equipe.js", de: "dialogo.scrollTop = 0;", para: "" },
   { nome: "chat: apagar chama ignorar", caso: "chatAcoes", arquivo: "equipe.js", de: "NexusApi.apagarMensagemDenunciada(id)", para: "NexusApi.ignorarDenunciaDoChat(id)" },

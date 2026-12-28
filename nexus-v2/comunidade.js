@@ -826,7 +826,7 @@ function aoBloquearCriador(texto) {
 
 /* «⋯» da comunidade criada por alguém e o aviso de escondida. O campo
    can_report diz também se o servidor já aceita denunciar pessoa. */
-function pintarMaisDaComunidade(comunidade) {
+function pintarMaisDaComunidade(comunidade, acesso) {
   var lugar = document.getElementById("mais-comunidade");
   lugar.replaceChildren();
   var antigo = document.querySelector("#vista-feed > .alvo-feito");
@@ -835,7 +835,9 @@ function pintarMaisDaComunidade(comunidade) {
   if (comunidade.can_report === true) {
     lugar.appendChild(NexusDenunciar.doConteudo({ tipo: "comunidade", id: comunidade.id, lugar: lugar.parentNode, aoBloquear: aoBloquearCriador }));
   }
-  NexusDenunciar.pintarEscondida(document.getElementById("comunidade-escondida"), comunidade, T.escondidaComunidade);
+  /* Quem publicaria já lê no lugar do campo a frase da pausa: um aviso só. */
+  var pausada = !!acesso && acesso.post_code === "community_hidden";
+  NexusDenunciar.pintarEscondida(document.getElementById("comunidade-escondida"), pausada ? null : comunidade, T.escondidaComunidade);
 }
 
 /* Entrar (um toque) direto daqui, para quem ainda não é membro. */
@@ -1595,6 +1597,8 @@ async function publicar() {
   if (tratouParticipacao(resultado, function (texto) { mostrarAviso(alerta, "falha", texto); })) return;
   /* Conta suspensa: o aviso é do api.js; o campo e o texto ficam. */
   if (resultado.contaSuspensa) return;
+  /* Escondida enquanto a pessoa escrevia: a frase do servidor, e o texto fica. */
+  if (dados.code === "community_hidden") return mostrarAviso(alerta, "falha", resultado.erro || T.indisponivel);
   if (resultado.status === 403) {
     /* O acesso mudou (missão encerrada, comunidade só leitura): mostra o motivo. */
     if (dados.code === "read_only") soLeitura = true;
@@ -1920,7 +1924,7 @@ function pintarComunidade(dados, destaques, pagina, missao, maratona) {
   chip.textContent = C.nomeDaArea(areaDaComunidade());
   chip.hidden = !chip.textContent;
   document.getElementById("meta-pessoas").textContent = C.contarPessoas(comunidade.member_count);
-  pintarMaisDaComunidade(comunidade);
+  pintarMaisDaComunidade(comunidade, acesso);
   var souMembro = acesso.is_member === true || comunidade.is_member === true;
   pintarMembro(souMembro);
   pintarSaida(souMembro);

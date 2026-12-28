@@ -3707,7 +3707,12 @@ function recusaDeParticipar(email, comunidade) {
   return { status: 403, dados: corpoTrancado(part) };
 }
 
+var CORPO_PAUSADA = { error: "Esta comunidade está em conferência pela equipe do Nexus. Por enquanto, não dá para publicar nem comentar. Você continua podendo ler, registrar o dia e sair.", code: "community_hidden" };
 function acessoDaComunidade(email, comunidade, cenario) {
+  var acesso = acessoSemPausa(email, comunidade, cenario);
+  return temCenario(cenario, "escondida") ? Object.assign(acesso, { can_post_forum: false, post_code: CORPO_PAUSADA.code, post_requirement: CORPO_PAUSADA.error }) : acesso;
+}
+function acessoSemPausa(email, comunidade, cenario) {
   var membro = eMembro(email, comunidade.slug, cenario);
   var post = acessoParaPostar(email, comunidade, cenario);
   var part = participacaoMock(email, comunidade);
@@ -4023,6 +4028,7 @@ async function responderComunidade(req, caminho, corpo) {
   if (participar) {
     var daParticipacao = comunidadePorSlug(participar[1]);
     var recusa = recusaDeParticipar(email, daParticipacao);
+    if (metodo === "POST" && /^posts(\/\d+\/comments)?$/.test(participar[2]) && temCenario(cenario, "escondida")) return { status: 403, dados: CORPO_PAUSADA };
     if (recusa && !(participar[2] === "join" && eMembro(email, daParticipacao.slug, cenario))) return recusa;
   }
   var sub = caminho.match(/^\/api\/communities\/([a-z0-9-]+)\/(posts|highlights|ranking|join)$/);
@@ -4534,7 +4540,10 @@ function conteudosIniciais() {
   return {
     communities: [{ kind: "community", id: 2, name: "Academia <b>cedo</b>", slug: "academia-cedo", category: "fitness", description: "Aqui quem falta é fraco.", icon: "🏋️", hidden: false, priority: "normal", reports: [{ reason: "ofensa", details: "Humilha quem falta.", created_at: hora(5) }] }],
     community_missions: [{ kind: "community_mission", id: 9, title: "Três dias só de água", description: "Não comer nada", community_slug: "academia-cedo", hidden: true, priority: "alta", reports: [{ reason: "perigoso", details: "<img src=x>", created_at: hora(4) }] }],
-    people: [{ kind: "person", id: 77, username: "perfil_de_exemplo", hidden: false, priority: "normal", reports: [{ reason: "outro", details: null, created_at: hora(2) }] }]
+    people: [{ kind: "person", id: 77, username: "perfil_de_exemplo", hidden: false, priority: "normal", reports: [
+      { reason: "ofensa", details: "Ofende todo mundo.", created_at: hora(3), source: "post", source_text: "Quem falta é <b>fraco</b>.\nNem apareça." },
+      { reason: "outro", details: null, created_at: hora(2), source: "comment", source_text: null },
+      { reason: "spam", details: null, created_at: hora(1), source: "ranking", source_text: null }] }]
   };
 }
 async function responderDenunciaDeAlvo(req, url, corpo) {

@@ -104,6 +104,8 @@
     bloquearCriador: "Bloquear quem criou",
     bloquearCriadorTitulo: "Bloquear quem criou?",
     bloquearCriadorTexto: "Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. As comunidades e maratonas dela saem das suas listas. Se você participa de alguma, só volta a ela pelo link. Para desfazer, vá em Ajustes, Pessoas bloqueadas: o nome dela aparece lá.",
+    /* Depois do bloqueio a pessoa some das telas e o servidor não aceita a denúncia. */
+    denunciarAntes: "Se também quiser denunciar, denuncie antes de bloquear.",
     maisDaComunidade: "Mais opções desta comunidade",
     maisDaMaratona: "Mais opções desta maratona",
     maisDaPessoa: "Mais opções de {nome}",
@@ -114,6 +116,15 @@
     filaMaratonaEscondida: "Maratona escondida",
     filaMaratonaVisivel: "Maratona ainda visível",
     filaPessoa: "Pessoa denunciada",
+    filaOrigem: {
+      post: "Vista em um post",
+      comment: "Vista em um comentário",
+      community: "Vista em uma comunidade que criou",
+      community_mission: "Vista em uma maratona que criou",
+      ranking: "Vista no ranking"
+    },
+    filaOrigemComTexto: "{origem}:",
+    filaOrigemSemTexto: "{origem}. O texto foi apagado.",
     filaMinimo: "Mínimo de cada dia: {texto}",
     filaConteudosIndisponiveis: "As comunidades, maratonas e pessoas denunciadas ainda não aparecem aqui. Tente mais tarde.",
     filaConteudosErro: "Não foi possível carregar as comunidades, maratonas e pessoas denunciadas. Abra esta tela de novo.",

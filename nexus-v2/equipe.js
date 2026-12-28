@@ -194,6 +194,22 @@ function acoesDoItem(alvo) {
   return acoes;
 }
 
+/* Só na denúncia de pessoa: onde foi vista e o texto de lá, inteiro. */
+function origemDaDenuncia(denuncia) {
+  var origem = T.filaOrigem[denuncia.source];
+  if (!origem) return [];
+  var temTexto = typeof denuncia.source_text === "string" && !!denuncia.source_text.trim();
+  var escrevia = denuncia.source === "post" || denuncia.source === "comment";
+  var onde = document.createElement("span");
+  onde.className = "denuncia-origem";
+  onde.textContent = temTexto ? C.preencher(T.filaOrigemComTexto, { origem: origem }) : (escrevia ? C.preencher(T.filaOrigemSemTexto, { origem: origem }) : origem);
+  if (!temTexto) return [onde];
+  var texto = document.createElement("q");
+  texto.className = "denuncia-comentario denuncia-texto-visto";
+  texto.textContent = denuncia.source_text;
+  return [onde, texto];
+}
+
 /* Cada item: o que é, o texto, motivos e comentários da denúncia. Sem nomes. */
 function itemEscondido(alvo) {
   var post = alvo.dado;
@@ -251,6 +267,7 @@ function itemEscondido(alvo) {
         comentario.textContent = denuncia.details.trim();
         linha.appendChild(comentario);
       }
+      origemDaDenuncia(denuncia).forEach(function (el) { linha.appendChild(el); });
       lista.appendChild(linha);
     });
     item.appendChild(lista);
@@ -580,6 +597,16 @@ function avisarNaLista(tipo, frase, onde) {
   NexusAbas.focar(status);
 }
 
+/* O número da pessoa na fila só vale enquanto a denúncia está aberta: a lista
+   volta do servidor depois de cada decisão. */
+async function depoisDaPessoa(acao, dados) {
+  await carregar();
+  if (document.getElementById("vista-lista").hidden) return;
+  if (acao.tipo !== "suspender") return avisarNaLista("ok", palavras(acao.tipo, acao.alvo).feito);
+  if (itemNaTela(acao.alvo.chave)) return depoisDeSuspender(acao.alvo, dados);
+  avisarNaLista("ok", C.preencher(dados.already === true ? T.suspenderJa : T.suspenderFeita, { codigo: String(dados.reference || "") }));
+}
+
 async function confirmar() {
   var dialogo = document.getElementById("confirmacao");
   if (!acaoAberta || dialogo.dataset.ocupado === "sim") return;
@@ -602,6 +629,7 @@ async function confirmar() {
   if (feito) {
     acaoAberta = null;
     fecharConfirmacao();
+    if (acao.alvo.tipo === "pessoa") return depoisDaPessoa(acao, resultado.dados);
     if (acao.tipo === "suspender") return depoisDeSuspender(acao.alvo, resultado.dados);
     if (acao.tipo === "reverter") {
       itemNaTela(acao.alvo.chave).remove();

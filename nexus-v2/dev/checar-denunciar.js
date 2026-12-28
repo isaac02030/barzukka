@@ -59,11 +59,12 @@ async function abrir(mock, o, mutante) {
   if (o.suspensa) await postar(mock.url + "/api/dev/suspender", { email: email, suspensa: true });
   var c = await navegador.newContext({ viewport: { width: o.largura || 390, height: o.altura || 844 }, locale: "pt-BR", timezoneId: "Europe/Lisbon", serviceWorkers: "block", reducedMotion: "reduce" });
   c.setDefaultTimeout(8000);
-  var t = { c: c, pedidos: [], rede: true, cenario: null, erros: [], email: email };
+  var t = { c: c, pedidos: [], leituras: 0, rede: true, cenario: null, erros: [], email: email };
   await c.route("http://localhost:3000/**", async function (rota) {
     var q = rota.request();
     var u = new URL(q.url());
     if (q.method() !== "GET") t.pedidos.push(q.method() + " " + u.pathname + " " + (q.postData() || ""));
+    if (u.pathname === "/api/content-reports/admin") t.leituras += 1;
     if (!t.rede) return rota.abort();
     if (t.cenario !== null) { u.searchParams.delete("cenario"); if (t.cenario) u.searchParams.set("cenario", t.cenario); }
     if (t.espera && q.method() !== "GET") await new Promise(function (r) { setTimeout(r, t.espera); });
@@ -110,6 +111,7 @@ async function abrir(mock, o, mutante) {
 var COM = "comunidade.html?c=ingles-diario";
 var OK = "Recebemos sua denúncia. Obrigado por avisar.";
 var BLOQUEOU = "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.";
+var PAUSADA = "Esta comunidade está em conferência pela equipe do Nexus. Por enquanto, não dá para publicar nem comentar. Você continua podendo ler, registrar o dia e sair.";
 var CRIOU = "Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. As comunidades e maratonas dela saem das suas listas. Se você participa de alguma, só volta a ela pelo link. Para desfazer, vá em Ajustes, Pessoas bloqueadas: o nome dela aparece lá.";
 var MAIS_COM = "#mais-comunidade button";
 var MAIS_MAR = "#mais-maratona button";
@@ -137,7 +139,7 @@ var CASOS = {
     igual(e, "feito, com o foco", [await t.texto("#lista-ranking li:nth-child(2) .alvo-feito"), await t.foco()], [OK, OK]);
     await t.p.click("#lista-ranking li:nth-child(2) .btn-mais");
     await t.p.click('#menu-alvo button:text-is("Bloquear esta pessoa")');
-    igual(e, "confirmação", [await t.texto("#titulo-bloquear-alvo"), await t.foco()], ["Bloquear esta pessoa?", "btn-bloquear-alvo-cancelar"]);
+    igual(e, "confirmação", [await t.texto("#titulo-bloquear-alvo"), /denuncie antes de bloquear\.$/.test(await t.texto("#texto-bloquear-alvo")), await t.foco()], ["Bloquear esta pessoa?", true, "btn-bloquear-alvo-cancelar"]);
     await t.p.click("#btn-bloquear-alvo");
     await t.p.waitForSelector("#aviso-bloqueio:not([hidden])");
     igual(e, "a lista voltou sem a pessoa", [await t.texto("#aviso-bloqueio"), await t.foco(), (await t.p.$$eval(".ranking-nome", function (l) { return l.map(function (x) { return x.textContent; }); })).indexOf(nomes[1][0])], [BLOQUEOU, "aviso-bloqueio", -1]);
@@ -188,8 +190,21 @@ var CASOS = {
   escondida: async function (abre, e) {
     var t = await abre({ conta: "com-missao", pagina: "comunidade.html?c=ingles-diario&cenario=escondida" });
     await t.p.waitForSelector("#vista-feed:not([hidden])");
-    igual(e, "comunidade", await t.texto("#comunidade-escondida"), "Esta comunidade está escondida e não aceita gente nova enquanto a equipe do Nexus confere. Quem já participa continua.");
-    igual(e, "ainda publica", await t.p.isVisible("#btn-publicar"), true);
+    igual(e, "comunidade", await t.texto("#comunidade-escondida"), "");
+    igual(e, "um aviso só, no lugar do campo", [await t.texto("#motivo-post"), await t.p.isVisible("#btn-publicar"), await t.p.isVisible("#posts")], [PAUSADA, false, true]);
+    /* Escondida enquanto a pessoa escrevia: a frase, e o texto continua. */
+    var w = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura" });
+    await w.p.fill("#texto-post", "Uma dica minha.");
+    w.cenario = "escondida";
+    await w.p.click("#btn-publicar");
+    await w.p.waitForSelector("#alerta-post:not([hidden])");
+    igual(e, "post: nada se perde", [await w.texto("#alerta-post"), await w.p.inputValue("#texto-post")], [PAUSADA, "Uma dica minha."]);
+    await w.p.click("#posts .btn-comentarios >> nth=0");
+    var campo = w.p.locator("#posts .comentarios textarea").first();
+    await campo.fill("Um comentário meu.");
+    await w.p.locator("#posts .comentarios form button[type=submit]").first().click();
+    await w.p.waitForSelector("#posts .comentarios form .alerta:not([hidden]), #posts .comentarios .alerta:not([hidden])");
+    igual(e, "comentário: nada se perde", [await w.p.$eval("#posts .comentarios .alerta:not([hidden])", function (a) { return a.textContent.trim(); }), await campo.inputValue()], [PAUSADA, "Um comentário meu."]);
     var l = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura&cenario=escondida" });
     await l.p.waitForSelector("#linha-maratona:not([hidden])");
     igual(e, "linha da maratona", [/^Esta maratona está escondida/.test(await l.texto("#maratona-escondida")), await l.p.isVisible("#btn-maratona-entrar")], [true, true]);
@@ -266,6 +281,7 @@ var CASOS = {
     igual(e, "comunidade", await item("comunidade-2"), ["Comunidade ainda visível", "🏋️ Academia <b>cedo</b> / fitness / Aqui quem falta é fraco.", "Ignorar+Esconder+Suspender conta"]);
     igual(e, "maratona", await item("maratona-9"), ["Maratona escondida", "Três dias só de água / Mínimo de cada dia: Não comer nada", "Restaurar+Suspender conta"]);
     igual(e, "pessoa", await item("pessoa-77"), ["Pessoa denunciada", "perfil_de_exemplo", "Ignorar+Suspender conta"]);
+    igual(e, "onde a pessoa foi vista", await t.p.$$eval('[data-item="pessoa-77"] .denuncia', function (l) { return l.map(function (d) { return Array.from(d.children).map(function (x) { return x.textContent; }).join(" / "); }); }), ["Ofensa ou desrespeito / Ofende todo mundo. / Vista em um post: / Quem falta é <b>fraco</b>.\nNem apareça.", "Outro motivo / Vista em um comentário. O texto foi apagado.", "Spam / Vista no ranking"]);
     igual(e, "nada virou HTML", await t.p.$$eval("#escondidos b, #escondidos img", function (l) { return l.length; }), 0);
     igual(e, "suspender a pessoa", (await t.perguntar("pessoa-77", "Suspender conta")).slice(0, 34), "Suspender a conta desta pessoa? A ");
     await t.p.click("#btn-confirmar");
@@ -285,7 +301,8 @@ var CASOS = {
     igual(e, "ignorar pessoa", await t.perguntar("pessoa-77", "Ignorar"), "Ignorar estas denúncias? Nada muda para a pessoa. Se chegar uma denúncia nova, ela volta para esta lista. [btn-cancelar]");
     await t.p.click("#btn-confirmar");
     await t.p.waitForSelector('[data-item="pessoa-77"]', { state: "detached" });
-    igual(e, "pedidos", t.pedidos, ['POST /api/users/admin/suspensions {"kind":"person","id":77}', 'POST /api/users/admin/suspensions {"kind":"community","id":2}', 'POST /api/content-reports/admin/community/2/hide {"seen_reports":1}', 'POST /api/content-reports/admin/community/2/restore {"seen_reports":1}', 'POST /api/content-reports/admin/person/77/restore {"seen_reports":1}']);
+    igual(e, "a lista voltou do servidor nas duas decisões sobre a pessoa", t.leituras, 3);
+    igual(e, "pedidos", t.pedidos, ['POST /api/users/admin/suspensions {"kind":"person","id":77}', 'POST /api/users/admin/suspensions {"kind":"community","id":2}', 'POST /api/content-reports/admin/community/2/hide {"seen_reports":1}', 'POST /api/content-reports/admin/community/2/restore {"seen_reports":1}', 'POST /api/content-reports/admin/person/77/restore {"seen_reports":3}']);
   },
   equipeChegouNova: async function (abre, e) {
     var t = await abre({});
@@ -293,7 +310,7 @@ var CASOS = {
     await t.perguntar("pessoa-77", "Ignorar");
     await t.p.click("#btn-confirmar");
     await t.p.waitForSelector("#status-acao:not([hidden])");
-    igual(e, "avisa e mostra a nova", [await t.texto("#status-acao"), await t.p.$$eval('[data-item="pessoa-77"] .denuncia', function (l) { return l.length; })], ["A lista mudou. Confira de novo antes de decidir.", 2]);
+    igual(e, "avisa e mostra a nova", [await t.texto("#status-acao"), await t.p.$$eval('[data-item="pessoa-77"] .denuncia', function (l) { return l.length; })], ["A lista mudou. Confira de novo antes de decidir.", 4]);
   },
   equipeSemAFila: async function (abre, e) {
     var t = await abre({ pagina: "equipe.html?cenario=equipe-conteudos-503" });
@@ -413,6 +430,9 @@ var MUTANTES = [
   { nome: "equipe: perigoso novo no fim", caso: "equipe", arquivo: "equipe.js", de: '(b.dado.priority === "alta" ? 1 : 0) - (a.dado.priority === "alta" ? 1 : 0)', para: "0" },
   { nome: "equipe: nome como HTML", caso: "equipe", arquivo: "equipe.js", de: "nome.textContent = escrito.nome;", para: "nome.innerHTML = escrito.nome;" },
   { nome: "equipe: não manda quantas viu", caso: "equipeChegouNova", arquivo: "api.js", de: '{ seen_reports: vistas }, { metodo: "POST", auth: true });\n  },\n  /* Só admin: contas', para: '{}, { metodo: "POST", auth: true });\n  },\n  /* Só admin: contas' },
+  { nome: "escondida: o texto do post some", caso: "escondida", arquivo: "comunidade.js", de: 'if (dados.code === "community_hidden")', para: "if (false)", parou: true },
+  { nome: "equipe: texto visto como HTML", caso: "equipe", arquivo: "equipe.js", de: "texto.textContent = denuncia.source_text;", para: "texto.innerHTML = denuncia.source_text;" },
+  { nome: "equipe: pessoa sem reler a lista", caso: "equipe", arquivo: "equipe.js", de: 'if (acao.alvo.tipo === "pessoa") return depoisDaPessoa(acao, resultado.dados);', para: "" },
   { nome: "equipe: esconder tira da fila", caso: "equipe", arquivo: "equipe.js", de: 'if (acao.tipo === "esconder") return marcarEscondida(acao.alvo);', para: "", parou: true },
   { nome: "equipe: apagar em comunidade", caso: "equipe", arquivo: "equipe.js", de: "if (!conteudo) acoes", para: "if (true) acoes" },
   { nome: "equipe: vazia com a fila faltando", caso: "equipeSemAFila", arquivo: "equipe.js", de: 'antigo ? fraseAntigo : fraseErro', para: '""' },

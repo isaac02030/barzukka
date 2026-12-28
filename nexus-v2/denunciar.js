@@ -296,7 +296,7 @@
     definirBloqueando(false);
     B.esconderAviso(document.getElementById("alerta-bloquear-alvo"));
     document.getElementById("titulo-bloquear-alvo").textContent = criou ? T.bloquearCriadorTitulo : TX.bloquearTitulo;
-    document.getElementById("texto-bloquear-alvo").textContent = criou ? T.bloquearCriadorTexto : T.bloquearTextoComunidade;
+    document.getElementById("texto-bloquear-alvo").textContent = criou ? T.bloquearCriadorTexto : T.bloquearTextoComunidade + " " + T.denunciarAntes;
     document.getElementById("btn-bloquear-alvo").hidden = false;
     document.getElementById("btn-bloquear-alvo-cancelar").textContent = T.cancelar;
     confirma.showModal();

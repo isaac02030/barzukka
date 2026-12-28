@@ -657,6 +657,16 @@ body:has(.tela-comunidade) {
   color: var(--text);
 }
 
+/* Onde a pessoa denunciada foi vista. O texto de lá mantém as quebras de linha. */
+.denuncia-origem {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.denuncia-texto-visto {
+  white-space: pre-wrap;
+}
+
 .escondido-acoes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(8rem, 40%), 1fr));
