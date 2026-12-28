@@ -103,7 +103,7 @@
     denunciarCriador: "Denunciar quem criou",
     bloquearCriador: "Bloquear quem criou",
     bloquearCriadorTitulo: "Bloquear quem criou?",
-    bloquearCriadorTexto: "Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. As comunidades e maratonas dela saem das suas listas. Se você participa de alguma, só volta a ela pelo link. Para desfazer, vá em Ajustes, Pessoas bloqueadas: o nome dela aparece lá.",
+    bloquearCriadorTexto: "Vocês deixam de ver o que o outro publica. As comunidades e maratonas dessa pessoa saem das suas listas; nas que você já participa, só se entra pelo link. Dá para desfazer em Ajustes, Pessoas bloqueadas.",
     /* Depois do bloqueio a pessoa some das telas: não sobra onde tocar para denunciar. */
     denunciarAntes: "Se também quiser denunciar, denuncie antes de bloquear.",
     maisDaComunidade: "Mais opções desta comunidade",

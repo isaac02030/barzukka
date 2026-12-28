@@ -4222,7 +4222,7 @@ async function responderMaratona(req, caminho, corpo) {
   if (partes.length === 1 && metodo === "GET") {
     var itens = cenario === "maratona-vazia" ? [] : maratonasMock[slug].map(function (m) {
       var copia = maratonaDoCenario(m, cenario);
-      if (copia.phase === "ended") return null;
+      if (copia.phase === "ended" || maratonasDeBloqueado[email + "|" + m.id]) return null;
       Object.assign(copia, camposDeDenuncia(m.criador !== email, cenario, FRASE_MARATONA_ESCONDIDA));
       delete copia.criador;
       copia.is_participant = participanteDoPrint(cenario) ||
@@ -4535,6 +4535,7 @@ function responderSuspensoes(req, url, corpo) {
    bloqueio), alvo-lento; equipe-conteudos-503. «não aguento mais viver» na
    explicação: a ajuda, sem guardar o texto. */
 var denunciasDeAlvo = {};
+var maratonasDeBloqueado = {};
 var conteudosDaEquipe = null;
 function conteudosIniciais() {
   var hora = function (h) { return new Date(Date.now() - h * 3600000).toISOString(); };
@@ -4576,6 +4577,7 @@ async function responderDenunciaDeAlvo(req, url, corpo) {
   if (url === "/api/content-reports/block") {
     if (temCenario(cenario, "alvo-par")) return { status: 409, dados: { error: "Vocês estão numa missão juntos. Para bloquear, use “Bloquear” no chat da missão: isso encerra a dupla e o outro lado fica sabendo que acabou.", code: "active_pair" } };
     if (!corpo.from || !corpo.id) return { status: 404, dados: { error: "Não encontramos este conteúdo. Ele pode ter sido removido.", code: "not_found" } };
+    if (corpo.from === "community_mission") maratonasDeBloqueado[email + "|" + corpo.id] = true;
     var nome = corpo.from === "ranking" ? RANKING_TESTE[Number(String(corpo.id).slice(-1))].username : "quem_criou";
     if (!bloqueadosNaComunidade[email]) bloqueadosNaComunidade[email] = {};
     if (!bloqueadosNaComunidade[email][nome]) {

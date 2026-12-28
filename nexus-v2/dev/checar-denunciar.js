@@ -112,7 +112,7 @@ var COM = "comunidade.html?c=ingles-diario";
 var OK = "Recebemos sua denúncia. Obrigado por avisar.";
 var BLOQUEOU = "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.";
 var PAUSADA = "Esta comunidade está em conferência pela equipe do Nexus. Por enquanto, não dá para publicar, comentar nem criar maratona. Você continua podendo ler, registrar o dia e sair.";
-var CRIOU = "Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. As comunidades e maratonas dela saem das suas listas. Se você participa de alguma, só volta a ela pelo link. Para desfazer, vá em Ajustes, Pessoas bloqueadas: o nome dela aparece lá.";
+var CRIOU = "Vocês deixam de ver o que o outro publica. As comunidades e maratonas dessa pessoa saem das suas listas; nas que você já participa, só se entra pelo link. Dá para desfazer em Ajustes, Pessoas bloqueadas.";
 var MAIS_COM = "#mais-comunidade button";
 var MAIS_MAR = "#mais-maratona button";
 
@@ -186,6 +186,70 @@ var CASOS = {
         igual(e, "antigo: denunciar o post continua", await v.p.isVisible("#btn-mais-denunciar"), true);
       }
     }
+  },
+  /* Só teclado: Tab chega a «Denunciar esta pessoa» num comentário, à vista, e o foco volta. */
+  teclado: async function (abre, e) {
+    var t = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura" });
+    await t.p.waitForSelector("#posts .btn-comentarios");
+    await t.p.click("#posts .btn-comentarios >> nth=0");
+    var c = t.p.locator("#posts .comentario:has(.btn-bloquear-comentario)").first();
+    await c.waitFor();
+    var id = await c.getAttribute("data-comment");
+    var medida = function () { return c.locator(".btn-denunciar-pessoa").evaluate(function (b) { var r = b.getBoundingClientRect(); return [Math.round(r.width) > 40, Math.round(r.height) >= 44]; }); };
+    igual(e, "sem foco, fora da vista", await medida(), [false, false]);
+    await c.locator(".btn-denunciar").focus();
+    await t.p.keyboard.press("Tab");
+    igual(e, "Tab chega, à vista e com o autor", [await t.foco(), await medida(), await t.p.evaluate(function () { return !!document.getElementById(document.activeElement.getAttribute("aria-describedby")); })], ["Denunciar esta pessoa", [true, true], true]);
+    await t.p.keyboard.press("Enter");
+    igual(e, "abre a folha", await t.texto("#titulo-alvo"), "Denunciar esta pessoa");
+    await t.p.keyboard.press("Escape");
+    await t.p.waitForFunction(function () { return document.activeElement.classList.contains("btn-denunciar-pessoa"); });
+    await t.p.keyboard.press("Enter");
+    await t.p.keyboard.press("Space");
+    await t.p.click("#btn-enviar-alvo");
+    await t.p.waitForSelector(".comentario .alvo-feito");
+    igual(e, "pedido", t.pedidos, ['POST /api/content-reports {"kind":"person","from":"comment","id":' + id + ',"reason":"perigoso"}']);
+    var v = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura&cenario=denuncia-antiga" });
+    await v.p.click("#posts .btn-comentarios >> nth=0");
+    await v.p.waitForSelector("#posts .btn-bloquear-comentario", { state: "attached" });
+    igual(e, "servidor antigo: sem o botão", await v.p.$$eval(".btn-denunciar-pessoa", function (l) { return l.length; }), 0);
+  },
+  /* Bloqueou, mas a lista não veio: diz isso, e «Tentar de novo» abre a lista. */
+  bloqueouSemLista: async function (abre, e) {
+    var t = await abre({ conta: "com-missao", pagina: "maratona.html?c=leitura&m=1" });
+    await t.p.route(/\/api\/community-missions\/leitura$/, function (rota) { return rota.fulfill({ status: 500, json: { error: "x" } }); });
+    await t.p.click(MAIS_MAR);
+    await t.p.click("#menu-alvo .btn-mais-bloquear");
+    await t.p.click("#btn-bloquear-alvo");
+    await t.p.waitForSelector("#vista-aviso:not([hidden])");
+    await t.p.waitForFunction(function () { return /^Pessoa bloqueada, mas a lista não atualizou/.test(document.getElementById("alerta").textContent.trim()); });
+    await t.p.unroute(/\/api\/community-missions\/leitura$/);
+    await t.p.click("#btn-tentar");
+    await t.p.waitForSelector("#vista-lista:not([hidden])");
+    igual(e, "a lista, sem a maratona", await t.p.$$eval("#lista-maratonas a[href*='m=1']", function (l) { return l.length; }), 0);
+  },
+  /* Escondida para quem é de fora = 404: não encontrada, sem «Tentar de novo». */
+  naoEncontrada: async function (abre, e) {
+    var aviso = async function (t) {
+      await t.p.waitForSelector("#vista-aviso:not([hidden])");
+      return [await t.texto("#alerta"), await t.p.isVisible("#btn-tentar")];
+    };
+    var t = await abre({ conta: "com-missao", pagina: "comunidade.html?c=nao-existe-aqui" });
+    igual(e, "404", await aviso(t), ["Não encontramos este conteúdo. Ele pode ter sido removido.", false]);
+    igual(e, "«Voltar» continua", await t.p.isVisible("#link-voltar"), true);
+    var r = await abre({ conta: "com-missao", pagina: "comunidade.html?c=leitura" });
+    await r.p.waitForSelector("#vista-feed:not([hidden])");
+    r.rede = false;
+    await r.p.evaluate(function () { carregar(); });
+    igual(e, "erro de rede", await aviso(r), ["Sem internet. Tente de novo quando a conexão voltar.", true]);
+    r.rede = true;
+    await r.p.route(/\/api\/communities\/leitura(\?|$)/, function (rota) { return rota.fulfill({ status: 500, json: { error: "x" } }); });
+    await r.p.click("#btn-tentar");
+    await r.p.waitForFunction(function () { return /Não foi possível abrir a comunidade/.test(document.getElementById("alerta").textContent); });
+    igual(e, "erro 500", await aviso(r), ["Não foi possível abrir a comunidade. Tente de novo.", true]);
+    await r.p.unroute(/\/api\/communities\/leitura(\?|$)/);
+    await r.p.click("#btn-tentar");
+    await r.p.waitForSelector("#vista-feed:not([hidden])");
   },
   escondida: async function (abre, e) {
     var t = await abre({ conta: "com-missao", pagina: "comunidade.html?c=ingles-diario&cenario=escondida" });
@@ -287,7 +351,7 @@ var CASOS = {
     var t = await abre({});
     igual(e, "um «perigoso» na frente dos comuns", await t.p.$$eval("#escondidos > li", function (l) { return l.map(function (i) { return i.dataset.item; }); }), ["post-21", "comentario-31", "maratona-9", "post-22", "post-23", "comentario-32", "comunidade-2", "pessoa-77"]);
     var item = function (chave) { return t.p.$eval('[data-item="' + chave + '"]', function (i) { return [i.querySelector(".escondido-tipo").textContent, Array.from(i.querySelectorAll(".escondido-trecho")).map(function (x) { return x.textContent; }).join(" / "), Array.from(i.querySelectorAll("button")).map(function (b) { return b.textContent; }).join("+")]; }); };
-    igual(e, "comunidade", await item("comunidade-2"), ["Comunidade ainda visível", "🏋️ Academia <b>cedo</b> / fitness / Aqui quem falta é fraco.", "Ignorar+Esconder+Suspender conta"]);
+    igual(e, "comunidade", await item("comunidade-2"), ["Comunidade ainda visível", "🏋️ Academia <b>cedo</b> / Aqui quem falta é fraco.", "Ignorar+Esconder+Suspender conta"]);
     igual(e, "maratona", await item("maratona-9"), ["Maratona escondida", "Três dias só de água / Mínimo de cada dia: Não comer nada", "Restaurar+Suspender conta"]);
     igual(e, "pessoa", await item("pessoa-77"), ["Pessoa denunciada", "perfil_de_exemplo", "Ignorar+Suspender conta"]);
     igual(e, "onde a pessoa foi vista", await t.p.$$eval('[data-item="pessoa-77"] .denuncia', function (l) { return l.map(function (d) { return Array.from(d.children).map(function (x) { return x.textContent; }).join(" / "); }); }), ["Ofensa ou desrespeito / Ofende todo mundo. / Vista em um post: / Quem falta é <b>fraco</b>.\nNem apareça.", "Outro motivo / Vista em um comentário. O texto foi apagado.", "Spam / Vista no ranking: Leitura <i>calma</i>", "Spam / Vista em uma comunidade que criou"]);
@@ -370,6 +434,7 @@ Object.keys(ALVOS).forEach(function (nome) {
     igual(e, "bloquear diz o que muda", [await t.texto("#titulo-bloquear-alvo"), await t.texto("#texto-bloquear-alvo"), await t.foco()], ["Bloquear quem criou?", CRIOU, "btn-bloquear-alvo-cancelar"]);
     await t.p.click("#btn-bloquear-alvo");
     await t.p.waitForFunction(function (f) { return Array.from(document.querySelectorAll("#aviso-bloqueio, .alvo-feito")).some(function (x) { return !x.hidden && x.textContent === f && x === document.activeElement; }); }, BLOQUEOU);
+    if (nome === "maratona") igual(e, "volta à lista, sem a maratona nem o «⋯»", [await t.foco(), await t.p.isVisible("#vista-lista"), await t.p.isVisible(MAIS_MAR), await t.p.$$eval("#lista-maratonas a[href*='m=1']", function (l) { return l.length; }), /[?&]m=/.test(t.p.url())], ["aviso-bloqueio", true, false, 0, false]);
     igual(e, "pedidos", t.pedidos, ["POST /api/content-reports " + JSON.stringify(Object.assign({}, a.corpo, { reason: "perigoso" })), "POST /api/content-reports " + JSON.stringify(Object.assign({ kind: "person" }, a.quem, { reason: "ofensa" })), "POST /api/content-reports/block " + JSON.stringify(a.quem)]);
   };
 });
@@ -431,6 +496,11 @@ var MUTANTES = [
   { nome: "post: pessoa no próprio post", caso: "noPost", arquivo: "comunidade.js", de: "ehMeu(post) || !denunciaPessoa", para: "!denunciaPessoa" },
   { nome: "ranking: sem a comunidade", caso: "ranking", arquivo: "merito.js", de: ', community: B.parametro("c") }', para: " }" },
   { nome: "quem criou vira a própria comunidade", caso: "comunidade", arquivo: "denunciar.js", de: 'Object.assign({ kind: "person" }, quem)', para: "{ kind: KIND[alvo.tipo], id: alvo.id }", parou: true },
+  { nome: "comentário: pessoa só no toque longo", caso: "teclado", arquivo: "comunidade.js", de: "rodape.appendChild(pessoa);", para: "", parou: true },
+  { nome: "comentário: pessoa com servidor antigo", caso: "teclado", arquivo: "comunidade.js", de: "    if (denunciaPessoa) {", para: "    if (true) {" },
+  { nome: "maratona: fica na tela depois de bloquear", caso: "maratona", arquivo: "maratona.js", de: ", aoBloquear: aoBloquearCriador", para: "" },
+  { nome: "404 com «Tente de novo»", caso: "naoEncontrada", arquivo: "comunidade.js", de: "resultado.status === 404) {\n    document", para: "false) {\n    document" },
+  { nome: "erro de rede sem «Tentar de novo»", caso: "naoEncontrada", arquivo: "comunidade.js", de: 'return abrirAviso("rede", T.semRede);\n  if (sessao', para: 'return document.getElementById("btn-tentar").hidden = true, abrirAviso("rede", T.semRede);\n  if (sessao' },
   { nome: "envia duas vezes", caso: "doisToques", arquivo: "denunciar.js", de: "b.disabled = ligado || !escolhido();", para: "" , mais: [["if (!aberto || !motivo || ocupado(folha)) return;", "if (!aberto || !motivo) return;"]] },
   { nome: "Esc fecha no envio", caso: "doisToques", arquivo: "denunciar.js", de: "if (ocupado(d)) evento.preventDefault();", para: "", mais: [["d.open && ocupado(d)", "false"]] },
   { nome: "crise sem ajuda", caso: "crise", arquivo: "denunciar.js", de: "dados.crisis === true", para: "false", parou: true },

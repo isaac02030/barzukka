@@ -127,6 +127,12 @@ function falhouAoAbrir(resultado) {
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
   if (resultado.status === 503) return abrirAviso("falha", T.indisponivel);
+  /* 404: não existe, ou está escondida e a pessoa é de fora. Tentar de novo não
+     muda nada; «Voltar» continua no topo. */
+  if (resultado.status === 404) {
+    document.getElementById("btn-tentar").hidden = true;
+    return abrirAviso("info", T.bloquearSumiu);
+  }
   abrirAviso("falha", T.comunidadeErro);
 }
 
@@ -1257,6 +1263,19 @@ function itemDoComentario(estado, comentario) {
        denúncia continua acessível por teclado/leitor de tela e, no toque,
        por pressão longa ou menu de contexto — mesma folha, sem desenho novo. */
     rodape.appendChild(denunciar);
+    /* Denunciar a pessoa: mesmo lugar, para quem não tem pressão longa. */
+    if (denunciaPessoa) {
+      var pessoa = document.createElement("button");
+      pessoa.type = "button";
+      pessoa.className = "btn btn-texto btn-denunciar-comentario btn-denunciar-pessoa";
+      pessoa.textContent = T.denunciarPessoa;
+      if (idAutor) pessoa.setAttribute("aria-describedby", idAutor);
+      pessoa.setAttribute("aria-haspopup", "dialog");
+      pessoa.addEventListener("click", function () {
+        NexusDenunciar.denunciarPessoa({ botao: pessoa, lugar: rodape, quem: { from: "comment", id: Number(item.dataset.comment) } });
+      });
+      rodape.appendChild(pessoa);
+    }
     /* Bloquear quem escreveu: mesmo lugar da denúncia (fora da vista, no
        teclado e na pressão longa, que agora abre Denunciar e Bloquear). */
     var bloquear = document.createElement("button");
@@ -1974,6 +1993,7 @@ async function carregar() {
     return;
   }
   esconderUrsoDaVazia();
+  document.getElementById("btn-tentar").hidden = false;
   mostrarVista("carregando");
   if (observador) observador.disconnect();
   esconderAviso(document.getElementById("alerta-mais"));
