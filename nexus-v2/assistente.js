@@ -26,8 +26,8 @@
   };
   /* Texto que já existe no servidor (decisão de 22/11), não frase nova. */
   var TEXTO_CRISE = "Sua pergunta não foi enviada ao assistente. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
-  /* Cópia da frase do servidor (PR 89, Isaac em 22/12), só para o exemplo de
-     localhost: na tela vale sempre a que o servidor manda. */
+  /* Cópia da frase do servidor (PR 89, Isaac em 22/12), para o exemplo de localhost
+     e para a volta da ajuda: na resposta vale sempre a que o servidor manda. */
   var TEXTO_CRISE_RESPOSTA = "Não vou mostrar a resposta agora. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
   var missaoId = null;
   /* Só o dono da missão pode escrever a descrição (404 para os outros). */
@@ -144,7 +144,7 @@
     lugar.hidden = false;
   }
 
-  function mostrarCrise(resposta, ajuda, aviso, dados) {
+  function pintarCrise(resposta, ajuda, aviso, dados) {
     /* A pergunta que disparou a crise não fica na tela. */
     mostrarPergunta("");
     esconderDenuncia();
@@ -175,9 +175,26 @@
     if (form) form.hidden = true;
     var limite = elemento("assistente-limite");
     if (limite) limite.hidden = true;
+  }
+
+  function mostrarCrise(resposta, ajuda, aviso, dados) {
+    pintarCrise(resposta, ajuda, aviso, dados);
     var focar = podeFocar();
     avisarHoje();
-    if (focar) ajuda.focus();
+    if (!focar) return;
+    /* O foco vai a «Ver ajuda» sem rolar; quem rola é o Hoje, com a frase inteira. */
+    ajuda.focus({ preventScroll: true });
+    if (typeof window.nexusMostrarAjuda === "function") window.nexusMostrarAjuda();
+  }
+
+  /* A pessoa abriu a ajuda e voltou ao Hoje: a mesma frase, sem o que ela escreveu.
+     Só se sabe qual das duas frases era (hoje.js, lerVolta). */
+  function voltarDaAjuda(qual) {
+    var resposta = elemento("assistente-resposta");
+    var ajuda = elemento("assistente-ajuda");
+    var aviso = elemento("assistente-aviso");
+    if (!resposta || !ajuda || !aviso) return;
+    pintarCrise(resposta, ajuda, aviso, { message: qual === "1" ? TEXTO_CRISE : TEXTO_CRISE_RESPOSTA });
   }
 
   /* Só em localhost (?cenario=assistente...): respostas de exemplo, sem rede. */
@@ -777,6 +794,7 @@
     preparar: preparar,
     acompanhar: acompanhar,
     emUso: emUso,
+    voltarDaAjuda: voltarDaAjuda,
     anotarRestantes: anotarRestantes,
     TEXTO_CRISE: TEXTO_CRISE,
     LIMITE: LIMITE,

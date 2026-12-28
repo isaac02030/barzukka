@@ -417,3 +417,7 @@ A checagem é `node nexus-v2/dev/checar-neon.js` (contraste AA medido e casos ne
 - Gorro e cachecol acompanham o urso no Hoje, Missão, Comunidade vazia, novo título, dia livre e Dia 30 (`vestir` e `vestirTela`, no `urso.js`). O Hoje, a Missão e o Dia 30 conferem com o servidor na mesma chamada da forma (`forma-trilha.js`). Na tela de crise, nunca.
 
 As checagens são `node nexus-v2/dev/checar-cantinho.js` e `node nexus-v2/dev/checar-roupa.js`.
+
+### Ajuda de crise à vista (cache v132)
+
+Com a ajuda de crise aberta na conversa do Hoje, «Registrar o dia» solta do rodapé (hoje.css), para não tapar «Ver ajuda». Ir à ajuda e voltar mostra a frase de novo, uma vez: `nexus_v2_volta_hoje` fica só nesta aba (sessionStorage), com a data, qual das duas frases e o número da conta, e sai assim que é lida. Nada do que a pessoa escreveu. Checagem: `node nexus-v2/dev/checar-ajuda-a-vista.js`.
