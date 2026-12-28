@@ -266,6 +266,8 @@
    - POST /api/messages/:missionId/block → 200 { blocked: true }; depois disso a
      missão do cenário fica em Solo
    - GET /api/messages/admin/reports → só admin@exemplo.com; os outros → 403
+   - POST .../admin/reports/:id/dismiss → { dismissed: true }; /delete-message →
+     { deleted: true } e saem todas as denúncias da mensagem; já saiu → 404
    O mock não lê a mensagem para achar crise: o sinal vem só do cenário.
    - chat               Duo com Ana, 3 mensagens de exemplo
    - chat-vazio         Duo com Ana, sem mensagens
@@ -277,6 +279,7 @@
    - chat-erro / chat-503   abrir a conversa responde 500 / 503
    - chat-denuncia-409 / chat-denuncia-erro / chat-denuncia-crise
    - chat-bloqueio-erro / chat-bloqueio-503
+   - equipe-chat-varias  duas denúncias da mesma mensagem e uma de outra (com -antigo no fim: servidor sem as ações)
    - equipe-chat-503    a lista de denúncias do chat responde 503
    Avisos de mensagem: GET/PUT /api/users/me/notification-preferences com «messages».
 
@@ -766,6 +769,7 @@ function responderConvite(req, url, corpo) {
 var chatMensagens = {};
 var chatBloqueados = {};
 var chatDenuncias = [];
+var chatResolvidas = {};
 var chatProximoId = 100;
 var CHAT_MOTIVOS = ["perigoso", "ofensa", "improprio", "spam", "outro"];
 var CHAT_CRISE = "Sua mensagem não foi enviada. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
@@ -803,11 +807,22 @@ function responderChat(req, url, corpo) {
   var pacote = cenario && CENARIOS[cenario] ? montarCenario(cenario, usuario) : null;
   var missao = pacote && pacote.mission ? pacote.mission : null;
 
-  if (url === "/api/messages/admin/reports" && req.method === "GET") {
+  var acaoChat = req.method === "POST" && url.match(/^\/api\/messages\/admin\/reports\/(\d+)\/(dismiss|delete-message)$/);
+  if (acaoChat || (url === "/api/messages/admin/reports" && req.method === "GET")) {
     if (email !== "admin@exemplo.com") return { status: 403, dados: { error: "Esta area esta disponivel apenas para o admin." } };
     if (cenario === "equipe-chat-503") return { status: 503, dados: { error: "A moderação do chat ainda não está disponível: falta aplicar a migração 011." } };
     var exemplo = [{ id: 1, message_id: 3, excerpt: "Combinado. Me conta depois.", reason: "spam", reason_label: "Propaganda ou spam", details: null, created_at: horaDeHoje(9, 30) }];
-    return { status: 200, dados: { reports: chatDenuncias.concat(exemplo) } };
+    if (cenario.indexOf("equipe-chat-varias") === 0) exemplo.unshift(
+      { id: 2, message_id: 4, excerpt: "<b>Você</b> não serve para nada, desiste logo.", reason: "perigoso", reason_label: "Perigoso", details: "<img src=x>", created_at: horaDeHoje(9, 40) },
+      { id: 3, message_id: 4, excerpt: "<b>Você</b> não serve para nada, desiste logo.", reason: "ofensa", reason_label: "Ofensa ou desrespeito", details: null, created_at: horaDeHoje(9, 45) });
+    var todas = chatDenuncias.concat(exemplo).filter(function (d) { return !chatResolvidas["denuncia-" + d.id] && !chatResolvidas["mensagem-" + d.message_id]; });
+    if (req.method === "GET") return { status: 200, dados: { reports: todas } };
+    var alvoChat = todas.filter(function (d) { return String(d.id) === acaoChat[1]; })[0];
+    if (cenario === "equipe-erro-acao") return { status: 500, dados: { error: "Não deu para concluir agora. Tente de novo daqui a pouco." } };
+    if (/^equipe-(chat-varias-)?antigo$/.test(cenario)) return { status: 404, dados: {} };
+    if (!alvoChat) return { status: 404, dados: { error: "Esta denúncia não está mais na fila. Abra a lista de novo." } };
+    chatResolvidas[acaoChat[2] === "dismiss" ? "denuncia-" + alvoChat.id : "mensagem-" + alvoChat.message_id] = true;
+    return { status: 200, dados: acaoChat[2] === "dismiss" ? { dismissed: true, report_id: alvoChat.id } : { deleted: true, report_id: alvoChat.id } };
   }
 
   var conversa = url.match(/^\/api\/messages\/(\d+)$/);

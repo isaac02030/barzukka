@@ -23,7 +23,7 @@ function quer(ok, msg) { if (!ok) falhas.push(msg); }
 var ABAS = ["hoje", "minhas-missoes", "comunidades", "ajustes"];
 var comSaldo = fs.readdirSync(raiz).filter(function (n) { return /\.html$/.test(n) && /saldo\.js|id="saldo-canto"/.test(ler(n)); }).sort();
 quer(comSaldo.join() === ABAS.map(function (n) { return n + ".html"; }).sort().join(), "o saldo mora só nas 4 abas (crise, login, começo, exclusão, dia difícil e recuperação não): " + comSaldo);
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1 && ler("sw.js").indexOf('"./saldo.js"') !== -1, "sw: cache v131 com saldo.js");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v135"') !== -1 && ler("sw.js").indexOf('"./saldo.js"') !== -1, "sw: cache v131 com saldo.js");
 quer(!/innerHTML/.test(ler("saldo.js")), "saldo.js sem innerHTML");
 /* O que fica no aparelho sai ao sair, trocar de conta e excluir: é tudo nexus_v2_. */
 quer(/"nexus_v2_aviso_canto_" \+ conta/.test(ler("moedas-textos.js")), "marcas do aviso: nexus_v2_ e por conta");
