@@ -236,9 +236,14 @@
    Área da equipe (só admin@exemplo.com; os outros → 403 «Esta area esta disponivel apenas para o admin.»):
    - GET /api/communities/admin/hidden-posts → posts escondidos (prioridade alta primeiro;
      um com repeat_reporter_alert). Vem username e user_id, como no servidor: a tela não mostra.
-   - POST /api/communities/admin/posts/:id/restore → { restored: true }; não escondido → 409
+     pending: denunciados e ainda visíveis.
+   - GET /api/communities/admin/comments → comentários denunciados, sem nome de ninguém
+   - POST .../comments/:id/restore e DELETE .../comments/:id → como nos posts
+   - POST /api/communities/admin/posts/:id/restore → { restored: true } (escondido ou visível);
+     sem denúncia, ou com mais denúncias que seen_reports → 409
    - DELETE /api/communities/admin/posts/:id → { deleted: true }; não existe → 404
-   - ?cenario=equipe-vazia (lista vazia), equipe-indisponivel (503), equipe-erro-acao (500 na ação)
+   - ?cenario=equipe-vazia (lista vazia), equipe-indisponivel (503), equipe-erro-acao (500 na ação),
+     equipe-antigo (servidor sem a rota de comentários nem «ignorar»), equipe-comentarios-503, equipe-comentarios-erro, equipe-nova (chega denúncia)
 
     Maratona da comunidade (?cenario= na página; sem migração 017 o servidor responde 503):
     - GET /api/community-missions/:slug → { marathons, can_create }
@@ -3134,6 +3139,8 @@ var proximoPostMock = 5000;
 var criadasPorEmail = {};
 var denunciasFeitas = {};
 var escondidosDaEquipe = null;
+var visiveisDaEquipe = null;
+var comentariosDaEquipe = null;
 /* Comentários (PR 50 do servidor): estado só desta sessão do mock. Nenhuma
    resposta leva user_id nem a lista de quem apoiou. */
 var comentariosMock = {};
@@ -3165,6 +3172,38 @@ function escondidosIniciais() {
         { reason: "outro", details: null, created_at: new Date(agora - 26 * 3600000).toISOString() }
       ],
       priority: "normal", repeat_reporter_alert: false, hidden_reason_label: "Propaganda ou spam"
+    }
+  ];
+}
+
+/* Denunciados e ainda visíveis (pending) e comentários denunciados. */
+function visiveisIniciais() {
+  var agora = Date.now();
+  return [
+    {
+      id: 23, community_id: 1, community_slug: "ingles-diario", username: "conta_teste_c",
+      content: "Quem erra a pronúncia devia desistir logo.",
+      created_at: new Date(agora - 9 * 3600000).toISOString(), hidden: false,
+      reports: [{ reason: "ofensa", details: null, created_at: new Date(agora - 3 * 3600000).toISOString() }],
+      priority: "normal", repeat_reporter_alert: true
+    }
+  ];
+}
+
+function comentariosIniciais() {
+  var agora = Date.now();
+  var hora = function (h) { return new Date(agora - h * 3600000).toISOString(); };
+  return [
+    {
+      id: 31, content: "Tome só café até de noite, a fome passa.", created_at: hora(5), hidden: true, hidden_at: hora(1),
+      hidden_reason: "perigoso", hidden_reason_label: "Conselho perigoso para a saúde",
+      reports: [{ reason: "perigoso", details: "Pode fazer mal.", created_at: hora(1) }], report_count: 1, priority: "alta"
+    },
+    {
+      id: 32, content: "<b>Promoção</b> no meu perfil, corre.", created_at: hora(8), hidden: false, hidden_at: null,
+      hidden_reason: null, hidden_reason_label: null,
+      reports: [{ reason: "spam", details: "<img src=x>", created_at: hora(7) }, { reason: "spam", details: null, created_at: hora(6) }],
+      report_count: 2, priority: "normal"
     }
   ];
 }
@@ -3465,15 +3504,21 @@ async function apoiarComentarioMock(email, slug, postId, commentId, ligar, cenar
   return { status: 200, dados: { supported: false, supports: comentarioParaResposta(comentario, email).supports } };
 }
 
-function equipeMock(email, metodo, caminho, cenario) {
+function equipeMock(email, metodo, caminho, cenario, corpo) {
   if (email !== EMAIL_ADMIN) return { status: 403, dados: { error: MSG_SO_ADMIN } };
-  if (!escondidosDaEquipe) escondidosDaEquipe = escondidosIniciais();
+  if (!escondidosDaEquipe) {
+    escondidosDaEquipe = escondidosIniciais();
+    visiveisDaEquipe = visiveisIniciais();
+    comentariosDaEquipe = comentariosIniciais();
+  }
+  var vazia = cenario === "equipe-vazia";
   if (cenario === "equipe-indisponivel") {
     return { status: 503, dados: { error: "A moderação ainda não está disponível: falta aplicar a migração 005." } };
   }
   if (metodo === "GET" && caminho === "/api/communities/admin/hidden-posts") {
-    return { status: 200, dados: { posts: cenario === "equipe-vazia" ? [] : escondidosDaEquipe.slice() } };
+    return { status: 200, dados: { posts: vazia ? [] : escondidosDaEquipe.slice(), pending: vazia ? [] : visiveisDaEquipe.slice() } };
   }
+  if (caminho.indexOf("/api/communities/admin/comments") === 0) return equipeComentariosMock(metodo, caminho, cenario, corpo);
   var restaurar = caminho.match(/^\/api\/communities\/admin\/posts\/(\d+)\/restore$/);
   var apagar = caminho.match(/^\/api\/communities\/admin\/posts\/(\d+)$/);
   var alvo = (metodo === "POST" && restaurar) ? restaurar[1] : ((metodo === "DELETE" && apagar) ? apagar[1] : "");
@@ -3483,6 +3528,12 @@ function equipeMock(email, metodo, caminho, cenario) {
   for (var i = 0; i < escondidosDaEquipe.length; i++) {
     if (String(escondidosDaEquipe[i].id) === alvo) indice = i;
   }
+  var pendente = visiveisDaEquipe.filter(function (p) { return String(p.id) === alvo; })[0];
+  if (pendente) {
+    if (metodo === "POST" && (cenario === "equipe-antigo" || chegouNova(pendente, cenario, corpo))) return { status: 409, dados: { error: "Este post não tem denúncia para conferir, ou chegou uma nova. Abra a lista de novo." } };
+    visiveisDaEquipe.splice(visiveisDaEquipe.indexOf(pendente), 1);
+    return { status: 200, dados: metodo === "DELETE" ? { deleted: true, post_id: Number(alvo) } : { restored: true, post_id: Number(alvo) } };
+  }
   if (indice === -1) {
     if (metodo === "POST" && alvo === "11") return { status: 409, dados: { error: "Este post não está escondido." } };
     return { status: 404, dados: { error: "Post não encontrado." } };
@@ -3490,6 +3541,30 @@ function equipeMock(email, metodo, caminho, cenario) {
   escondidosDaEquipe.splice(indice, 1);
   if (metodo === "DELETE") return { status: 200, dados: { deleted: true, post_id: Number(alvo) } };
   return { status: 200, dados: { restored: true, post_id: Number(alvo) } };
+}
+
+/* ?cenario=equipe-nova: chegou uma denúncia entre abrir a lista e agir. */
+function chegouNova(item, cenario, corpo) {
+  if (cenario === "equipe-nova") item.reports.push({ reason: "ofensa", details: null, created_at: new Date().toISOString() });
+  var vistas = corpo && corpo.seen_reports;
+  return typeof vistas === "number" && item.reports.length > vistas;
+}
+
+function equipeComentariosMock(metodo, caminho, cenario, corpo) {
+  if (cenario === "equipe-antigo") return { status: 404, dados: {} };
+  if (cenario === "equipe-comentarios-503") return { status: 503, dados: { error: "A moderação de comentários ainda não está disponível: falta aplicar a migração 018." } };
+  if (cenario === "equipe-comentarios-erro") return { status: 500, dados: { error: "Não deu para concluir agora. Tente de novo daqui a pouco." } };
+  if (metodo === "GET" && caminho === "/api/communities/admin/comments") {
+    return { status: 200, dados: { comments: cenario === "equipe-vazia" ? [] : comentariosDaEquipe.slice() } };
+  }
+  var rota = caminho.match(/^\/api\/communities\/admin\/comments\/(\d+)(\/restore)?$/);
+  if (!rota || (rota[2] ? metodo !== "POST" : metodo !== "DELETE")) return { status: 404, dados: { error: "Não encontrado." } };
+  if (cenario === "equipe-erro-acao") return { status: 500, dados: { error: "Não deu para concluir agora. Tente de novo daqui a pouco." } };
+  var item = comentariosDaEquipe.filter(function (c) { return String(c.id) === rota[1]; })[0];
+  if (!item) return { status: 404, dados: { error: "Comentário não encontrado." } };
+  if (rota[2] && chegouNova(item, cenario, corpo)) return { status: 409, dados: { error: "Este comentário não tem denúncia para conferir, ou chegou uma nova. Abra a lista de novo." } };
+  comentariosDaEquipe.splice(comentariosDaEquipe.indexOf(item), 1);
+  return { status: 200, dados: rota[2] ? { restored: true, comment_id: item.id } : { deleted: true, comment_id: item.id } };
 }
 
 /* ---------- Telas da comunidade, 1.ª parte (PRs 40 a 44 do servidor) ----------
@@ -3879,7 +3954,7 @@ async function responderComunidade(req, caminho, corpo) {
     };
   }
   /* As rotas de admin ficam antes do portão 18+, como no servidor. */
-  if (caminho.indexOf("/api/communities/admin/") === 0) return equipeMock(email, metodo, caminho, cenario);
+  if (caminho.indexOf("/api/communities/admin/") === 0) return equipeMock(email, metodo, caminho, cenario, corpo);
 
   if (!ehAdulto(email)) {
     if (cenario === "idade-crise" && metodo === "POST") {

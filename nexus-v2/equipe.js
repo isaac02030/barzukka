@@ -1,7 +1,8 @@
-/* Área da equipe: posts escondidos por denúncia.
+/* Área da equipe: posts e comentários denunciados, escondidos ou ainda visíveis,
+   numa fila só, com «perigoso» primeiro.
    Só admin: quem decide é o servidor (403 para os outros, com frase calma aqui).
-   Nunca mostra quem denunciou, nem o nome ou o id do autor do post.
-   Restaurar e Apagar pedem confirmação; o foco começa em «Cancelar».
+   Nunca mostra quem denunciou, nem o nome ou o id do autor.
+   Restaurar, Ignorar e Apagar pedem confirmação; o foco começa em «Cancelar».
    Textos: comunidade-textos.js. */
 
 var T = window.NexusComunidade.TEXTOS;
@@ -123,33 +124,53 @@ function linhaComIcone(classe, desenho, texto) {
   return linha;
 }
 
-/* Cada item: trecho do post, motivos e comentários. Sem nomes. */
-function itemEscondido(post) {
+/* Post ou comentário, escondido ou ainda visível, no mesmo formato. */
+function paraFila(tipo, dado, escondido) {
+  var denuncias = Array.isArray(dado.reports) ? dado.reports.filter(Boolean) : [];
+  return { tipo: tipo, dado: dado, escondido: escondido, denuncias: denuncias, chave: tipo + "-" + dado.id };
+}
+
+function rotuloDoTipo(alvo) {
+  if (alvo.tipo === "comentario") return alvo.escondido ? T.filaComentarioEscondido : T.filaComentarioVisivel;
+  return alvo.escondido ? T.filaPostEscondido : T.filaPostVisivel;
+}
+
+/* Cada item: o que é, o texto, motivos e comentários da denúncia. Sem nomes. */
+function itemEscondido(alvo) {
+  var post = alvo.dado;
   var item = document.createElement("li");
   item.className = "escondido";
-  item.dataset.post = String(post.id);
+  item.dataset.item = alvo.chave;
+  item.dataset.denuncias = String(alvo.denuncias.length);
   if (post.priority === "alta") {
     item.classList.add("prioridade-alta");
     item.appendChild(linhaComIcone("rotulo-prioridade", DESENHOS.prioridade, T.prioridadeAlta));
   }
 
+  var tipo = document.createElement("p");
+  tipo.className = "escondido-tipo";
+  tipo.textContent = rotuloDoTipo(alvo);
+  item.appendChild(tipo);
+
   var texto = document.createElement("p");
   texto.className = "escondido-trecho";
-  texto.textContent = trecho(post.content);
+  /* O comentário tem no máximo 280: aparece inteiro. */
+  texto.textContent = alvo.tipo === "comentario" ? String(post.content || "") : trecho(post.content);
   item.appendChild(texto);
 
   if (post.repeat_reporter_alert === true) {
-    item.appendChild(linhaComIcone("alerta-repetido", DESENHOS.info, T.alertaRepetido));
+    item.appendChild(linhaComIcone("alerta-repetido", DESENHOS.info, alvo.escondido ? T.alertaRepetido : T.alertaRepetidoVisivel));
   }
 
   /* Uma linha por denúncia: o motivo em negrito e, logo abaixo, o comentário dela.
      Sem nomes e sem rótulo solto. */
-  var denuncias = Array.isArray(post.reports) ? post.reports : [];
+  var denuncias = alvo.denuncias;
+  /* Quem denunciou apagou a conta: sobra só o motivo que escondeu. */
+  if (!denuncias.length && post.hidden_reason) denuncias = [{ reason: post.hidden_reason }];
   if (denuncias.length) {
     var lista = document.createElement("ul");
     lista.className = "denuncias";
     denuncias.forEach(function (denuncia) {
-      if (!denuncia) return;
       var linha = document.createElement("li");
       linha.className = "denuncia";
       var motivo = document.createElement("span");
@@ -172,10 +193,10 @@ function itemEscondido(post) {
   var restaurar = document.createElement("button");
   restaurar.type = "button";
   restaurar.className = "btn btn-secundario";
-  restaurar.textContent = T.restaurar;
+  restaurar.textContent = alvo.escondido ? T.restaurar : T.ignorar;
   restaurar.setAttribute("aria-haspopup", "dialog");
   restaurar.addEventListener("click", function () {
-    abrirConfirmacao("restaurar", post.id, restaurar);
+    abrirConfirmacao(alvo.escondido ? "restaurar" : "ignorar", alvo, restaurar);
   });
   var apagar = document.createElement("button");
   apagar.type = "button";
@@ -183,7 +204,7 @@ function itemEscondido(post) {
   apagar.textContent = T.apagar;
   apagar.setAttribute("aria-haspopup", "dialog");
   apagar.addEventListener("click", function () {
-    abrirConfirmacao("apagar", post.id, apagar);
+    abrirConfirmacao("apagar", alvo, apagar);
   });
   acoes.appendChild(restaurar);
   acoes.appendChild(apagar);
@@ -193,21 +214,39 @@ function itemEscondido(post) {
 
 function conferirVazio() {
   var lista = document.getElementById("escondidos");
-  document.getElementById("lista-vazia").hidden = lista.children.length > 0;
+  /* Sem os comentários, a fila pode não estar vazia de verdade: fica só o aviso. */
+  var faltou = !document.getElementById("alerta-comentarios").hidden;
+  document.getElementById("lista-vazia").hidden = lista.children.length > 0 || faltou;
 }
 
-function pintarLista(dados) {
-  var posts = dados && Array.isArray(dados.posts) ? dados.posts : [];
-  /* priority "alta" primeiro (o servidor já ordena; aqui só garante). */
-  var ordem = posts.filter(function (p) { return p && p.id != null; });
+function daLista(dados, campo) {
+  return dados && Array.isArray(dados[campo]) ? dados[campo].filter(function (p) { return p && p.id != null; }) : [];
+}
+
+/* Os comentários vêm de outra rota: se ela falhar, os posts aparecem do mesmo jeito. */
+function avisarComentarios(resultado) {
+  var alerta = document.getElementById("alerta-comentarios");
+  esconderAviso(alerta);
+  if (resultado.ok) return;
+  if (resultado.semRede) return mostrarAviso(alerta, "rede", T.semRede);
+  var antigo = resultado.status === 404 || resultado.status === 403 || resultado.status === 503;
+  mostrarAviso(alerta, antigo ? "info" : "falha", antigo ? T.filaComentariosIndisponiveis : T.filaComentariosErro);
+}
+
+function pintarLista(dados, comentarios) {
+  var ordem = daLista(dados, "posts").map(function (p) { return paraFila("post", p, true); })
+    .concat(daLista(dados, "pending").map(function (p) { return paraFila("post", p, false); }))
+    .concat(daLista(comentarios.ok ? comentarios.dados : null, "comments").map(function (c) { return paraFila("comentario", c, c.hidden === true); }));
+  /* priority "alta" primeiro, venha de onde vier; no resto, a ordem do servidor. */
   ordem.sort(function (a, b) {
-    return (b.priority === "alta" ? 1 : 0) - (a.priority === "alta" ? 1 : 0);
+    return (b.dado.priority === "alta" ? 1 : 0) - (a.dado.priority === "alta" ? 1 : 0);
   });
   var lista = document.getElementById("escondidos");
   lista.replaceChildren();
-  ordem.forEach(function (post) {
-    lista.appendChild(itemEscondido(post));
+  ordem.forEach(function (alvo) {
+    lista.appendChild(itemEscondido(alvo));
   });
+  avisarComentarios(comentarios);
   esconderAviso(document.getElementById("status-acao"));
   conferirVazio();
   mostrarVista("lista");
@@ -287,13 +326,32 @@ function definirOcupado(ligado) {
   document.getElementById("confirmacao").dataset.ocupado = ligado ? "sim" : "";
 }
 
-function abrirConfirmacao(tipo, postId, origem) {
+/* As palavras de cada ação, para post e para comentário. */
+function palavras(tipo, alvo) {
+  var comentario = alvo.tipo === "comentario";
+  if (tipo === "apagar") {
+    return { titulo: comentario ? T.apagarComentarioTitulo : T.apagarTitulo, corpo: T.apagarCorpo, botao: T.apagar, feito: comentario ? T.comentarioApagado : T.apagado };
+  }
+  if (tipo === "ignorar") {
+    return { titulo: T.ignorarTitulo, corpo: comentario ? T.ignorarComentarioCorpo : T.ignorarPostCorpo, botao: T.ignorar, feito: T.ignorado };
+  }
+  return { titulo: comentario ? T.restaurarComentarioTitulo : T.restaurarTitulo, corpo: T.restaurarCorpo, botao: T.restaurar, feito: comentario ? T.comentarioRestaurado : T.restaurado };
+}
+
+function pedirAcao(tipo, alvo) {
+  var id = alvo.dado.id;
+  if (alvo.tipo === "comentario") return tipo === "apagar" ? NexusApi.apagarComentario(id) : NexusApi.restaurarComentario(id, alvo.denuncias.length);
+  return tipo === "apagar" ? NexusApi.apagarPost(id) : NexusApi.restaurarPost(id, alvo.denuncias.length);
+}
+
+function abrirConfirmacao(tipo, alvo, origem) {
   var dialogo = document.getElementById("confirmacao");
   var confirmar = document.getElementById("btn-confirmar");
-  acaoAberta = { tipo: tipo, postId: postId, origem: origem };
-  document.getElementById("pergunta").textContent = tipo === "apagar" ? T.apagarTitulo : T.restaurarTitulo;
-  document.getElementById("explica").textContent = tipo === "apagar" ? T.apagarCorpo : T.restaurarCorpo;
-  confirmar.querySelector(".btn-rotulo").textContent = tipo === "apagar" ? T.apagar : T.restaurar;
+  var frases = palavras(tipo, alvo);
+  acaoAberta = { tipo: tipo, alvo: alvo, origem: origem };
+  document.getElementById("pergunta").textContent = frases.titulo;
+  document.getElementById("explica").textContent = frases.corpo;
+  confirmar.querySelector(".btn-rotulo").textContent = frases.botao;
   confirmar.className = "btn " + (tipo === "apagar" ? "btn-perigo" : "btn-primario");
   esconderAviso(document.getElementById("alerta-acao"));
   definirOcupado(false);
@@ -309,12 +367,20 @@ function fecharConfirmacao() {
   else dialogo.removeAttribute("open");
 }
 
-function tirarDaLista(postId, frase) {
-  var item = document.querySelector('.escondido[data-post="' + String(postId).replace(/[^0-9]/g, "") + '"]');
+function itemNaTela(chave) {
+  return Array.from(document.getElementById("escondidos").children).filter(function (el) { return el.dataset.item === chave; })[0] || null;
+}
+
+function tirarDaLista(chave, frase) {
+  var item = itemNaTela(chave);
   if (item) item.remove();
   conferirVazio();
+  avisarNaLista("ok", frase);
+}
+
+function avisarNaLista(tipo, frase) {
   var status = document.getElementById("status-acao");
-  mostrarAviso(status, "ok", frase);
+  mostrarAviso(status, tipo, frase);
   status.tabIndex = -1;
   NexusAbas.focar(status);
 }
@@ -332,7 +398,7 @@ async function confirmar() {
   definirOcupado(true);
   var resultado;
   try {
-    resultado = acao.tipo === "apagar" ? await NexusApi.apagarPost(acao.postId) : await NexusApi.restaurarPost(acao.postId);
+    resultado = await pedirAcao(acao.tipo, acao.alvo);
   } finally {
     definirOcupado(false);
   }
@@ -340,17 +406,23 @@ async function confirmar() {
   if (feito) {
     acaoAberta = null;
     fecharConfirmacao();
-    tirarDaLista(acao.postId, acao.tipo === "apagar" ? T.apagado : T.restaurado);
+    tirarDaLista(acao.alvo.chave, palavras(acao.tipo, acao.alvo).feito);
     return;
   }
   if (resultado.semRede) return mostrarAviso(alerta, "rede", T.acaoSemRede);
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (resultado.status === 403) return abrirNegado();
   if (resultado.status === 404 || resultado.status === 409) {
-    /* O post já saiu da lista (outra aba ou outra pessoa da equipe): abre a lista de novo. */
+    /* O item já saiu da lista (outra aba) ou chegou denúncia nova: abre a lista de novo e avisa.
+       Se ele voltou igual, o servidor é antigo e ainda não aceita ignorar. */
     acaoAberta = null;
     fecharConfirmacao();
-    carregar();
+    await carregar();
+    if (document.getElementById("vista-lista").hidden) return;
+    var ainda = itemNaTela(acao.alvo.chave);
+    var igual = !!ainda && ainda.dataset.denuncias === String(acao.alvo.denuncias.length);
+    if (acao.tipo === "ignorar" && resultado.status === 409 && igual) return avisarNaLista("info", T.ignorarIndisponivel);
+    avisarNaLista("info", T.listaMudou);
     return;
   }
   if (resultado.status === 503) return mostrarAviso(alerta, "falha", T.indisponivel);
@@ -379,10 +451,12 @@ async function carregar() {
     abrirAviso("rede", T.semRede);
     return;
   }
-  var resultado = await NexusApi.postsEscondidos();
+  var respostas = await Promise.all([NexusApi.postsEscondidos(), NexusApi.comentariosDenunciados()]);
   if (meu !== ciclo) return;
+  var resultado = respostas[0];
   if (resultado.ok) {
-    pintarLista(resultado.dados);
+    if (sessaoVencida(respostas[1])) return irParaEntrada();
+    pintarLista(resultado.dados, respostas[1]);
     carregarChat();
     return;
   }

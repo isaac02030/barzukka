@@ -361,7 +361,7 @@ Acompanha o PR 18 do servidor. Os textos destas telas ficam só em `comunidade-t
 - **Comunidade** (`comunidade.html`, sem link nas abas por enquanto): sem `?c=` mostra a lista; com `?c=<slug>`, os posts. Só leitura. Conta sem a confirmação de idade (403 `adult_confirmation_required`) vê só o aviso e «Agora não». Não há caixa de «Tenho 18 anos»: o banco novo começa do zero e toda conta nasce com a data.
 - **Denúncia:** «Denunciar» em cada post que não é seu abre uma folha com os 5 motivos e um comentário opcional (até 280). Com sinal de crise no comentário, o servidor responde `crisis: true` e a tela de ajuda abre; se a denúncia valeu, a ajuda mostra uma linha a mais (`crise.html?de=denuncia`).
 - **Post escondido:** só o autor vê, com o motivo mais citado. Nunca o número de denúncias.
-- **Área da equipe** (`equipe.html`): só admin. Os outros veem «Esta área é só da equipe.» Nunca mostra quem denunciou nem o autor.
+- **Área da equipe** (`equipe.html`): só admin. Os outros veem «Esta área é só da equipe.» Nunca mostra quem denunciou nem o autor. Uma fila só: posts e comentários denunciados, escondidos ou ainda visíveis, com «Perigoso» primeiro. «Restaurar» vale para o escondido, «Ignorar» para o que ainda está visível (volta à fila se chegar denúncia nova) e «Apagar» para os dois. A tela manda quantas denúncias mostrou (`seen_reports`); se chegou outra, o servidor responde 409 e a lista abre de novo. Servidor sem a rota de comentários (404) ou sem a migração 018 (503): os posts aparecem e uma frase avisa. Checagem: `node nexus-v2/dev/checar-equipe.js` (com `--prints <pasta>`).
 
 No mock (`node nexus-v2/dev/mock-api.js`), entre com:
 
@@ -371,7 +371,7 @@ No mock (`node nexus-v2/dev/mock-api.js`), entre com:
 - qualquer outro e-mail — comunidade normal
 - no cadastro: data de menos de 18 anos (403) ou e-mail `sem-migracao@exemplo.com` (503)
 
-Cenários na URL: `comunidade.html?c=ingles-diario&cenario=` com `comunidade-indisponivel`, `comunidade-erro`, `comunidade-vazia`, `comunidade-fechada`, `denuncia-crise`, `denuncia-crise-nao-enviada`, `denuncia-indisponivel`, `denuncia-erro` ou `denuncia-lenta`; `equipe.html?cenario=` com `equipe-vazia`, `equipe-indisponivel` ou `equipe-erro-acao`. `?rede=off` só vale em localhost.
+Cenários na URL: `comunidade.html?c=ingles-diario&cenario=` com `comunidade-indisponivel`, `comunidade-erro`, `comunidade-vazia`, `comunidade-fechada`, `denuncia-crise`, `denuncia-crise-nao-enviada`, `denuncia-indisponivel`, `denuncia-erro` ou `denuncia-lenta`; `equipe.html?cenario=` com `equipe-vazia`, `equipe-indisponivel`, `equipe-erro-acao`, `equipe-antigo`, `equipe-comentarios-503`, `equipe-comentarios-erro` ou `equipe-nova`. `?rede=off` só vale em localhost.
 
 A checagem é `node nexus-v2/dev/checar-comunidade.js`.
 

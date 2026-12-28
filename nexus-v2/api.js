@@ -773,11 +773,24 @@ var NexusApi = {
   postsEscondidos: function () {
     return nexusPedir(caminhoComCenario("/api/communities/admin/hidden-posts"), null, { metodo: "GET", auth: true });
   },
-  restaurarPost: function (postId) {
-    return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId) + "/restore"), null, { metodo: "POST", auth: true });
+  /* Restaura o escondido ou ignora as denúncias do que ainda está visível.
+     seen_reports: quantas denúncias a tela mostrou; se chegou outra, 409. */
+  restaurarPost: function (postId, vistas) {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId) + "/restore"), { seen_reports: vistas }, { metodo: "POST", auth: true });
   },
   apagarPost: function (postId) {
     return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId)), null, { metodo: "DELETE", auth: true });
+  },
+  /* Comentários denunciados: escondidos e ainda visíveis, sem nome de ninguém.
+     Servidor antigo: 404. Sem a migração 018: 503. */
+  comentariosDenunciados: function () {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/comments"), null, { metodo: "GET", auth: true });
+  },
+  restaurarComentario: function (id, vistas) {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id) + "/restore"), { seen_reports: vistas }, { metodo: "POST", auth: true });
+  },
+  apagarComentario: function (id) {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id)), null, { metodo: "DELETE", auth: true });
   },
   /* Maratona (PR 46 do servidor, base /api/community-missions). Todas pedem
      login e 18+; sem a migração 017 respondem 503 com code "unavailable".

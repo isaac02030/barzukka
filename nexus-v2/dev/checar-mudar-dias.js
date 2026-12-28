@@ -390,7 +390,7 @@ async function principal() {
   if (/desist|culpa|falhou|fracass|motivo|por qu|!"/i.test(textos)) falhas.push("os textos não cobram, não culpam e não pedem motivo");
   if (/innerHTML/.test(fonte)) falhas.push("mudar-dias.js não usa innerHTML");
   ["./mudar-dias.js", "./dias-grade.css"].forEach(function (n) { if (ler("sw.js").indexOf('"' + n + '"') === -1) falhas.push("o cache não guarda " + n); });
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v131"') === -1) falhas.push("o cache não está em nexus-v2-v131");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });
   var chromium = null;
   ["playwright", "/opt/node22/lib/node_modules/playwright"].forEach(function (t) { if (!chromium) try { chromium = require(t).chromium; } catch (e) {} });

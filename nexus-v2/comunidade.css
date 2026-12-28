@@ -563,6 +563,19 @@ body:has(.tela-comunidade) {
   font: var(--text-body);
 }
 
+/* O que é e se ainda aparece: «Post escondido», «Comentário ainda visível». */
+.escondido-tipo {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text-muted);
+}
+
+/* Link comprido quebra em vez de sair da tela. */
+.escondido-trecho,
+.denuncia-comentario {
+  overflow-wrap: anywhere;
+}
+
 .rotulo-prioridade .icone,
 .alerta-repetido .icone {
   width: 20px;
@@ -627,6 +640,8 @@ body:has(.tela-comunidade) {
 .pergunta {
   margin: 0 0 var(--space-2);
   font: var(--text-title);
+  /* Em tela estreita com letra grande, «comentário?» cabe numa linha. */
+  font-size: min(1.375rem, 12vw);
   color: var(--text);
 }
 

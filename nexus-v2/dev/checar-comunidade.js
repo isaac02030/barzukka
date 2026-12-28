@@ -75,7 +75,6 @@ var APROVADOS = {
   restaurarCorpo: "Ele volta para a comunidade. Só denúncias novas poderão escondê-lo de novo.",
   feedFechado: "Você ainda não pode ver os posts desta comunidade.",
   voce: "Você",
-  adminVazio: "Nenhum post escondido agora.",
   indisponivel: "Esta parte ainda não está disponível. Tente mais tarde.",
   tentarDeNovo: "Tentar de novo"
 };
@@ -282,7 +281,7 @@ if (!/de === "denuncia" && window\.NexusComunidade[\s\S]*TEXTOS\.denunciaCrise/.
 ["comunidade-textos.js", "comunidade.html", "comunidade.css", "comunidade.js", "equipe.html", "equipe.js"].forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v131"') === -1) falhas.push("o cache não está em nexus-v2-v131");
+if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
 
 /* A pasta antiga não muda neste trabalho. */
 if (!fs.existsSync(path.join(raiz, "..", "nexus"))) falhas.push("a pasta nexus/ sumiu");
