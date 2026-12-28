@@ -456,13 +456,14 @@ CASOS.sair = async function (m) {
   await t.p.evaluate(function () { localStorage.setItem("nexus_v2_cantinho", '["gorro"]'); });
   await t.p.fill("#entrar-email", await contaCom(0));
   await t.p.fill("#entrar-senha", "senha123");
-  /* Entrar leva a outra tela: ela fica em branco e só se lê o aparelho depois
-     de chegar lá (ler no meio da navegação quebrava o teste). */
-  var seguinte = /\/nexus-v2\/(?!index\.)[a-z0-9-]+\.html/;
-  await t.ctx.route(seguinte, function (route) { return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Entrou</title>" }); });
+  /* O token aparece antes de o login trocar de página: ler a cópia nesse meio
+     quebrava («Execution context was destroyed»). Espera a página seguinte,
+     em branco, para a cópia ser a que o login deixou (o Hoje não a reescreve). */
+  var depoisDeEntrar = function (u) { return /\/nexus-v2\/(hoje|onboarding)\.html$/.test(u.pathname); };
+  await t.p.route(depoisDeEntrar, function (route) { return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html>" }); });
   await t.p.click("#btn-entrar");
-  await t.p.waitForURL(seguinte);
-  if (!(await t.p.evaluate(function () { return localStorage.getItem("nexus_v2_token"); }))) e.push("trocar de conta: não entrou");
+  await t.p.waitForURL(depoisDeEntrar);
+  if (!(await t.p.evaluate(function () { return localStorage.getItem("nexus_v2_token"); }))) e.push("trocar de conta: entrou sem sessão");
   if (/gorro/.test(await copia() || "")) e.push("trocar de conta: a outra não herda o gorro");
   await t.ctx.close();
   /* A resposta chega depois de a pessoa sair, ou de entrar outra conta: não fica. */
@@ -583,6 +584,7 @@ var MUTANTES = [
   { nome: "grupo vazio à vista", caso: "semServidor", arquivo: "moedas.js", de: "  document.getElementById(grupo).hidden = !coisas.length;", para: "" },
   { nome: "sem internet pede ao servidor", caso: "semServidor", arquivo: "moedas.js", de: "    if (semRedeAgora()) return abrirSemRede();", para: "" },
   { nome: "sair deixa a cópia", caso: "sair", arquivo: "api.js", de: 'chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema"', para: 'chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_cantinho" && chave !== "nexus_v2_tema"' },
+  { nome: "entrar herda a cópia da outra conta", caso: "sair", arquivo: "login.js", de: "  nexusLimparSessao([CHAVE_CONVITE_PENDENTE, NEXUS_CHAVE_CONFIRMAR_EMAIL]);\n", para: "" },
   { nome: "resposta atrasada fica", caso: "sair", arquivo: "moedas.js", de: "  if (!estado.dono || tokenAgora() !== estado.dono) return;", para: "  estado.dono = tokenAgora() || \"x\";" },
   { nome: "só 4 formas à vista", caso: "abrir", arquivo: "moedas.js", de: "coisas.map(linha)", para: "coisas.slice(0, 4).map(linha)" },
   { nome: "palavra quebra a 320 px com 200%", caso: "estreito", arquivo: "moedas.css", de: "@media (max-width: 200px) {", para: "@media (max-width: 20px) {" },
@@ -634,10 +636,10 @@ async function tirarPrints() {
         try { (await CASOS[nome]()).forEach(function (x) { falhas.push(x); }); } catch (erro) { falhas.push(nome + ": não rodou (" + erro.message.split("\n")[0] + ")"); }
       });
       if (!falhas.length) await emLotes(MUTANTES, 5, async function (m) {
-        var r, caiu = "";
-        try { r = await CASOS[m.caso](m); } catch (erro) { caiu = erro.message.split("\n")[0]; r = [caiu]; }
-        if (!m.usado && caiu) falhas.push("mutante «" + m.nome + "»: não rodou (" + caiu + ")");
-        else if (!m.usado) falhas.push("mutante «" + m.nome + "»: o trecho não existe mais no arquivo");
+        var r, quebra = "";
+        try { r = await CASOS[m.caso](m); } catch (erro) { r = [erro.message]; quebra = erro.message.split("\n")[0]; }
+        /* Um caso que quebra antes de abrir o arquivo mudado não diz nada sobre o trecho. */
+        if (!m.usado) falhas.push("mutante «" + m.nome + "»: " + (quebra ? "o caso quebrou antes de o arquivo ser servido (" + quebra + ")" : "o trecho não existe mais no arquivo"));
         else if (!r.length) falhas.push("mutante passou: " + m.nome);
         else if (process.env.NEXUS_VER) console.log(m.nome + " → " + r[0].slice(0, 120));
       });

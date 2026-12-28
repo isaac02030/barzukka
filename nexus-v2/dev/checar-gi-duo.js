@@ -293,7 +293,8 @@ function pedir(metodo, caminho, corpo, token) {
     var dados = corpo ? JSON.stringify(corpo) : "";
     var headers = { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(dados) };
     if (token) headers.Authorization = "Bearer " + token;
-    var req = http.request({ hostname: "127.0.0.1", port: PORTA, path: caminho, method: metodo, headers: headers }, function (res) {
+    /* agent: false — o mock é reiniciado entre os mutantes; uma conexão reaproveitada apontaria para o processo antigo. */
+    var req = http.request({ hostname: "127.0.0.1", port: PORTA, path: caminho, method: metodo, headers: headers, agent: false }, function (res) {
       var bruto = "";
       res.on("data", function (p) { bruto += p; });
       res.on("end", function () {
@@ -312,6 +313,21 @@ function esperarMock(n) {
     if (n <= 0) throw new Error("mock não subiu");
     return new Promise(function (r) { setTimeout(r, 100); }).then(function () { return esperarMock(n - 1); });
   });
+}
+/* O mock guarda estado (aceite dado, perguntas gastas, notas). Cada mutante
+   precisa começar de um mock novo: sem isso, o teste reprova pelo que a rodada
+   anterior deixou (conta já sem perguntas, já com aceite) e não pelo mutante. */
+var filho = null;
+function subirMock() {
+  filho = spawn(process.execPath, [path.join(__dirname, "mock-api.js")], {
+    env: Object.assign({}, process.env, { NEXUS_MOCK_PORTA: String(PORTA) }),
+    stdio: "ignore"
+  });
+  return esperarMock(50);
+}
+function derrubarMock() {
+  if (!filho || filho.exitCode !== null || filho.signalCode !== null) return Promise.resolve();
+  return new Promise(function (r) { filho.once("exit", r); filho.kill(); });
 }
 var sessoes = {};
 async function login(email) {
@@ -526,7 +542,12 @@ async function casosDoNavegador() {
         /* Negado: sem a caixa, «Continuar» não envia nada. */
         await t.pagina.click("#btn-continuar", { force: true });
         await t.pagina.waitForTimeout(300);
-        if (pediuGi(t, /\/consent$/).length) e.push("aceite: enviou o aceite sem a caixa marcada");
+        if (pediuGi(t, /\/consent$/).length) {
+          /* Já aceitou sem poder: a tela de aceite saiu e os passos seguintes não existem mais. */
+          e.push("aceite: enviou o aceite sem a caixa marcada");
+          await t.contexto.close();
+          return e;
+        }
         await t.pagina.click("#aceite-rotulo");
         if ((await t.pagina.getAttribute("#btn-continuar", "aria-disabled")) !== "false") e.push("aceite: «Continuar» não vale com a caixa marcada");
         await t.pagina.click("#btn-continuar");
@@ -842,15 +863,22 @@ async function casosDoNavegador() {
     for (var mu of MUTANTES_TELA) {
       mutacao = { arquivo: mu[1], de: mu[2], para: mu[3] };
       mutacaoAplicada = false;
+      await derrubarMock();
+      await subirMock();
       sessoes = {};
-      var errosMu;
-      try { errosMu = await TESTES[mu[4]](); } catch (x) { errosMu = [x.message]; }
+      /* Só conta como reprovado o que o teste viu: se ele quebrar (tempo
+         esgotado, elemento sumido), o mutante não ficou provado. */
+      var errosMu = [], quebrou = "";
+      try { errosMu = await TESTES[mu[4]](); } catch (x) { quebrou = x.message.split("\n")[0]; }
       if (!mutacaoAplicada) falhas.push("mutante não aplicado: " + mu[0]);
+      else if (quebrou) falhas.push("mutante «" + mu[0] + "»: o teste quebrou em vez de reprovar (" + quebrou + ")");
       else if (!errosMu.length) falhas.push("o teste não reprovou o mutante: " + mu[0]);
+      for (var sobra of navegador.contexts()) await sobra.close();
       mutacao = null;
     }
     provas.mutantes = MUTANTES_TELA.map(function (x) { return x[0]; }).concat(MUTANTES_HOJE.map(function (x) { return x[0]; }));
 
+    if (PASTA_PRINTS) await derrubarMock().then(subirMock).then(function () { sessoes = {}; });
     if (PASTA_PRINTS) await tirarPrints(abrir, abrirGi, perguntar);
   } finally {
     if (navegador) await navegador.close();
@@ -941,11 +969,7 @@ async function tirarPrints(abrir, abrirGi, perguntar) {
   fs.writeFileSync(path.join(PASTA_PRINTS, "provas.json"), JSON.stringify(provas, null, 2) + "\n");
 }
 
-var filho = spawn(process.execPath, [path.join(__dirname, "mock-api.js")], {
-  env: Object.assign({}, process.env, { NEXUS_MOCK_PORTA: String(PORTA) }),
-  stdio: "ignore"
-});
-esperarMock(50).then(casosDoNavegador).catch(function (erro) {
+subirMock().then(casosDoNavegador).catch(function (erro) {
   falhas.push("mock/navegador: " + erro.message);
 }).then(function () {
   filho.kill();
