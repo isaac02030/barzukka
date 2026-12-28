@@ -112,10 +112,10 @@ fs.readdirSync(raiz).filter(function (n) { return /\.js$/.test(n) && n !== "api.
 });
 
 /* ---------- 4. Visual: a ajuda continua calma ---------- */
-var crise = semComentarios(ler("crise.html"));
+var crise = semComentarios(require("./pagina-inteira.js")("crise.html"));
 if (/\burso|btn-luz/.test(crise)) falhas.push("crise.html: sem urso e sem luz");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+if (sw.indexOf('CACHE = "nexus-v2-v134"') === -1) falhas.push("o cache não está em nexus-v2-v134");
 
 /* ---------- 5. Mock: crise não cria; contrato comum cria ---------- */
 function pedir(metodo, caminho, corpo, token) {

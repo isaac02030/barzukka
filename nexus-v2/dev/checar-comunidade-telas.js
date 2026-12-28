@@ -119,7 +119,7 @@ NOVAS_JS.forEach(function (n) {
   if (/\.supporters|supported_by\b|\.voters|who_supported/.test(js)) falhas.push(n + ": não se mostra quem apoiou");
 });
 NOVAS_HTML.forEach(function (n) {
-  var html = ler(n);
+  var html = require("./pagina-inteira.js")(n);
   if (!/<html lang="pt-BR">/.test(html)) falhas.push(n + " sem lang=pt-BR");
   if (!/localStorage\.getItem\("nexus_v2_token"\)[\s\S]*location\.replace\("\.\/"/.test(html)) falhas.push(n + ": sem login, vai para a entrada");
   if (/fonts\.googleapis|gstatic/.test(html)) falhas.push(n + " pede fonte de fora");
@@ -230,7 +230,7 @@ if (/var\(--(grad|glow-[a-z0-9]+|neon-[a-z]+)\)|#2DF2D0|#3DD8FF/i.test(css)) fal
 
 /* Cache. */
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+if (sw.indexOf('CACHE = "nexus-v2-v134"') === -1) falhas.push("o cache não está em nexus-v2-v134");
 NOVAS_JS.concat(NOVAS_HTML).forEach(function (n) {
   if (sw.indexOf('"./' + n + '"') === -1) falhas.push("sw.js sem " + n);
 });

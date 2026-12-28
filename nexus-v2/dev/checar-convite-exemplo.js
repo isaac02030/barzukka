@@ -27,7 +27,7 @@ daPagina.forEach(function (nome) {
 var dev = fs.readFileSync(path.join(__dirname, "convite-exemplo.js"), "utf8");
 if (dev.indexOf(frase) === -1) falhas.push("dev/convite-exemplo.js não tem o link fictício");
 
-var html = fs.readFileSync(path.join(raiz, "missao.html"), "utf8");
+var html = require("./pagina-inteira.js")("missao.html");
 if (html.indexOf("dev/convite-exemplo.js") === -1) falhas.push("a página não aponta o arquivo de desenvolvimento");
 if (html.indexOf('host === "localhost"') === -1 || html.indexOf('host === "127.0.0.1"') === -1) {
   falhas.push("o carregamento do link fictício não limita o host");

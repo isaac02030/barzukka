@@ -39,7 +39,7 @@ else {
 }
 
 var comJs = semComentarios(ler("comunidade.js"));
-var comHtml = ler("comunidade.html");
+var comHtml = require("./pagina-inteira.js")("comunidade.html");
 var css = ler("comunidade.css");
 
 /* O link é gerado de verdade, num contexto pequeno, para conferir o que sai. */
@@ -121,7 +121,7 @@ if (!/querySelector\('\[data-post="'/ .test(comJs)) falhas.push("compartilhar: f
 
 /* Sem conta, o link cai no login; com conta, nada de token na URL. */
 if (!/if \(!localStorage\.getItem\("nexus_v2_token"\)\) \{\s*location\.replace\("\.\/" \+ location\.search\);/.test(comHtml)) falhas.push("compartilhar: quem não tem conta precisa ver o login");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v134"') === -1) falhas.push("o cache não está em nexus-v2-v134");
 
 if (falhas.length) {
   console.error("FALHOU (" + falhas.length + "):\n- " + falhas.join("\n- "));

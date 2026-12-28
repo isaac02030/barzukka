@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://nexus-backend-production-3f61.up.railway.app http://localhost:3000; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Área da equipe — Nexus</title>
@@ -11,32 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Nexus">
-  <script>
-    (function () {
-      try {
-        if (!localStorage.getItem("nexus_v2_token")) {
-          location.replace("./" + location.search);
-          return;
-        }
-      } catch (erro) {
-        location.replace("./");
-        return;
-      }
-      var tema = "";
-      try {
-        var pedido = new URLSearchParams(location.search).get("tema");
-        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
-        else tema = localStorage.getItem("nexus_v2_tema") || "escuro";
-      } catch (erroTema) {
-        tema = "";
-      }
-      if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
-      else document.documentElement.setAttribute("data-theme", "dark");
-      var escuro = tema !== "claro";
-      var meta = document.getElementById("cor-da-barra");
-      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
-    })();
-  </script>
+  <script src="sessao-e-tema.js"></script>
   <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="base.css">

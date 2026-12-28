@@ -4,7 +4,7 @@
       de erro novas do servidor escrita no site; uma luz só («Enviar para os
       dois»); aceite sem luz e com a caixa desmarcada; aviso acima do campo;
       sem innerHTML; nada da pergunta guardado no aparelho; ?cenario= e
-      ?rede=off só em localhost; cache nexus-v2-v133 com os arquivos novos.
+      ?rede=off só em localhost; cache nexus-v2-v134 com os arquivos novos.
    2. O assistente.js de verdade num DOM falso (Hoje): Duo com par, Duo à
       espera, Duo + Solo, Rival, Solo, sem internet, interruptor desligado.
       Mutantes têm de reprovar.
@@ -26,6 +26,8 @@ var PORTA = 3191;
 var PORTA_SITE = 3192;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
+/* A política (CSP) barra <style> embutido; a folha entra pelo CSSOM, com o mesmo efeito. */
+function SOMAR_ESTILO(css) { var f = new CSSStyleSheet(); f.replaceSync(css); document.adoptedStyleSheets = document.adoptedStyleSheets.concat(f); }
 var argPrints = process.argv.indexOf("--prints");
 var PASTA_PRINTS = argPrints !== -1 ? process.argv[argPrints + 1] : "";
 
@@ -129,7 +131,7 @@ quer(!/localStorage|sessionStorage|indexedDB|caches\./.test(js), "grande-irmao-d
 quer(/window\.NEXUS_CENARIO = hostDeDesenvolvimento\(\) \? parametro\("cenario"\) : "";/.test(js), "?cenario= vale fora de localhost");
 quer(/var rede = hostDeDesenvolvimento\(\) \? parametro\("rede"\) : "";/.test(js), "?rede=off vale fora de localhost");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(sw.indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 ["grande-irmao-duo.html", "grande-irmao-duo.css", "grande-irmao-duo.js", "grande-irmao-duo-textos.js"].forEach(function (n) {
   quer(sw.indexOf('"./' + n + '"') !== -1, "sw.js não guarda " + n);
 });
@@ -658,7 +660,7 @@ async function casosDoNavegador() {
         var gl = await l.pagina.evaluate(lerGi);
         if (gl.notas[0].quem !== "Ana Carolina de Albuquerque Montenegro Vasconcelos perguntou") e.push("nome longo: " + gl.notas[0].quem);
         if (gl.scrollWidth > 195) e.push("nome longo a 200%: rolagem lateral " + gl.scrollWidth);
-        await l.pagina.addStyleTag({ content: ".nota-quem,.aviso-dupla{white-space:nowrap!important;overflow-wrap:normal!important}" });
+        await l.pagina.evaluate(SOMAR_ESTILO, ".nota-quem,.aviso-dupla{white-space:nowrap!important;overflow-wrap:normal!important}");
         if ((await l.pagina.evaluate(lerGi)).scrollWidth <= 195) e.push("o teste não reprovou o mutante do nome longo sem quebra a 200%");
         provas.estados.nomeLongo = gl;
         await l.contexto.close();

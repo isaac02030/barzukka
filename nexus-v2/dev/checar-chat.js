@@ -162,7 +162,7 @@ if (!/mensagens: false/.test(mdjs) || !/estado\.mensagens = !!\(avisos\.messages
 if (!/\{ messages: ligado === true \}/.test(ler("api.js"))) falhas.push("o interruptor usa a chave messages");
 
 /* ---------- Tela de ajuda e equipe ---------- */
-var crisePagina = ler("crise.html");
+var crisePagina = require("./pagina-inteira.js")("crise.html");
 if (!/de === "chat" && window\.NexusChat/.test(crisePagina) || !/voltarConversa/.test(crisePagina)) falhas.push("a ajuda mostra a linha do chat e «Voltar à conversa»");
 if (!/\^\[1-9\]\\\\d\{0,9\}\$/.test(crisePagina) && !/\[1-9\]\\d\{0,9\}/.test(crisePagina)) falhas.push("negado: a volta à conversa só aceita id de missão numérico");
 var equipe = semComentarios(ler("equipe.js"));
@@ -175,7 +175,7 @@ var sw = ler("sw.js");
 ["./conversa.html", "./conversa.css", "./conversa.js", "./chat-textos.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+if (sw.indexOf('CACHE = "nexus-v2-v134"') === -1) falhas.push("o cache não está em nexus-v2-v134");
 
 if (falhas.length) {
   console.log("FALHOU:\n- " + falhas.join("\n- "));

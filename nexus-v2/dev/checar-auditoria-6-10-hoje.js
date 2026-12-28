@@ -22,6 +22,8 @@ var PORTA = 3181;
 var PORTA_SITE = 3182;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
+/* A política (CSP) barra <style> embutido; a folha entra pelo CSSOM, com o mesmo efeito. */
+function SOMAR_ESTILO(css) { var f = new CSSStyleSheet(); f.replaceSync(css); document.adoptedStyleSheets = document.adoptedStyleSheets.concat(f); }
 var argPrints = process.argv.indexOf("--prints");
 var PASTA_PRINTS = argPrints !== -1 ? process.argv[argPrints + 1] : "";
 
@@ -42,7 +44,7 @@ function trecho(fonte, de, ate) {
 }
 
 /* ---------- 0. Estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 var dia30Js = ler("dia-30.js");
 var dia30Html = ler("dia-30.html");
 var ajustesHtml = ler("ajustes.html");
@@ -487,7 +489,7 @@ async function casosDoNavegador() {
           confereAjustes("Ajustes 200%" + (esc ? " escuro" : " claro"), await z.pagina.evaluate(lerAjustes), esc ? "escuro" : "claro");
           if (!esc) {
             /* Mutante: sem o fit-content, o ✓ sai da borda a 200%. */
-            await z.pagina.addStyleTag({ content: ".ajustes{max-width:129px}.tema-botoes .btn-tema{min-width:var(--target)!important}" });
+            await z.pagina.evaluate(SOMAR_ESTILO, ".ajustes{max-width:129px}.tema-botoes .btn-tema{min-width:var(--target)!important}");
             await z.pagina.evaluate(function () { document.getElementById("btn-tema-claro").setAttribute("aria-pressed", "true"); });
             var zm = await z.pagina.evaluate(lerAjustes);
             quer(!zm.claro.dentro, "o teste não reprovou o mutante (200%): ✓ fora da borda sem o fit-content");

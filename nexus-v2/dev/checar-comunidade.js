@@ -216,7 +216,7 @@ var comJs = semComentarios(ler("comunidade.js"));
 var eqHtml = ler("equipe.html");
 var eqJs = semComentarios(ler("equipe.js"));
 var css = ler("comunidade.css");
-var crise = ler("crise.html");
+var crise = require("./pagina-inteira.js")("crise.html");
 var sw = ler("sw.js");
 var todas = comHtml + comJs + eqHtml + eqJs + css;
 
@@ -281,7 +281,7 @@ if (!/de === "denuncia" && window\.NexusComunidade[\s\S]*TEXTOS\.denunciaCrise/.
 ["comunidade-textos.js", "comunidade.html", "comunidade.css", "comunidade.js", "equipe.html", "equipe.js"].forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+if (sw.indexOf('CACHE = "nexus-v2-v134"') === -1) falhas.push("o cache não está em nexus-v2-v134");
 
 /* A pasta antiga não muda neste trabalho. */
 if (!fs.existsSync(path.join(raiz, "..", "nexus"))) falhas.push("a pasta nexus/ sumiu");

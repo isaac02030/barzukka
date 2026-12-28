@@ -421,3 +421,15 @@ As checagens são `node nexus-v2/dev/checar-cantinho.js` e `node nexus-v2/dev/ch
 ### Ajuda de crise à vista (cache v132)
 
 Com a ajuda de crise aberta na conversa do Hoje, «Registrar o dia» solta do rodapé (hoje.css), para não tapar «Ver ajuda», e fica secundário (`tomDoRegistrar`) até ela fechar. Ir à ajuda e voltar mostra a frase de novo, uma vez: `nexus_v2_volta_hoje` fica só nesta aba (sessionStorage), com a hora, qual das duas frases e o número da conta; vale por 30 minutos e sai assim que o Hoje a lê. Nada do que a pessoa escreveu. Checagem: `node nexus-v2/dev/checar-ajuda-a-vista.js`.
+
+### Proteção CSP (cache v134)
+
+Cada página começa com uma política (`<meta http-equiv="Content-Security-Policy">`) que só deixa rodar código e estilo dos arquivos do próprio site e só deixa falar com o servidor do Nexus (e com `http://localhost:3000`, o servidor de mentira).
+
+- Não escreva `<script>`, `<style>`, `style="…"` nem `onclick="…"` numa página: o navegador bloqueia. Use um arquivo. Pelo JavaScript, `elemento.style.x = …` continua valendo.
+- `sessao-e-tema.js`, `tema-inicio.js`, `tema-offline.js` e os `*-inicio.js` ficam no `<head>`, antes dos estilos e sem `defer`: assim nada pisca.
+- Arquivo novo entra na lista do `sw.js`. Endereço novo (outro servidor, por exemplo) entra na política de todas as páginas e em `dev/checar-csp.js`.
+- `blob:` em imagens só existe na tela do Dia 30, por causa da imagem da lembrança.
+- A política por etiqueta não impede que outro site ponha o Nexus numa moldura (`frame-ancestors`): isso só vale em cabeçalho, e o GitHub Pages não deixa configurar.
+
+Confira com `node nexus-v2/dev/checar-csp.js`.

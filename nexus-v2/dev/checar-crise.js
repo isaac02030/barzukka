@@ -128,7 +128,7 @@ function conferir(html, cssBruto, sw) {
 
   /* ---------- Cache ---------- */
   if (sw.indexOf('"./crise.html"') === -1 || sw.indexOf('"./crise.css"') === -1) falhas.push("a tela de crise saiu do cache (precisa abrir sem internet)");
-  if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+  if (sw.indexOf('CACHE = "nexus-v2-v134"') === -1) falhas.push("o cache não está em nexus-v2-v134");
 
   /* ---------- 3. Abre sem login e sem internet ---------- */
   if (/location\.(replace|assign)\(|location\.href\s*=/.test(semComentarios(html))) falhas.push("a tela de crise não pode mandar ninguém para outra página ao abrir (precisa abrir sem login)");
@@ -141,7 +141,7 @@ function conferir(html, cssBruto, sw) {
   return falhas;
 }
 
-var html = ler("crise.html");
+var html = require("./pagina-inteira.js")("crise.html");
 var css = ler("crise.css");
 var sw = ler("sw.js");
 var falhas = conferir(html, css, sw);

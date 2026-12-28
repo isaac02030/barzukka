@@ -41,7 +41,7 @@ var FRASES = {
 var CONTATOS = ["tel:112", "tel:1411", "tel:+351808242424", "tel:+351213544545", "tel:+351912802669", "tel:+351963524660", "tel:192", "tel:188"];
 
 /* ---------- 1. Textos, contatos e tela sóbria ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 function carregarTextos(fonte) {
   var caixa = { window: {}, document: { querySelectorAll: function () { return []; } } };
   vm.runInNewContext(fonte, caixa);
@@ -53,7 +53,7 @@ function conferirFrases(T) {
 var fonteTextos = ler("comunidade-textos.js");
 conferirFrases(carregarTextos(fonteTextos)).forEach(function (k) { falhas.push("frase diferente da aprovada: " + k); });
 quer(conferirFrases(carregarTextos(fonteTextos.replace("Você não fez nada de errado.", "Você não fez nada errado."))).length === 1, "o teste não reprovou o mutante com a frase trocada");
-var crise = ler("crise.html");
+var crise = require("./pagina-inteira.js")("crise.html");
 function contatosIguais(html) {
   return CONTATOS.every(function (tel) { return html.indexOf('href="' + tel + '"') !== -1; }) && (html.match(/href="tel:/g) || []).length === CONTATOS.length;
 }
