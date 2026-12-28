@@ -289,7 +289,7 @@ var CASOS = {
     igual(e, "suspender quem criou", (await t.perguntar("comunidade-2", "Suspender conta")).slice(0, 35), "Suspender a conta de quem criou? A ");
     await t.p.click("#btn-confirmar");
     await t.p.waitForSelector('[data-item="comunidade-2"] .escondido-suspender .alerta');
-    igual(e, "esconder", await t.perguntar("comunidade-2", "Esconder"), "Esconder esta comunidade? Ela some das listas e não entra gente nova. Quem já participa continua. Dá para restaurar aqui. [btn-cancelar]");
+    igual(e, "esconder", await t.perguntar("comunidade-2", "Esconder"), "Esconder esta comunidade? Ela some das listas, não entra gente nova e ninguém publica nem comenta até você restaurar aqui. Quem já participa continua lendo e registrando o dia. [btn-cancelar]");
     await t.p.click("#btn-confirmar");
     await t.p.waitForSelector("#status-acao:not([hidden])");
     var depois = await item("comunidade-2");
@@ -373,7 +373,7 @@ async function prints() {
       var mock = await subirMock();
       var t = await abrir(mock, Object.assign({ conta: "com-missao", pagina: x[1], aquecer: "/api/community-missions/leitura" }, o[1]));
       var foto = function (nome) { return t.p.screenshot({ path: path.join(PASTA, x[0] + nome + "-" + o[0] + ".png") }); };
-      await t.p.waitForSelector(x[2] || "#maratona-escondida:not([hidden]), #comunidade-escondida:not([hidden])");
+      await t.p.waitForSelector(x[2] || "#maratona-escondida:not([hidden]), #motivo-post:not(:empty)");
       if (x[0] === "ranking") await t.p.$eval("#titulo-ranking", function (h) { h.scrollIntoView(); });
       await foto("");
       if (x[2] && x[0] !== "maratona-linha") {

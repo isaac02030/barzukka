@@ -489,7 +489,7 @@ function palavras(tipo, alvo) {
   }
   if (CONTEUDOS[alvo.tipo]) {
     var maratona = alvo.tipo === "maratona";
-    if (tipo === "esconder") return { titulo: maratona ? T.esconderMaratonaTitulo : T.esconderComunidadeTitulo, corpo: T.esconderCorpo, botao: T.esconder, feito: T.escondidaFeito };
+    if (tipo === "esconder") return { titulo: maratona ? T.esconderMaratonaTitulo : T.esconderComunidadeTitulo, corpo: maratona ? T.esconderMaratonaCorpo : T.esconderComunidadeCorpo, botao: T.esconder, feito: T.escondidaFeito };
     if (tipo === "ignorar") return { titulo: T.ignorarTitulo, corpo: alvo.tipo === "pessoa" ? T.ignorarPessoaCorpo : T.ignorarConteudoCorpo, botao: T.ignorar, feito: T.ignorado };
     return { titulo: maratona ? T.restaurarMaratonaTitulo : T.restaurarComunidadeTitulo, corpo: T.restaurarConteudoCorpo, botao: T.restaurar, feito: maratona ? T.maratonaRestaurada : T.comunidadeRestaurada };
   }
