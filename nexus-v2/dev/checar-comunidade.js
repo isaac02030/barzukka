@@ -244,7 +244,7 @@ if (/hidden_message|report_count|reports_count|\.reports\b/.test(comJs)) falhas.
 if (!/semIdade\(resultado\)\) return abrirIdade\(\)/.test(comJs)) falhas.push("o 403 de idade precisa mostrar o aviso");
 if (/\.username|user_id|reporter_id|\.reporter\b/.test(eqJs)) falhas.push("a área da equipe não pode mostrar autor nem quem denunciou");
 if (/denuncias-rotulo|adminDenuncias/.test(eqJs + css)) falhas.push("o rótulo solto «Denúncias» voltou");
-if (!/T\.apagarTitulo[\s\S]*T\.apagarCorpo/.test(eqJs) || !/aria-describedby="explica"/.test(eqHtml)) falhas.push("a confirmação precisa de título curto + corpo");
+if (!/T\.apagarTitulo[\s\S]*T\.apagarCorpo/.test(eqJs) || !/aria-describedby="explica explica-antes"/.test(eqHtml)) falhas.push("a confirmação precisa de título curto + corpo");
 if (!/\.motivo input \{[^}]*appearance: none;[^}]*border: 2px solid var\(--border\);/.test(css)) falhas.push("o radio precisa do contorno em --border (contraste medido)");
 if (!/document\.getElementById\("btn-cancelar"\)\.focus\(\)/.test(eqJs)) falhas.push("a confirmação começa com o foco em «Cancelar»");
 if (!/resultado\.status === 403\) return abrirNegado\(\)/.test(eqJs)) falhas.push("quem não é admin precisa da frase calma");
