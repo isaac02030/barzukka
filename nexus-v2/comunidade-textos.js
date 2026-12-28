@@ -96,6 +96,26 @@
     listaMudou: "A lista mudou. Confira de novo antes de decidir.",
     ignorarIndisponivel: "Ainda não dá para ignorar denúncias. Tente mais tarde.",
 
+    /* PROPOSTA (suspender conta, plano de moderação, parte 4). */
+    suspender: "Suspender conta",
+    suspenderTitulo: "Suspender a conta de quem escreveu?",
+    suspenderCorpo: "A pessoa não vai poder publicar, conversar nem participar com outras pessoas. O registro do dia e a ajuda continuam. Dá para reverter em “Contas suspensas”.",
+    suspenderFeita: "Conta suspensa. Código {codigo}. Falta decidir este item.",
+    suspenderJa: "Esta conta já estava suspensa. Código {codigo}. Falta decidir este item.",
+    suspenderAntes: "Quer suspender a conta também? Cancele e suspenda primeiro. Depois de apagar, não dá mais por aqui.",
+    suspenderEquipe: "A conta da equipe não pode ser suspensa.",
+    suspenderSemConta: "Não há mais conta para suspender. Falta decidir este item.",
+    suspensasTitulo: "Contas suspensas",
+    suspensasExplica: "A pessoa vê o mesmo código no aviso dela. Se ela escrever para você, procure o código aqui.",
+    suspensasVazio: "Nenhuma conta suspensa.",
+    suspensaEm: "Suspensa em {data}",
+    suspensasIndisponivel: "Suspender ainda não está disponível. Tente mais tarde.",
+    suspensasErro: "Não foi possível carregar as contas suspensas. Abra esta tela de novo.",
+    reverter: "Reverter",
+    reverterTitulo: "Reverter a suspensão?",
+    reverterCorpo: "A conta {codigo} volta a publicar, conversar e participar. O que foi apagado não volta.",
+    reverterFeita: "Suspensão revertida.",
+
     /* 503 (migração ainda não aplicada no servidor). */
     indisponivel: "Esta parte ainda não está disponível. Tente mais tarde.",
     tentarDeNovo: "Tentar de novo",

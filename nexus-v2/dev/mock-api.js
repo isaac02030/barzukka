@@ -4469,6 +4469,47 @@ function responderDenunciaIa(req, corpo) {
   });
 }
 
+/* Conta suspensa (PR 116 do servidor). Só do mock: POST /api/dev/suspender
+   { email, suspensa } liga e desliga. As rotas que outras pessoas veem dão 403;
+   crise vem antes. A lista e a frase são as de lib/suspension.js do servidor. */
+var contasSuspensasMock = {};
+var CODIGO_MOCK = "A1B2-C3D4-E5F6";
+var FRASE_SUSPENSA = "Sua conta está suspensa. Por enquanto, você não pode publicar, conversar nem participar com outras pessoas. Seu registro do dia e os contatos de ajuda continuam aqui. Se acha que foi um engano, escreva para nexusatendimento10@gmail.com com o código " + CODIGO_MOCK + ".";
+var NEGA_SUSPENSA = /^(POST \/api\/communities(\/[a-z0-9-]+\/(join|posts|posts\/\d+\/(comments|support|comments\/\d+\/support)))?|POST \/api\/community-missions\/[a-z0-9-]+(\/\d+\/join)?|POST \/api\/messages|POST \/api\/invites(\/accept)?|POST \/api\/assistant\/duo\/\d+\/ask|PUT \/api\/users\/(profile|me\/avatar)|POST \/api\/missions\/\d+\/(direction|weekdays))$/;
+
+/* A área da equipe: quem escreveu cada item, só para dar o mesmo código à mesma pessoa. */
+var AUTOR_DO_ITEM = { "post-21": "9F3A-61C0-7B2E", "comment-31": "9F3A-61C0-7B2E" };
+var suspensoesMock = null;
+function responderSuspensoes(req, url, corpo) {
+  var acesso = autorizar(req);
+  if (acesso.status !== 200) return negar(acesso);
+  if (acesso.email !== EMAIL_ADMIN) return { status: 403, dados: { error: MSG_SO_ADMIN } };
+  var cenario = nomeDoCenario(req);
+  if (cenario === "equipe-antigo") return { status: 404, dados: {} };
+  if (cenario === "equipe-suspender-503") return { status: 503, dados: { error: "Suspender ainda não está disponível: falta aplicar a migração 034 ou a 035.", code: "unavailable" } };
+  if (cenario === "equipe-suspender-erro") return { status: 500, dados: { error: "Não deu para concluir agora. Tente de novo daqui a pouco." } };
+  if (!suspensoesMock) suspensoesMock = cenario === "equipe-suspensas" ? [{ reference: "4D21-8E07-AA95", suspended_at: "2026-12-20T23:30:00.000Z" }] : [];
+  if (req.method === "GET") return { status: 200, dados: { suspensions: suspensoesMock } };
+  if (cenario === "equipe-erro-acao") return { status: 500, dados: { error: "Não deu para concluir agora. Tente de novo daqui a pouco." } };
+  if (req.method === "DELETE") {
+    var pedido = decodeURIComponent(url.split("/").pop());
+    var antes = suspensoesMock.length;
+    suspensoesMock = suspensoesMock.filter(function (s) { return s.reference !== pedido; });
+    if (antes === suspensoesMock.length) return { status: 404, dados: { error: "Não há conta suspensa com este código. Abra a lista de novo." } };
+    return { status: 200, dados: { reverted: true, reference: pedido } };
+  }
+  if (cenario === "equipe-suspender-admin") return { status: 403, dados: { error: "A conta da equipe não pode ser suspensa.", code: "admin_account" } };
+  var fila = { post: (escondidosDaEquipe || []).concat(visiveisDaEquipe || []), comment: comentariosDaEquipe || [] }[corpo.kind];
+  var noChat = corpo.kind === "message_report" && !chatResolvidas["denuncia-" + corpo.id];
+  if (cenario === "equipe-suspender-sem-conta" || !(noChat || (fila && fila.some(function (i) { return i.id === corpo.id; })))) {
+    return { status: 404, dados: { error: "Este item não está mais na lista de denúncias. Abra a lista de novo." } };
+  }
+  var codigo = AUTOR_DO_ITEM[corpo.kind + "-" + corpo.id] || "C0DE-0000-" + String(corpo.id).padStart(4, "0");
+  var ja = suspensoesMock.filter(function (s) { return s.reference === codigo; })[0];
+  if (!ja) suspensoesMock.unshift({ reference: codigo, suspended_at: new Date().toISOString() });
+  return { status: 200, dados: Object.assign({ suspended: true, already: !!ja }, ja || suspensoesMock[0]) };
+}
+
 var servidor = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {
     enviar(res, 204, {});
@@ -4476,6 +4517,21 @@ var servidor = http.createServer(function (req, res) {
   }
 
   var url = req.url.split("?")[0];
+  if (url === "/api/dev/suspender" && req.method === "POST") return lerCorpo(req).then(function (corpo) {
+    contasSuspensasMock[corpo.email] = corpo.suspensa === true;
+    enviar(res, 200, { ok: true });
+  });
+  if (url === "/api/users/admin/suspensions" || url.indexOf("/api/users/admin/suspensions/") === 0) return lerCorpo(req).then(function (corpo) {
+    var r = responderSuspensoes(req, url, corpo);
+    enviar(res, r.status, r.dados);
+  });
+  if (NEGA_SUSPENSA.test(req.method + " " + url)) {
+    var quem = autorizar(req);
+    if (quem.status === 200 && contasSuspensasMock[quem.email]) return lerCorpo(req).then(function (corpo) {
+      if (/não aguento mais viver/.test(JSON.stringify(corpo))) return enviar(res, 200, { saved: false, sent: false, crisis: true, crisis_level: "alto", message: "Nada foi enviado. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." });
+      enviar(res, 403, { error: FRASE_SUSPENSA, message: FRASE_SUSPENSA, code: "account_suspended", reference: CODIGO_MOCK, contact: "nexusatendimento10@gmail.com" });
+    });
+  }
   if (url === "/api/users/me/avatar") return responderDesenho(req, res);
   /* Só do mock: conta de teste com saldo e itens já em uso (checar-cantinho.js). */
   if (url === "/api/dev/cantinho" && req.method === "POST") return lerCorpo(req).then(function (corpo) {

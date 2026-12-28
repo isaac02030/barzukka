@@ -204,6 +204,74 @@ function nexusAjudaApareceu() {
   } catch (erroTela) {}
 }
 
+/* Conta suspensa (PR 116 do servidor): 403 com code "account_suspended".
+   O ÚNICO lugar que trata isso, para toda tela que publica, conversa ou
+   participa. Mostra a frase do servidor (com o código para citar no contato)
+   numa janela por cima, com a ajuda de crise à mão. A tela embaixo fica como
+   estava: o que a pessoa escreveu continua no campo. Login, Hoje, registro e
+   excluir a conta não recebem este 403, então nunca passam por aqui. */
+var NEXUS_CODIGO_SUSPENSA = "account_suspended";
+var nexusUltimoFoco = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("focusin", function (evento) {
+    if (evento.target && evento.target.closest && !evento.target.closest("#aviso-suspensa")) nexusUltimoFoco = evento.target;
+  });
+}
+
+function nexusAlertasNaTela() {
+  return Array.prototype.filter.call(document.querySelectorAll('.alerta, [role="alert"]'), nexusVisivel);
+}
+
+/* Chamado antes de a tela receber a resposta. Ela ainda vai mostrar o erro
+   comum («Não foi possível… Tente de novo»), que aqui seria falso: o aviso que
+   nasceu desta resposta sai, e fica só a janela. */
+function nexusAvisarSuspensa(texto) {
+  if (typeof document === "undefined") return;
+  var antes = nexusAlertasNaTela().map(function (el) { return { el: el, texto: el.textContent }; });
+  setTimeout(function () {
+    nexusAlertasNaTela().forEach(function (el) {
+      var ja = antes.some(function (a) { return a.el === el && a.texto === el.textContent; });
+      if (!ja) el.hidden = true;
+    });
+    nexusAbrirAvisoSuspensa(texto);
+  }, 0);
+}
+
+function nexusAbrirAvisoSuspensa(texto) {
+  var janela = document.getElementById("aviso-suspensa");
+  if (!janela) {
+    janela = document.createElement("dialog");
+    janela.id = "aviso-suspensa";
+    janela.className = "aviso-suspensa";
+    janela.setAttribute("aria-label", "Aviso sobre a sua conta");
+    janela.setAttribute("aria-describedby", "aviso-suspensa-texto");
+    var frase = document.createElement("p");
+    frase.id = "aviso-suspensa-texto";
+    var fechar = document.createElement("button");
+    fechar.type = "button";
+    fechar.id = "btn-suspensa-entendi";
+    fechar.className = "btn btn-primario";
+    fechar.textContent = "Entendi";
+    fechar.addEventListener("click", function () { janela.close(); });
+    var ajuda = document.createElement("a");
+    ajuda.className = "btn btn-texto";
+    ajuda.href = "crise.html" + nexusBuscaTema();
+    ajuda.textContent = "Precisa de ajuda agora?";
+    janela.append(frase, fechar, ajuda);
+    janela.addEventListener("close", function () {
+      var volta = janela.volta;
+      if (volta && volta.isConnected && !volta.disabled) volta.focus({ preventScroll: true });
+    });
+    document.body.appendChild(janela);
+  }
+  document.getElementById("aviso-suspensa-texto").textContent = texto;
+  if (janela.open) return;
+  janela.volta = nexusUltimoFoco;
+  janela.showModal();
+  document.getElementById("btn-suspensa-entendi").focus();
+  janela.scrollTop = 0;
+}
+
 function nexusRespostaDeAjuda(dados) {
   return !!dados && (dados.crisis === true || dados.source === "crisis" || (typeof dados.crisis_kind === "string" && dados.crisis_kind !== ""));
 }
@@ -573,6 +641,10 @@ async function nexusPedir(caminho, corpo, opcoes) {
   if (extras.auth && resposta.status === 503 && codigo === "auth_unavailable") {
     nexusAvisoDeSessao(NEXUS_TEXTO_SESSAO_INDISPONIVEL);
     return { ok: false, semRede: false, status: 503, erro: NEXUS_TEXTO_SESSAO_INDISPONIVEL, dados: dados, sessaoIndisponivel: true };
+  }
+  if (resposta.status === 403 && codigo === NEXUS_CODIGO_SUSPENSA && erro) {
+    nexusAvisarSuspensa(erro);
+    return { ok: false, semRede: false, status: 403, erro: erro, dados: dados, contaSuspensa: true };
   }
   if (!resposta.ok) {
     return { ok: false, semRede: false, status: resposta.status, erro: erro, dados: dados };
@@ -966,6 +1038,18 @@ var NexusApi = {
   },
   apagarMensagemDenunciada: function (id) {
     return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/delete-message"), {}, { metodo: "POST", auth: true });
+  },
+  /* Só admin: contas suspensas (PR 116). A lista traz só o código e a data.
+     Suspender manda o item denunciado; o servidor acha quem escreveu, e o item
+     tem de estar na fila: por isso suspender vem antes de apagar. */
+  contasSuspensas: function () {
+    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions"), null, { metodo: "GET", auth: true });
+  },
+  suspenderConta: function (tipo, id) {
+    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions"), { kind: tipo, id: id }, { metodo: "POST", auth: true });
+  },
+  reverterSuspensao: function (codigo) {
+    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions/" + encodeURIComponent(codigo)), null, { metodo: "DELETE", auth: true });
   },
   /* DELETE /api/users/me com { password } (PR 26). 200 { deleted: true };
      403 wrong_password ou admin_account; 400 password_required; 429. */

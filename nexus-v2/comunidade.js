@@ -1557,6 +1557,8 @@ async function publicar() {
   if (semIdade(resultado)) return abrirIdade();
   if (resultado.status === 429) return mostrarAviso(alerta, "falha", T.postLimite);
   if (tratouParticipacao(resultado, function (texto) { mostrarAviso(alerta, "falha", texto); })) return;
+  /* Conta suspensa: o aviso é do api.js; o campo e o texto ficam. */
+  if (resultado.contaSuspensa) return;
   if (resultado.status === 403) {
     /* O acesso mudou (missão encerrada, comunidade só leitura): mostra o motivo. */
     if (dados.code === "read_only") soLeitura = true;
