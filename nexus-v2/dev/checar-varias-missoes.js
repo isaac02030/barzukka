@@ -19,6 +19,8 @@ var PORTA = 3131;
 var PORTA_SITE = 3132;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
+/* A política (CSP) barra <style> embutido; a folha entra pelo CSSOM, com o mesmo efeito. */
+function SOMAR_ESTILO(css) { var f = new CSSStyleSheet(); f.replaceSync(css); document.adoptedStyleSheets = document.adoptedStyleSheets.concat(f); }
 
 function ler(nome) {
   return fs.readFileSync(path.join(raiz, nome), "utf8").replace(/\r\n/g, "\n");
@@ -31,7 +33,7 @@ function quer(ok, msg) {
 }
 
 /* ---------- 1. Textos e estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 var abas = semComentarios(ler("abas.js"));
 quer(/id: "missao",\s*href: "minhas-missoes\.html",\s*texto: "Missões"/.test(abas), "a aba não é «Missões» abrindo Minhas missões");
 var hojeJs = semComentarios(ler("hoje.js"));
@@ -285,7 +287,7 @@ async function casosDoNavegador() {
     var m3e = await medir(h3e);
     quer(m3e.scrollWidth <= 195, "Hoje 3 a 200%: rolagem lateral (" + m3e.scrollWidth + ")");
     quer(!m3e.pequenos.length, "Hoje 3 a 200%: alvos pequenos " + m3e.pequenos.join(", "));
-    await h3e.pagina.addStyleTag({ content: ".escolha-textos{flex:0 0 auto!important;white-space:nowrap!important}" });
+    await h3e.pagina.evaluate(SOMAR_ESTILO, ".escolha-textos{flex:0 0 auto!important;white-space:nowrap!important}");
     quer((await medir(h3e)).scrollWidth > 195, "o teste não reprovou o mutante com a linha sem quebra a 200%");
     await h3e.contexto.close();
 
@@ -399,7 +401,7 @@ async function casosDoNavegador() {
         /* O atalho de ajuda no topo (reunião 15) empurra o título para baixo;
            sem ele, o mutante volta a pôr a frase embaixo do urso. Até 340 px
            o urso some (#112, para não cobrir o atalho); o mutante o traz de volta. */
-        await hu.pagina.addStyleTag({ content: ".hoje-titulo{min-height:0!important} #link-ajuda{display:none!important} .tela-hoje .urso-hoje.urso{display:block!important}" });
+        await hu.pagina.evaluate(SOMAR_ESTILO, ".hoje-titulo{min-height:0!important} #link-ajuda{display:none!important} .tela-hoje .urso-hoje.urso{display:block!important}");
         quer(await hu.pagina.evaluate(sobrepoe), "o teste não reprovou o mutante com o urso por cima da frase");
       }
       await hu.contexto.close();

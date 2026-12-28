@@ -28,7 +28,7 @@ var checkinJs = ler("checkin.js");
 var dia30Js = ler("dia-30.js");
 var checkinCss = ler("checkin.css");
 var dia30Css = ler("dia-30.css");
-var criseHtml = ler("crise.html");
+var criseHtml = require("./pagina-inteira.js")("crise.html");
 
 quer(!/urso/i.test(checkinHtml), "checkin.html não leva urso (regra das telas de dados/consentimento)");
 quer(/class="urso-dia30/.test(dia30Html), "falta o urso no Dia 30");

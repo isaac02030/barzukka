@@ -36,7 +36,7 @@ function quer(ok, msg) { if (!ok) falhas.push(msg); }
 var html = ler("index.html");
 quer(html.split('<div class="urso-boas-vindas" id="urso-boas-vindas" aria-hidden="true"></div>').length === 2, "index.html: um lugar do urso, vazio e decorativo");
 quer(ler("privacidade.html").split("se alguém já entrou neste aparelho (só um sim, que continua depois de sair),").length === 2, "a Privacidade cita a marca «já entrou» uma vez");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 quer(JSON.parse(ler("manifest.webmanifest")).start_url === "./", "o app instalado abre no mesmo endereço de sempre");
 
 /* ---------- 2. Navegador ---------- */
@@ -423,17 +423,17 @@ CASOS.estreito = async function () {
 };
 
 var MUTANTES = [
-  { nome: "aparece com sessão", caso: "negados", arquivo: "index.html", de: 'localStorage.getItem("nexus_v2_token") || localStorage.getItem("nexus_v2_ja_entrou")', para: 'localStorage.getItem("nexus_v2_ja_entrou")' },
-  { nome: "ignora a marca", caso: "negados", arquivo: "index.html", de: ' || localStorage.getItem("nexus_v2_ja_entrou")', para: "" },
-  { nome: "ignora o #", caso: "negados", arquivo: "index.html", de: "if (location.hash) return false;", para: "" },
-  { nome: "ignora o convite", caso: "negados", arquivo: "index.html", de: '"nexus_v2_convite_pendente", ', para: "" },
-  { nome: "ignora o link de confirmar", caso: "negados", arquivo: "index.html", de: '"nexus_v2_confirmar_email", ', para: "" },
-  { nome: "ignora o aviso de sessão", caso: "negados", arquivo: "index.html", de: '"nexus_v2_aviso_login", ', para: "" },
-  { nome: "ignora a ajuda", caso: "ajuda", arquivo: "index.html", de: ', "nexus_v2_urso_parado"]', para: "]" },
-  { nome: "aparece quando não dá para ler", caso: "negados", arquivo: "index.html", de: "          return !!sessionStorage.getItem(chave);\n        });\n      } catch (erro) {\n        return false;", para: "          return !!sessionStorage.getItem(chave);\n        });\n      } catch (erro) {\n        return true;" },
-  { nome: "Entrar pisca antes", caso: "novo", arquivo: "index.html", de: 'if (window.nexusCabeBoasVindas()) document', para: "if (false) document" },
+  { nome: "aparece com sessão", caso: "negados", arquivo: "index-inicio.js", de: 'localStorage.getItem("nexus_v2_token") || localStorage.getItem("nexus_v2_ja_entrou")', para: 'localStorage.getItem("nexus_v2_ja_entrou")' },
+  { nome: "ignora a marca", caso: "negados", arquivo: "index-inicio.js", de: ' || localStorage.getItem("nexus_v2_ja_entrou")', para: "" },
+  { nome: "ignora o #", caso: "negados", arquivo: "index-inicio.js", de: "if (location.hash) return false;", para: "" },
+  { nome: "ignora o convite", caso: "negados", arquivo: "index-inicio.js", de: '"nexus_v2_convite_pendente", ', para: "" },
+  { nome: "ignora o link de confirmar", caso: "negados", arquivo: "index-inicio.js", de: '"nexus_v2_confirmar_email", ', para: "" },
+  { nome: "ignora o aviso de sessão", caso: "negados", arquivo: "index-inicio.js", de: '"nexus_v2_aviso_login", ', para: "" },
+  { nome: "ignora a ajuda", caso: "ajuda", arquivo: "index-inicio.js", de: ', "nexus_v2_urso_parado"]', para: "]" },
+  { nome: "aparece quando não dá para ler", caso: "negados", arquivo: "index-inicio.js", de: "      return !!sessionStorage.getItem(chave);\n    });\n  } catch (erro) {\n    return false;", para: "      return !!sessionStorage.getItem(chave);\n    });\n  } catch (erro) {\n    return true;" },
+  { nome: "Entrar pisca antes", caso: "novo", arquivo: "index-inicio.js", de: 'if (window.nexusCabeBoasVindas()) document', para: "if (false) document" },
   { nome: "tela vazia até o login.js", caso: "novo", arquivo: "login.css", de: "display: flex !important;", para: "display: flex;" },
-  { nome: "boas-vindas piscam para quem já entrou", caso: "negados", arquivo: "index.html", de: 'if (window.nexusCabeBoasVindas()) document', para: "if (true) document" },
+  { nome: "boas-vindas piscam para quem já entrou", caso: "negados", arquivo: "index-inicio.js", de: 'if (window.nexusCabeBoasVindas()) document', para: "if (true) document" },
   { nome: "a marca some ao sair", caso: "marca", arquivo: "api.js", de: ' && chave !== "nexus_v2_ja_entrou"', para: "" },
   { nome: "sair deixa chave para trás", caso: "limpeza", arquivo: "api.js", de: "    for (var i = 0; i < localStorage.length; i += 1) chaves.push(localStorage.key(i));\n    chaves.forEach(function (chave) {", para: "    for (var i = localStorage.length - 1; i >= 0; i -= 1) chaves.push(i);\n    chaves.forEach(function (n) { var chave = localStorage.key(n);" },
   { nome: "sair deixa chave da aba para trás", caso: "limpeza", arquivo: "api.js", de: "    for (var j = 0; j < sessionStorage.length; j += 1) chavesDaAba.push(sessionStorage.key(j));\n    chavesDaAba.forEach(function (chaveSessao) {", para: "    for (var j = sessionStorage.length - 1; j >= 0; j -= 1) chavesDaAba.push(j);\n    chavesDaAba.forEach(function (n) { var chaveSessao = sessionStorage.key(n);" },

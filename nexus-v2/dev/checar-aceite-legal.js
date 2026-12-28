@@ -160,13 +160,14 @@ var RESPONSAVEL = ((ler("termos.html").match(/Quem responde pelo Nexus: ([^,<]+)
 if (!RESPONSAVEL) falhas.push("termos.html: falta o responsável na seção 1");
 if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pessoa física) é o responsável") === -1) falhas.push("privacidade.html: o responsável não é o mesmo dos Termos");
 ["termos.html", "privacidade.html"].forEach(function (nome) {
-  var html = ler(nome);
+  var html = require("./pagina-inteira.js")(nome);
   if (!/<html lang="pt-BR">/.test(html)) falhas.push(nome + ": falta lang pt-BR");
   if (/faixa-rascunho/i.test(html)) falhas.push(nome + ": a faixa de rascunho já não deve aparecer");
   if ((html.match(/<h1[\s>]/g) || []).length !== 1) falhas.push(nome + ": precisa de um h1 só");
   if (/api\.js|login\.js|nexus_v2_token/.test(html)) falhas.push(nome + ": a página não pode depender de login");
   if (/<form|type="checkbox"|<button/.test(html)) falhas.push(nome + ": a página de leitura não tem botão de aceitar");
-  if (/https?:\/\//.test(html)) falhas.push(nome + ": não carrega nada de fora");
+  /* A política (CSP) cita o endereço do servidor; quem a confere é o checar-csp.js. */
+  if (/https?:\/\//.test(html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, ""))) falhas.push(nome + ": não carrega nada de fora");
   var enderecos = html.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g) || [];
   if (!enderecos.length || enderecos.some(function (e) { return e !== CONTATO; })) falhas.push(nome + ": o único e-mail é o de privacidade (dados-textos.js)");
   if (html.indexOf('<a href="mailto:' + CONTATO + '">' + CONTATO + "</a>") === -1) falhas.push(nome + ": o e-mail de privacidade é um link mailto:");
@@ -211,7 +212,7 @@ var privacidadeMemoria = ler("privacidade.html");
 });
 if (privacidadeMemoria.indexOf("A IA (OpenAI) não recebe suas notas.") !== -1) falhas.push("privacidade.html: sobrou a frase antiga sobre a IA não receber notas");
 /* Contatos de ajuda nos Termos: os mesmos números aprovados da tela de crise. */
-var crise = ler("crise.html");
+var crise = require("./pagina-inteira.js")("crise.html");
 ["188", "192", "112"].forEach(function (n) {
   if (ler("termos.html").indexOf(n) === -1) falhas.push("termos.html: falta o número " + n);
   if (crise.indexOf('tel:' + n) === -1) falhas.push("o número " + n + " não está na tela de crise aprovada");

@@ -15,6 +15,8 @@ var PORTA = 3121;
 var PORTA_SITE = 3122;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
+/* A política (CSP) barra <style> embutido; a folha entra pelo CSSOM, com o mesmo efeito. */
+function SOMAR_ESTILO(css) { var f = new CSSStyleSheet(); f.replaceSync(css); document.adoptedStyleSheets = document.adoptedStyleSheets.concat(f); }
 
 function ler(nome) {
   return fs.readFileSync(path.join(raiz, nome), "utf8").replace(/\r\n/g, "\n");
@@ -28,7 +30,7 @@ function quer(ok, msg) {
 
 /* ---------- 1. Textos e estrutura ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(sw.indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 
 var hoje = ler("hoje.html");
 var assistente = semComentarios(ler("assistente.js"));
@@ -52,7 +54,7 @@ quer(semComentarios(ler("criar-comunidade.js")).indexOf('resultado.erro.replace(
 quer(ler("privacidade.html").indexOf("até 280 caracteres") !== -1, "Privacidade mudou: não era para mexer");
 quer(merito.indexOf("Pontos de esforço e moedas") === -1 && merito.indexOf("pontosEMoedas") === -1, "item 4: a linha «Pontos de esforço e moedas» voltou");
 
-var crise = ler("crise.html");
+var crise = require("./pagina-inteira.js")("crise.html");
 var criseCss = ler("crise.css");
 quer(/\.btn-ligar span \{[^}]*white-space: nowrap;/.test(criseCss), "item 6: o número de crise pode partir (falta white-space: nowrap)");
 /* Item 6 é só visual: os contatos continuam os mesmos. */
@@ -217,7 +219,7 @@ async function casosDoNavegador() {
       quer(m.scrollWidth <= 195, nome + " a 200%: rolagem lateral (" + m.scrollWidth + " px em 195)");
       quer(!t.erros.length, nome + ": erro de script " + t.erros.join("; "));
       if (mutante) {
-        await t.pagina.addStyleTag({ content: mutante });
+        await t.pagina.evaluate(SOMAR_ESTILO, mutante);
         await t.pagina.waitForTimeout(50);
         var mm = await t.pagina.evaluate(medirTela);
         quer(mm.scrollWidth > 195, nome + ": o teste não reprovou o mutante sem a regra estreita");
@@ -259,7 +261,7 @@ async function casosDoNavegador() {
     var rotulos = await md.pagina.evaluate(palavrasCabem);
     quer(rotulos.length === 3, "item 2: Meus dados não mostrou os 3 interruptores (" + rotulos.length + ")");
     rotulos.forEach(function (r) { quer(r.cabe, "item 2: «" + r.texto + "» parte palavra no meio a 200%"); });
-    await md.pagina.addStyleTag({ content: ".interruptor{flex-direction:row!important}.interruptor-textos{width:auto!important;flex:0 0 65px!important}" });
+    await md.pagina.evaluate(SOMAR_ESTILO, ".interruptor{flex-direction:row!important}.interruptor-textos{width:auto!important;flex:0 0 65px!important}");
     var rotulosMut = await md.pagina.evaluate(palavrasCabem);
     quer(rotulosMut.some(function (r) { return !r.cabe; }), "item 2: o teste não reprovou o mutante com o trilho ao lado do rótulo");
     await md.contexto.close();
@@ -281,7 +283,7 @@ async function casosDoNavegador() {
         quer(n.dentro, "item 6 (" + largura + " px): «" + n.texto + "» passa da borda do botão");
       });
       if (largura === 195) {
-        await cr.pagina.addStyleTag({ content: ".btn-ligar span{white-space:normal!important}" });
+        await cr.pagina.evaluate(SOMAR_ESTILO, ".btn-ligar span{white-space:normal!important}");
         var mut = await cr.pagina.evaluate(function () {
           return Array.from(document.querySelectorAll(".btn-ligar span")).some(function (s) {
             return s.getBoundingClientRect().height > (parseFloat(getComputedStyle(s).lineHeight) || 99) * 1.5;
@@ -324,7 +326,7 @@ async function casosDoNavegador() {
       if (a.atual) quer(a.traco, "item 5: a aba ativa só muda de cor a 200%");
       if (a.atual) quer(!a.luzEmCima, "item 5: no escuro a 200% a aba ativa tem dois sinais (barra de luz em cima e traço)");
     });
-    await ab.pagina.addStyleTag({ content: ".aba{flex:1 1 auto!important;min-width:0!important}.aba span{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;margin:0!important}" });
+    await ab.pagina.evaluate(SOMAR_ESTILO, ".aba{flex:1 1 auto!important;min-width:0!important}.aba span{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;margin:0!important}");
     var abasMut = await ab.pagina.evaluate(lerAbas);
     quer(abasMut.some(function (a) { return a.largura < 44; }), "item 5: o teste não reprovou o mutante com rótulos a 200%");
     await ab.contexto.close();

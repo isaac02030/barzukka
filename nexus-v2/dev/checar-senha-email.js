@@ -84,7 +84,7 @@ var SPEC = {
 Object.keys(SPEC).forEach(function (k) { quer(T[k] === SPEC[k], "frase da spec mudou: " + k + " (" + T[k] + ")"); });
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 ["confirmar-email.html", "nova-senha.html"].forEach(function (nome) {
-  var h = ler(nome);
+  var h = require("./pagina-inteira.js")(nome);
   var head = h.slice(0, h.indexOf("</head>"));
   quer(h.split(LINK).length === 2, nome + ": atalho de ajuda");
   quer(/<meta name="referrer" content="no-referrer">/.test(head), nome + ": referrer no-referrer");
@@ -97,7 +97,7 @@ var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise
   quer(h.indexOf('class="abas"') === -1 && h.indexOf("abas.js") === -1, nome + ": sem abas");
   quer(!/console\.|localStorage\.setItem/.test(head), nome + ": o token nunca vai para log nem localStorage");
 });
-quer(ler("nova-senha.html").indexOf("sessionStorage") === -1 || !/sessionStorage\.setItem/.test(ler("nova-senha.html")), "nova-senha: o token não vai para o sessionStorage");
+quer(require("./pagina-inteira.js")("nova-senha.html").indexOf("sessionStorage") === -1 || !/sessionStorage\.setItem/.test(require("./pagina-inteira.js")("nova-senha.html")), "nova-senha: o token não vai para o sessionStorage");
 ["confirmar-email.js", "nova-senha.js", "senha-email-textos.js"].forEach(function (nome) {
   quer(!/console\.|localStorage\.setItem|location\.hash\s*=/.test(ler(nome)), nome + ": sem log, sem localStorage, sem pôr o token na barra");
 });
@@ -108,9 +108,9 @@ quer(/esqueciSenha: function \(email\) \{\n\s*return nexusPedir\(caminhoComCenar
 quer(/novaSenhaPorEmail: function \(token, senha\) \{\n\s*return nexusPedir\(caminhoComCenario\("\/api\/users\/reset-password"\), \{ token: token, password: senha \}\);/.test(api), "api.js: a nova senha vai sem o cartão e o token só no corpo");
 /* Push: depois de entrar de novo, o site reinscreve o aparelho em silêncio. */
 quer(/guardarSessao\(resultado\.dados\)[\s\S]{0,400}await nexusGarantirAvisos\(\)/.test(ler("login.js")), "login.js: depois de entrar, reinscreve o push (nexusGarantirAvisos)");
-quer(/\nif \(!NEXUS_SEM_SESSAO_AQUI\) nexusGarantirAvisos\(\);\n/.test(api) && /NEXUS_PAGINA_SEM_SESSAO = true/.test(ler("nova-senha.html")) && ler("confirmar-email.html").indexOf("NEXUS_PAGINA_SEM_SESSAO") === -1, "api.js: cada tela com sessão confere a inscrição do push (menos nova-senha.html)");
+quer(/\nif \(!NEXUS_SEM_SESSAO_AQUI\) nexusGarantirAvisos\(\);\n/.test(api) && /NEXUS_PAGINA_SEM_SESSAO = true/.test(require("./pagina-inteira.js")("nova-senha.html")) && require("./pagina-inteira.js")("confirmar-email.html").indexOf("NEXUS_PAGINA_SEM_SESSAO") === -1, "api.js: cada tela com sessão confere a inscrição do push (menos nova-senha.html)");
 var sw = ler("sw.js");
-quer(sw.indexOf('var CACHE = "nexus-v2-v133";') !== -1, "sw.js: cache v124");
+quer(sw.indexOf('var CACHE = "nexus-v2-v134";') !== -1, "sw.js: cache v124");
 ["confirmar-email.html", "confirmar-email.js", "nova-senha.html", "nova-senha.js", "senha-email.css", "senha-email-textos.js"].forEach(function (f) {
   quer(sw.indexOf('"./' + f + '"') !== -1, "sw.js: pré-guarda " + f);
 });
@@ -867,17 +867,17 @@ var MUTANTES = [
   { nome: "nova senha confere o aceite", arquivo: "api.js", de: "if (!NEXUS_SEM_SESSAO_AQUI) nexusConferirAceite();", para: "nexusConferirAceite();", casos: ["revisao"], parte: "sessao" },
   { nome: "o app volta sempre à confirmação", arquivo: "login.js", de: "    if (!jaVoltou) {", para: "    if (true) {", casos: ["revisao"], parte: "saida" },
   { nome: "«Ir para Hoje» deixa o token", arquivo: "confirmar-email.js", de: '    document.getElementById("link-sair-hoje").addEventListener("click", apagarToken);', para: "", casos: ["revisao"], parte: "saida" },
-  { nome: "confirmar sem tratar o link na mesma aba", arquivo: "confirmar-email.html", de: '      window.addEventListener("hashchange", function () {\n        if (ler())', para: '      window.addEventListener("nada", function () {\n        if (ler())', casos: ["revisao"], parte: "mesmaAba" },
-  { nome: "nova senha sem tratar o link na mesma aba", arquivo: "nova-senha.html", de: '      window.addEventListener("hashchange", function () {\n        if (!ler()) return;', para: '      window.addEventListener("nada", function () {\n        if (!ler()) return;', casos: ["revisao"], parte: "mesmaAba" },
+  { nome: "confirmar sem tratar o link na mesma aba", arquivo: "confirmar-email-inicio.js", de: '  window.addEventListener("hashchange", function () {\n    if (ler())', para: '  window.addEventListener("nada", function () {\n    if (ler())', casos: ["revisao"], parte: "mesmaAba" },
+  { nome: "nova senha sem tratar o link na mesma aba", arquivo: "nova-senha-inicio.js", de: '  window.addEventListener("hashchange", function () {\n    if (!ler()) return;', para: '  window.addEventListener("nada", function () {\n    if (!ler()) return;', casos: ["revisao"], parte: "mesmaAba" },
   { nome: "enviado sem o caminho da chave", arquivo: "index.html", de: '<a href="#usar-chave" id="pedido-usar-chave"', para: '<a hidden href="#usar-chave" id="pedido-usar-chave"', casos: ["revisao"], parte: "enviado" },
-  { nome: "o token fica na barra", arquivo: "confirmar-email.html", de: 'try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}\n        if (m) { try { sessionStorage', para: 'if (m) { try { sessionStorage', casos: ["confirmar"] },
-  { nome: "o token vai para o localStorage", arquivo: "confirmar-email.html", de: 'if (m) { try { sessionStorage.setItem("nexus_v2_confirmar_email", m[1]);', para: 'if (m) { try { localStorage.setItem("nexus_v2_confirmar_email", m[1]); sessionStorage.setItem("nexus_v2_confirmar_email", m[1]);', casos: ["confirmar"] },
+  { nome: "o token fica na barra", arquivo: "confirmar-email-inicio.js", de: 'try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}\n    if (m) { try { sessionStorage', para: 'if (m) { try { sessionStorage', casos: ["confirmar"] },
+  { nome: "o token vai para o localStorage", arquivo: "confirmar-email-inicio.js", de: 'if (m) { try { sessionStorage.setItem("nexus_v2_confirmar_email", m[1]);', para: 'if (m) { try { localStorage.setItem("nexus_v2_confirmar_email", m[1]); sessionStorage.setItem("nexus_v2_confirmar_email", m[1]);', casos: ["confirmar"] },
   { nome: "confirma sozinho ao abrir", arquivo: "confirmar-email.js", de: '      mostrarVista("pronto");\n    }', para: '      mostrarVista("pronto");\n      confirmar();\n    }', casos: ["confirmar"] },
   { nome: "o login apaga o token de confirmar", arquivo: "login.js", de: "nexusLimparSessao([CHAVE_CONVITE_PENDENTE, NEXUS_CHAVE_CONFIRMAR_EMAIL]);", para: "nexusLimparSessao([CHAVE_CONVITE_PENDENTE]);", casos: ["confirmar"] },
   { nome: "o 401 apaga o token de confirmar", arquivo: "api.js", de: "nexusLimparSessao([NEXUS_CHAVE_CONFIRMAR_EMAIL]);", para: "nexusLimparSessao();", casos: ["confirmar"] },
   { nome: "o 400 deixa o token na aba", arquivo: "confirmar-email.js", de: "    if (r.status === 400) {\n      apagarToken();", para: "    if (r.status === 400) {", casos: ["confirmar"] },
-  { nome: "nova senha guarda o token na aba", arquivo: "nova-senha.html", de: "        if (m) token = m[1];", para: '        if (m) { token = m[1]; try { sessionStorage.setItem("nexus_v2_nova", m[1]); } catch (e) {} }', casos: ["novaSenha"] },
-  { nome: "nova senha deixa a função na janela", arquivo: "nova-senha.html", de: "        try { delete window.nexusLerTokenNovaSenha; } catch (e) { window.nexusLerTokenNovaSenha = undefined; }", para: "", casos: ["novaSenha"] },
+  { nome: "nova senha guarda o token na aba", arquivo: "nova-senha-inicio.js", de: "    if (m) token = m[1];", para: '    if (m) { token = m[1]; try { sessionStorage.setItem("nexus_v2_nova", m[1]); } catch (e) {} }', casos: ["novaSenha"] },
+  { nome: "nova senha deixa a função na janela", arquivo: "nova-senha-inicio.js", de: "    try { delete window.nexusLerTokenNovaSenha; } catch (e) { window.nexusLerTokenNovaSenha = undefined; }", para: "", casos: ["novaSenha"] },
   { nome: "nova senha sem conferir se são iguais", arquivo: "nova-senha.js", de: "    if (confirma.value !== senha.value) {", para: "    if (false) {", casos: ["novaSenha"] },
   { nome: "nova senha não apaga a sessão do aparelho", arquivo: "nova-senha.js", de: "      if (temSessao()) {\n        try {\n          await nexusComLimite(nexusSairDaConta(), LIMITE_SAIR_MS);\n        } catch (erroSair) {}\n      }\n      nexusLimparSessao();\n", para: "", casos: ["novaSenha"] },
   { nome: "esqueci manda e-mail errado", arquivo: "login.js", de: "  if (problemaDoEmail(email.value)) {\n    definirErro(email, erroEmail, T.emailInvalido);", para: "  if (false) {\n    definirErro(email, erroEmail, T.emailInvalido);", casos: ["esqueci"] },

@@ -11,7 +11,7 @@ function ler(nome) {
   return fs.readFileSync(path.join(raiz, nome), "utf8").replace(/\r\n/g, "\n");
 }
 var login = ler("login.js");
-var html = ler("index.html");
+var html = require("./pagina-inteira.js")("index.html");
 var css = ler("login.css");
 var falhas = [];
 

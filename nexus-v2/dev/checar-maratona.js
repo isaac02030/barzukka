@@ -16,6 +16,8 @@ var spawn = require("child_process").spawn;
 var PORTA = 3101;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
+/* A política (CSP) barra <style> embutido; a folha entra pelo CSSOM, com o mesmo efeito. */
+function SOMAR_ESTILO(css) { var f = new CSSStyleSheet(); f.replaceSync(css); document.adoptedStyleSheets = document.adoptedStyleSheets.concat(f); }
 
 function ler(nome) {
   return fs.readFileSync(path.join(raiz, nome), "utf8").replace(/\r\n/g, "\n");
@@ -39,7 +41,7 @@ var sw = ler("sw.js");
 var jsSemComentarios = semComentarios(js);
 
 /* ---------- Estrutura e cache ---------- */
-if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+if (sw.indexOf('CACHE = "nexus-v2-v134"') === -1) falhas.push("o cache não está em nexus-v2-v134");
 NOVOS.forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });
@@ -388,7 +390,7 @@ async function casosDoNavegador() {
       }
     });
     /* Mutante: a mesma marca feita, sem a regra que pinta o quadrado. */
-    await pagina.addStyleTag({ content: ".trilha-maratona .s-f i { background: var(--bg) !important; border-color: var(--bg) !important; }" });
+    await pagina.evaluate(SOMAR_ESTILO, ".trilha-maratona .s-f i { background: var(--bg) !important; border-color: var(--bg) !important; }");
     var mutante = await lerMarcas();
     if (pintadas(mutante) === mutante.length) falhas.push("o teste não reprovou o mutante sem a marca do dia feito");
     await contexto.close();

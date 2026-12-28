@@ -34,7 +34,7 @@ var missaoCss = semComentarios(ler("missao.css"));
 var comunidadesHtml = semComentarios(ler("comunidades.html"));
 var comunidadesJs = semComentarios(ler("comunidades.js"));
 var comunidadeHtml = semComentarios(ler("comunidade.html"));
-var novaHtml = semComentarios(ler("novo-titulo.html"));
+var novaHtml = semComentarios(require("./pagina-inteira.js")("novo-titulo.html"));
 var novaCss = semComentarios(ler("novo-titulo.css"));
 var novaJs = semComentarios(ler("novo-titulo.js"));
 var helperJs = semComentarios(ler("titulo-novo.js"));
@@ -98,7 +98,7 @@ Object.keys(comAtiva).forEach(function (nome) {
   var ativas = fonte.match(/NexusAbas\.(?:montar|iniciar)\("(?:hoje|missao|comunidade|ajustes)"\)/g) || [];
   quer(ativas.length <= 1, nome + ": mais de uma aba ativa na mesma tela");
 });
-quer(ler("recuperacao.html").indexOf('NexusAbas.iniciar("hoje")') !== -1, "recuperação: aba ativa errada");
+quer(require("./pagina-inteira.js")("recuperacao.html").indexOf('NexusAbas.iniciar("hoje")') !== -1, "recuperação: aba ativa errada");
 
 /* ---------- 4. Portas antigas fora; «Meu mérito» em Ajustes (Isaac, 23/12) e dentro de cada comunidade ---------- */
 quer(hojeHtml.indexOf("link-comunidades") === -1 && hojeJs.indexOf("link-comunidades") === -1, "o atalho do Hoje precisa sair");
@@ -195,7 +195,7 @@ if (funcaoApi && funcaoSaida) {
   quer(restantes.join(",") === "nexus_v2_tema", "Sair: devia ficar só o tema, ficou " + restantes.join(","));
   quer(Object.keys(ctxSaida.sessionStorage.dados).length === 0, "Sair: sobrou chave na sessão");
 }
-quer(sw.indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(sw.indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 ["ajustes.html", "ajustes.js", "hoje.html", "hoje.js", "missao.html", "missao.css", "checkin.html", "checkin.js", "dia-dificil.html", "dia-dificil.js", "comunidade.html", "comunidade.js", "comunidades.html", "comunidades.js", "novo-titulo.html", "novo-titulo.css", "novo-titulo.js", "titulo-novo.js", "comunidade-textos.js", "icons/urso-contente-claro.svg"].forEach(function (nome) {
   quer(sw.indexOf('"./' + nome + '"') !== -1, "sw.js sem " + nome);
 });

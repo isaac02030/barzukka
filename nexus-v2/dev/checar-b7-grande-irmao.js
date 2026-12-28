@@ -4,7 +4,7 @@
    missão aberta no Hoje é Duo/Rival, ou nenhuma Solo tem dia hoje, a tela
    mostra «O Grande Irmão acompanha as suas missões Solo.».
    1. Estrutura: a frase aprovada uma vez, logo depois de «Falando sobre»,
-      escondida por padrão; cache nexus-v2-v133; sem innerHTML.
+      escondida por padrão; cache nexus-v2-v134; sem innerHTML.
    2. O assistente.js de verdade num DOM falso: 1 Solo livre + 1 Duo com dia;
       2 Solo (uma livre); só Duo; 1 Solo normal; mais casos negados. Mutantes
       (a escolha antiga, frase sempre escondida, frase sempre à vista, sem a
@@ -23,6 +23,8 @@ var PORTA = 3171;
 var PORTA_SITE = 3172;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
+/* A política (CSP) barra <style> embutido; a folha entra pelo CSSOM, com o mesmo efeito. */
+function SOMAR_ESTILO(css) { var f = new CSSStyleSheet(); f.replaceSync(css); document.adoptedStyleSheets = document.adoptedStyleSheets.concat(f); }
 var FRASE = "O Grande Irmão acompanha as suas missões Solo.";
 var argPrints = process.argv.indexOf("--prints");
 var PASTA_PRINTS = argPrints !== -1 ? process.argv[argPrints + 1] : "";
@@ -41,7 +43,7 @@ function quer(ok, msg) {
 var html = ler("hoje.html");
 var htmlLimpo = semComentarios(html);
 var fonte = ler("assistente.js");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 quer((htmlLimpo.split(FRASE).length - 1) === 1, "a frase aprovada não aparece uma vez no hoje.html");
 quer(/<p class="assistente-so-solo" id="assistente-so-solo" hidden>O Grande Irmão acompanha as suas missões Solo\.<\/p>/.test(htmlLimpo), "a frase não está escondida por padrão no #assistente-so-solo");
 var iSobre = htmlLimpo.indexOf('id="assistente-sobre"');
@@ -371,7 +373,7 @@ async function casosDoNavegador() {
       quer(m2.scrollWidth <= 195, "200%" + (escuro ? " escuro" : "") + ": rolagem lateral (" + m2.scrollWidth + ")");
       quer(m2.frase === FRASE, "200%" + (escuro ? " escuro" : "") + ": a frase sumiu");
       if (!escuro) {
-        await e2.pagina.addStyleTag({ content: ".assistente-so-solo{white-space:nowrap!important;overflow-wrap:normal!important}" });
+        await e2.pagina.evaluate(SOMAR_ESTILO, ".assistente-so-solo{white-space:nowrap!important;overflow-wrap:normal!important}");
         quer((await e2.pagina.evaluate(lerTela)).scrollWidth > 195, "o teste não reprovou o mutante com a frase sem quebra a 200%");
       }
       await e2.contexto.close();

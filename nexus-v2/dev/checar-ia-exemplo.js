@@ -29,7 +29,7 @@ daPagina.forEach(function (nome) {
 var dev = fs.readFileSync(path.join(__dirname, "ia-exemplo.js"), "utf8");
 if (dev.indexOf(frase) === -1) falhas.push("dev/ia-exemplo.js não tem o exemplo");
 
-var html = fs.readFileSync(path.join(raiz, "grande-irmao.html"), "utf8");
+var html = require("./pagina-inteira.js")("grande-irmao.html");
 if (html.indexOf("dev/ia-exemplo.js") === -1) falhas.push("a página não aponta o arquivo de desenvolvimento");
 if (html.indexOf('host === "localhost"') === -1 || html.indexOf('host === "127.0.0.1"') === -1) {
   falhas.push("o carregamento do exemplo não limita o host");

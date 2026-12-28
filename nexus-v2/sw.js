@@ -1,11 +1,24 @@
 /* Service worker simples do v2.
    Só guarda os arquivos desta pasta. Não mexe no cache do app antigo
    e não guarda pedidos da API (login, cadastro e missão precisam da rede). */
-var CACHE = "nexus-v2-v133";
+var CACHE = "nexus-v2-v134";
 var ARQUIVOS = [
   "./",
   "./index.html",
   "./offline.html",
+  "./tema-inicio.js",
+  "./sessao-e-tema.js",
+  "./confirmar-email-inicio.js",
+  "./conta-excluida.js",
+  "./crise.js",
+  "./grande-irmao-inicio.js",
+  "./index-inicio.js",
+  "./nova-senha-inicio.js",
+  "./tema-offline.js",
+  "./recuperacao-inicio.js",
+  "./recuperacao.js",
+  "./carregar-ia-exemplo.js",
+  "./carregar-convite-exemplo.js",
   "./onboarding.html",
   "./onboarding.css",
   "./onboarding.js",

@@ -43,7 +43,7 @@ quer(!/dificil|difícil|falta|livre\(|note|minimum|partner|why_/i.test(js), "lem
 var CONTENTE = (ler("urso.js").match(/contente: \{\s*degrade[^\n]*\n\s*desenho: '(<svg.*?<\/svg>)'/) || [])[1] || "";
 quer(CONTENTE && ler("lembranca.js").indexOf("var URSO = '" + CONTENTE + "';") !== -1, "o urso da lembrança não é, letra por letra, o contente de urso.js");
 quer(ler("sw.js").indexOf('"./lembranca.js"') !== -1, "sw.js: falta lembranca.js para abrir sem internet");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 var htmlDia = ler("dia-30.html");
 quer(htmlDia.indexOf('id="link-ajuda"') < htmlDia.indexOf('id="lembranca"'), "⚠️ a ajuda vem antes da lembrança");
 quer(htmlDia.indexOf('id="ritmo"') < htmlDia.indexOf('id="lembranca"') && htmlDia.indexOf('id="lembranca"') < htmlDia.indexOf('id="link-outra-missao"'), "a lembrança fica depois da frase final e antes de «Começar outra missão»");
@@ -238,7 +238,13 @@ function estado(t) {
 function impressao(t) {
   return t.pagina.evaluate(async function () {
     var img = document.querySelector("#lembranca-previa img");
-    var dados = await (await fetch(img.src)).arrayBuffer();
+    /* Os pontos vêm do canvas: a política (CSP) barra fetch de blob:. */
+    var tela = document.createElement("canvas");
+    await img.decode();
+    tela.width = img.naturalWidth; tela.height = img.naturalHeight;
+    var pincel = tela.getContext("2d");
+    pincel.drawImage(img, 0, 0);
+    var dados = pincel.getImageData(0, 0, tela.width, tela.height).data;
     var soma = await crypto.subtle.digest("SHA-256", dados);
     return Array.from(new Uint8Array(soma)).map(function (b) { return b.toString(16); }).join("-");
   });
@@ -418,7 +424,10 @@ CASOS.urso = async function () {
   var e = [];
   var t = await abrir("dia-30.html", { caso: simples() });
   await pronta(t);
-  var r = await t.pagina.evaluate(async function (contente) {
+  /* A política (CSP) barra data:, então o desenho vem de um endereço do próprio site. */
+  var svg = CONTENTE.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1120" ').replace('overflow="visible"', 'overflow="hidden"').replace(/currentColor/g, "#0B5F52").replace(/var\(--bg,#000\)/g, "#EEF1EC");
+  await t.contexto.route("**/nexus-v2/urso-de-teste.svg", function (rota) { return rota.fulfill({ contentType: "image/svg+xml", body: svg }); });
+  var r = await t.pagina.evaluate(async function () {
     var img = document.querySelector("#lembranca-previa img");
     await img.decode();
     var a = document.createElement("canvas");
@@ -426,9 +435,8 @@ CASOS.urso = async function () {
     var ca = a.getContext("2d");
     ca.drawImage(img, 0, 0);
     /* Onde está o urso: as linhas com verde entre a data e a trilha. */
-    var svg = contente.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1120" ').replace('overflow="visible"', 'overflow="hidden"').replace(/currentColor/g, "#0B5F52").replace(/var\(--bg,#000\)/g, "#EEF1EC");
     var ref = new Image();
-    ref.src = "data:image/svg+xml," + encodeURIComponent(svg);
+    ref.src = "urso-de-teste.svg";
     await ref.decode();
     var livreTopo = 196 + 68 + 44;
     var topoTrilha = 1350 - 168 - 54 - 52 - (3 * 60 + 2 * 26);
@@ -450,7 +458,7 @@ CASOS.urso = async function () {
       if (db[i] < 100) cheios += 1;
     }
     return { fora: fora, cheios: cheios };
-  }, CONTENTE);
+  });
   if (r.cheios < 5000 || r.fora > r.cheios * 0.01) e.push("o urso da imagem não é o contente do Isaac: " + JSON.stringify(r));
   await t.contexto.close();
   return e;

@@ -106,7 +106,7 @@ Object.keys(FINAIS).forEach(function (nome) {
   quer(crypto.createHash("sha256").update(POSES[nome].desenho).digest("hex") === FINAIS[nome], "pose " + nome + ": o traço não é o SVG final que o Isaac viu");
 });
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(sw.indexOf('CACHE = "nexus-v2-v134"') !== -1, "o cache não está em nexus-v2-v134");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
 quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o gesto do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
@@ -1511,7 +1511,7 @@ CASOS.sim = async function (m) {
 
 var MUTANTES = [
   { nome: "a conversa não lembra da ajuda", caso: "depoisDaAjuda", arquivo: "api.js", de: "  if (nexusRespostaDeAjuda(dados)) nexusAjudaApareceu();\n", para: "" },
-  { nome: "a tela de ajuda não lembra", caso: "depoisDaAjuda", arquivo: "crise.html", de: "NexusAbas.semGestoHoje();", para: "" },
+  { nome: "a tela de ajuda não lembra", caso: "depoisDaAjuda", arquivo: "crise.js", de: "NexusAbas.semGestoHoje();", para: "" },
   { nome: "pulo espera depois da ajuda", caso: "depoisDaAjuda", arquivo: "abas.js", de: '    sessionStorage.removeItem("nexus_v2_urso_pula");\n', para: "" },
   { nome: "«sim» espera depois da ajuda", caso: "depoisDaAjuda", arquivo: "api.js", de: "  nexusLerUrsoSim();\n  try", para: "  try" },
   { nome: "o aviso de alimentação não conta", caso: "depoisDaAjuda", arquivo: "api.js", de: ' || (typeof dados.crisis_kind === "string" && dados.crisis_kind !== "")', para: "" },
