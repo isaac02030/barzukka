@@ -1,14 +1,13 @@
 /* Área da equipe: posts e comentários denunciados, escondidos ou ainda visíveis,
-   numa fila só, com «perigoso» primeiro.
+   numa fila só, com «perigoso» primeiro. Abaixo, as mensagens do chat denunciadas.
    Só admin: quem decide é o servidor (403 para os outros, com frase calma aqui).
    Nunca mostra quem denunciou, nem o nome ou o id do autor.
    Restaurar, Ignorar e Apagar pedem confirmação; o foco começa em «Cancelar».
-   Textos: comunidade-textos.js. */
+   Textos: comunidade-textos.js e, no chat, chat-textos.js. */
 
 var T = window.NexusComunidade.TEXTOS;
 var C = window.NexusComunidade;
 var ciclo = 0;
-var TRECHO = 240;
 var acaoAberta = null;
 
 function hostDeDesenvolvimento() {
@@ -102,13 +101,6 @@ function abrirNegado() {
   focarTitulo();
 }
 
-function trecho(texto) {
-  var limpo = typeof texto === "string" ? texto.trim() : "";
-  var letras = Array.from(limpo);
-  if (letras.length <= TRECHO) return limpo;
-  return letras.slice(0, TRECHO).join("").trim() + "…";
-}
-
 function rotuloDoMotivo(codigo) {
   var achado = C.motivo(codigo);
   return achado ? achado.rotulo : "";
@@ -135,6 +127,18 @@ function rotuloDoTipo(alvo) {
   return alvo.escondido ? T.filaPostEscondido : T.filaPostVisivel;
 }
 
+function botaoDaAcao(tipo, alvo) {
+  var botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "btn " + (tipo === "apagar" ? "btn-perigo" : "btn-secundario");
+  botao.textContent = palavras(tipo, alvo).botao;
+  botao.setAttribute("aria-haspopup", "dialog");
+  botao.addEventListener("click", function () {
+    abrirConfirmacao(tipo, alvo, botao);
+  });
+  return botao;
+}
+
 /* Cada item: o que é, o texto, motivos e comentários da denúncia. Sem nomes. */
 function itemEscondido(alvo) {
   var post = alvo.dado;
@@ -154,8 +158,8 @@ function itemEscondido(alvo) {
 
   var texto = document.createElement("p");
   texto.className = "escondido-trecho";
-  /* O comentário tem no máximo 280: aparece inteiro. */
-  texto.textContent = alvo.tipo === "comentario" ? String(post.content || "") : trecho(post.content);
+  /* Sempre inteiro: não se apaga sem ler tudo. */
+  texto.textContent = String(post.content || "");
   item.appendChild(texto);
 
   if (post.repeat_reporter_alert === true) {
@@ -190,24 +194,8 @@ function itemEscondido(alvo) {
 
   var acoes = document.createElement("div");
   acoes.className = "escondido-acoes";
-  var restaurar = document.createElement("button");
-  restaurar.type = "button";
-  restaurar.className = "btn btn-secundario";
-  restaurar.textContent = alvo.escondido ? T.restaurar : T.ignorar;
-  restaurar.setAttribute("aria-haspopup", "dialog");
-  restaurar.addEventListener("click", function () {
-    abrirConfirmacao(alvo.escondido ? "restaurar" : "ignorar", alvo, restaurar);
-  });
-  var apagar = document.createElement("button");
-  apagar.type = "button";
-  apagar.className = "btn btn-perigo";
-  apagar.textContent = T.apagar;
-  apagar.setAttribute("aria-haspopup", "dialog");
-  apagar.addEventListener("click", function () {
-    abrirConfirmacao("apagar", alvo, apagar);
-  });
-  acoes.appendChild(restaurar);
-  acoes.appendChild(apagar);
+  acoes.appendChild(botaoDaAcao(alvo.escondido ? "restaurar" : "ignorar", alvo));
+  acoes.appendChild(botaoDaAcao("apagar", alvo));
   item.appendChild(acoes);
   return item;
 }
@@ -253,19 +241,22 @@ function pintarLista(dados, comentarios) {
   focarTitulo();
 }
 
-/* ---------- Denúncias do chat (só leitura) ---------- */
+/* ---------- Denúncias do chat: uma por item, com Ignorar e Apagar ---------- */
 var cicloChat = 0;
 
 function itemDoChat(denuncia) {
+  var alvo = { tipo: "chat", dado: denuncia, chave: "chat-" + denuncia.id };
   var item = document.createElement("li");
   item.className = "escondido";
+  item.dataset.item = alvo.chave;
+  item.dataset.mensagem = String(denuncia.message_id);
   if (denuncia.reason === "perigoso") {
     item.classList.add("prioridade-alta");
     item.appendChild(linhaComIcone("rotulo-prioridade", DESENHOS.prioridade, T.prioridadeAlta));
   }
   var texto = document.createElement("p");
   texto.className = "escondido-trecho";
-  texto.textContent = trecho(denuncia.excerpt);
+  texto.textContent = String(denuncia.excerpt || "");
   item.appendChild(texto);
   var lista = document.createElement("ul");
   lista.className = "denuncias";
@@ -283,9 +274,15 @@ function itemDoChat(denuncia) {
   }
   lista.appendChild(linha);
   item.appendChild(lista);
+  var acoes = document.createElement("div");
+  acoes.className = "escondido-acoes";
+  acoes.appendChild(botaoDaAcao("ignorar", alvo));
+  acoes.appendChild(botaoDaAcao("apagar", alvo));
+  item.appendChild(acoes);
   return item;
 }
 
+/* true quando a lista veio. */
 async function carregarChat() {
   var meu = ++cicloChat;
   var X = window.NexusChat;
@@ -298,6 +295,7 @@ async function carregarChat() {
   lista.replaceChildren();
   vazio.hidden = true;
   esconderAviso(alerta);
+  esconderAviso(document.getElementById("status-chat"));
   if (semRedeAgora()) return mostrarAviso(alerta, "rede", T.semRede);
   var resultado = await NexusApi.denunciasDoChat();
   if (meu !== cicloChat) return;
@@ -314,6 +312,7 @@ async function carregarChat() {
     lista.appendChild(itemDoChat(d));
   });
   vazio.hidden = lista.children.length > 0;
+  return true;
 }
 
 /* ---------- Confirmação ---------- */
@@ -326,8 +325,13 @@ function definirOcupado(ligado) {
   document.getElementById("confirmacao").dataset.ocupado = ligado ? "sim" : "";
 }
 
-/* As palavras de cada ação, para post e para comentário. */
+/* As palavras de cada ação, para post, comentário e mensagem do chat. */
 function palavras(tipo, alvo) {
+  if (alvo.tipo === "chat") {
+    var X = window.NexusChat.TEXTOS;
+    if (tipo === "apagar") return { titulo: X.equipeApagarTitulo, corpo: X.equipeApagarCorpo, botao: T.apagar, feito: X.equipeApagada };
+    return { titulo: X.equipeIgnorarTitulo, corpo: X.equipeIgnorarCorpo, botao: T.ignorar, feito: X.equipeIgnorada };
+  }
   var comentario = alvo.tipo === "comentario";
   if (tipo === "apagar") {
     return { titulo: comentario ? T.apagarComentarioTitulo : T.apagarTitulo, corpo: comentario ? T.apagarComentarioCorpo : T.apagarCorpo, botao: T.apagar, feito: comentario ? T.comentarioApagado : T.apagado };
@@ -340,6 +344,7 @@ function palavras(tipo, alvo) {
 
 function pedirAcao(tipo, alvo) {
   var id = alvo.dado.id;
+  if (alvo.tipo === "chat") return tipo === "apagar" ? NexusApi.apagarMensagemDenunciada(id) : NexusApi.ignorarDenunciaDoChat(id);
   if (alvo.tipo === "comentario") return tipo === "apagar" ? NexusApi.apagarComentario(id) : NexusApi.restaurarComentario(id, alvo.denuncias.length);
   return tipo === "apagar" ? NexusApi.apagarPost(id) : NexusApi.restaurarPost(id, alvo.denuncias.length);
 }
@@ -358,6 +363,8 @@ function abrirConfirmacao(tipo, alvo, origem) {
   if (typeof dialogo.showModal === "function") dialogo.showModal();
   else dialogo.setAttribute("open", "");
   document.getElementById("btn-cancelar").focus();
+  /* Letra grande: o foco rolaria a janela e esconderia o começo da pergunta. */
+  dialogo.scrollTop = 0;
 }
 
 function fecharConfirmacao() {
@@ -368,7 +375,7 @@ function fecharConfirmacao() {
 }
 
 function itemNaTela(chave) {
-  return Array.from(document.getElementById("escondidos").children).filter(function (el) { return el.dataset.item === chave; })[0] || null;
+  return Array.from(document.querySelectorAll("#escondidos > li, #denuncias-chat > li")).filter(function (el) { return el.dataset.item === chave; })[0] || null;
 }
 
 function tirarDaLista(chave, frase) {
@@ -378,8 +385,26 @@ function tirarDaLista(chave, frase) {
   avisarNaLista("ok", frase);
 }
 
-function avisarNaLista(tipo, frase) {
-  var status = document.getElementById("status-acao");
+/* A mensagem apagada leva todas as denúncias dela; ignorar tira uma só. */
+function tirarDoChat(tipo, alvo) {
+  var lista = document.getElementById("denuncias-chat");
+  Array.from(lista.children).forEach(function (item) {
+    if (item.dataset.item === alvo.chave || (tipo === "apagar" && item.dataset.mensagem === String(alvo.dado.message_id))) item.remove();
+  });
+  document.getElementById("chat-vazio").hidden = lista.children.length > 0;
+  avisarNaLista("ok", palavras(tipo, alvo).feito, "status-chat");
+}
+
+/* 404 no chat: a denúncia já saiu (outra aba, conta excluída). Se ela continua
+   na lista, o servidor é antigo e ainda não tem estas ações. */
+async function reabrirChat(alvo) {
+  if (!(await carregarChat())) return;
+  if (itemNaTela(alvo.chave)) return avisarNaLista("info", window.NexusChat.TEXTOS.equipeAcaoIndisponivel, "status-chat");
+  avisarNaLista("info", T.listaMudou, "status-chat");
+}
+
+function avisarNaLista(tipo, frase, onde) {
+  var status = document.getElementById(onde || "status-acao");
   mostrarAviso(status, tipo, frase);
   status.tabIndex = -1;
   NexusAbas.focar(status);
@@ -395,6 +420,7 @@ async function confirmar() {
     return;
   }
   var acao = acaoAberta;
+  var doChat = acao.alvo.tipo === "chat";
   definirOcupado(true);
   var resultado;
   try {
@@ -402,10 +428,11 @@ async function confirmar() {
   } finally {
     definirOcupado(false);
   }
-  var feito = resultado.ok && resultado.dados && (acao.tipo === "apagar" ? resultado.dados.deleted === true : resultado.dados.restored === true);
+  var feito = resultado.ok && resultado.dados && (acao.tipo === "apagar" ? resultado.dados.deleted === true : resultado.dados[doChat ? "dismissed" : "restored"] === true);
   if (feito) {
     acaoAberta = null;
     fecharConfirmacao();
+    if (doChat) return tirarDoChat(acao.tipo, acao.alvo);
     tirarDaLista(acao.alvo.chave, palavras(acao.tipo, acao.alvo).feito);
     return;
   }
@@ -417,6 +444,7 @@ async function confirmar() {
        Se ele voltou igual, o servidor é antigo e ainda não aceita ignorar. */
     acaoAberta = null;
     fecharConfirmacao();
+    if (doChat) return reabrirChat(acao.alvo);
     await carregar();
     if (document.getElementById("vista-lista").hidden) return;
     var ainda = itemNaTela(acao.alvo.chave);

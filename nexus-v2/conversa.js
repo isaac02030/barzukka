@@ -153,6 +153,7 @@ function separadorSePreciso(lista, valor) {
   ultimoDia = chave;
   var sep = document.createElement("li");
   sep.className = "separador-dia";
+  sep.dataset.dia = chave;
   sep.textContent = rotuloDoDia(d);
   lista.appendChild(sep);
 }
@@ -367,13 +368,49 @@ function pintarTopo(nome, titulo) {
   linha.textContent = t ? X.preencher(TX.missao, { titulo: t }) : "";
 }
 
-/* Ao voltar para a aba do navegador, pega as novas sem puxar a tela. */
+/* Mensagem apagada pela equipe sai também da conversa já aberta. A lista do
+   servidor vem inteira; só sai o que já tinha número antes do pedido (a que está
+   sendo enviada, a que falhou e a enviada durante o pedido ficam). */
+function tirarApagadas(antes, mensagens) {
+  var ficam = {};
+  mensagens.forEach(function (m) { if (m && m.id != null) ficam[String(m.id)] = true; });
+  var fio = document.getElementById("fio");
+  var saem = antes.filter(function (item) { return item.isConnected && !ficam[item.dataset.id]; });
+  if (!saem.length) return;
+  var comFoco = saem.some(function (item) { return item.contains(document.activeElement); });
+  /* A primeira mensagem à vista que fica não muda de lugar na tela. */
+  var ancora = Array.from(fio.querySelectorAll(".mensagem")).filter(function (item) {
+    return saem.indexOf(item) === -1 && item.getBoundingClientRect().bottom > 0;
+  })[0];
+  var topo = ancora ? ancora.getBoundingClientRect().top : 0;
+  saem.forEach(function (item) { item.remove(); });
+  /* Dia que ficou sem mensagem perde a data. */
+  Array.from(fio.querySelectorAll(".separador-dia")).forEach(function (sep) {
+    var proximo = sep.nextElementSibling;
+    if (!proximo || proximo.classList.contains("separador-dia")) sep.remove();
+  });
+  var datas = fio.querySelectorAll(".separador-dia");
+  ultimoDia = datas.length ? datas[datas.length - 1].dataset.dia : "";
+  if (ancora) window.scrollBy(0, ancora.getBoundingClientRect().top - topo);
+  if (comFoco) focarTitulo();
+}
+
+/* Ao voltar para a aba do navegador, pega as novas e tira as apagadas, sem puxar a tela. */
 async function atualizarEmSilencio() {
   if (!missaoAtual || document.getElementById("vista-conversa").hidden || semRedeAgora()) return;
+  var meu = ciclo;
+  var antes = Array.from(document.querySelectorAll("#fio .mensagem[data-id]"));
   var lista = await NexusApi.listarMensagens(missaoId);
-  if (!lista.ok || !lista.dados || !Array.isArray(lista.dados.messages)) return;
+  if (meu !== ciclo || !lista.ok || !lista.dados || !Array.isArray(lista.dados.messages)) return;
   var perto = pertoDoFim();
   var fio = document.getElementById("fio");
+  if (lista.dados.messages.length) tirarApagadas(antes, lista.dados.messages);
+  else if (antes.length) {
+    /* Vazia pode ser a única apagada ou a dupla encerrada: abre de novo, que confere
+       as duas. Com mensagem por enviar, espera a próxima vez para não perdê-la. */
+    if (!document.querySelector("#fio .mensagem:not([data-id])")) carregar();
+    return;
+  }
   var novas = 0;
   lista.dados.messages.forEach(function (m) {
     if (!m || m.id == null || vistas[String(m.id)]) return;

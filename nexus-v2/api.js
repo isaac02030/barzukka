@@ -954,9 +954,18 @@ var NexusApi = {
   desbloquear: function (blockId) {
     return nexusPedir(caminhoComCenario("/api/users/me/blocks/" + encodeURIComponent(blockId)), null, { metodo: "DELETE", auth: true });
   },
-  /* Só admin: denúncias do chat (trecho, motivo e comentário, sem nomes). */
+  /* Só admin: denúncias do chat (mensagem, motivo e comentário, sem nomes). */
   denunciasDoChat: function () {
     return nexusPedir(caminhoComCenario("/api/messages/admin/reports"), null, { metodo: "GET", auth: true });
+  },
+  /* Só admin, pelo número da denúncia. Ignorar apaga só a denúncia; apagar tira a
+     mensagem para os dois. As duas sem volta. 404: a denúncia já saiu, ou o
+     servidor é antigo. */
+  ignorarDenunciaDoChat: function (id) {
+    return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/dismiss"), {}, { metodo: "POST", auth: true });
+  },
+  apagarMensagemDenunciada: function (id) {
+    return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/delete-message"), {}, { metodo: "POST", auth: true });
   },
   /* DELETE /api/users/me com { password } (PR 26). 200 { deleted: true };
      403 wrong_password ou admin_account; 400 password_required; 429. */

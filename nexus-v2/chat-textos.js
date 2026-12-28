@@ -83,10 +83,18 @@
 
     /* Área da equipe */
     equipeTitulo: "Mensagens do chat denunciadas",
-    equipeSoLeitura: "Só para ler: ainda não há botões para estas mensagens.",
     equipeVazio: "Nenhuma mensagem do chat foi denunciada.",
     equipeIndisponivel: "As denúncias do chat ainda não estão disponíveis.",
-    equipeErro: "Não foi possível carregar as denúncias do chat. Tente de novo."
+    equipeErro: "Não foi possível carregar as denúncias do chat. Tente de novo.",
+    /* PROPOSTA (agir nas mensagens denunciadas), com as frases da Clara: espera o
+       sim do dono do projeto. */
+    equipeIgnorarTitulo: "Ignorar esta denúncia?",
+    equipeIgnorarCorpo: "A mensagem fica na conversa. Isso não dá para desfazer.",
+    equipeIgnorada: "Denúncia ignorada.",
+    equipeApagarTitulo: "Apagar mensagem?",
+    equipeApagarCorpo: "Ela some para os dois. Isso não dá para desfazer.",
+    equipeApagada: "Mensagem apagada.",
+    equipeAcaoIndisponivel: "Ainda não dá para agir nas mensagens do chat. Tente mais tarde."
   };
 
   /* Erros do servidor aprovados (PRs 33 e 35): a tela mostra a frase dele. */

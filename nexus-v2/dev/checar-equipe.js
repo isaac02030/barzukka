@@ -2,9 +2,9 @@
    Escondidos e ainda visíveis numa fila só, «perigoso» primeiro; Restaurar,
    Ignorar e Apagar em posts e comentários; texto sempre como texto; sem nome de
    ninguém; vazio, erro, sem internet, servidor antigo (404) e denúncia que chega
-   depois de abrir a lista. Cada caso sobe o seu mock.
+   depois de abrir a lista. Chat: Ignorar e Apagar pelo número da denúncia. Cada caso sobe o seu mock.
    Mutantes no arquivo servido têm de reprovar.
-   Rode na raiz do repositório: node nexus-v2/dev/checar-equipe.js [--prints pasta] */
+   Rode na raiz do repositório: node nexus-v2/dev/checar-equipe.js [--prints pasta [--so começo]] */
 
 var fs = require("fs");
 var http = require("http");
@@ -13,6 +13,9 @@ var spawn = require("child_process").spawn;
 var raiz = path.join(__dirname, "..");
 var argPrints = process.argv.indexOf("--prints");
 var PASTA = argPrints !== -1 ? process.argv[argPrints + 1] : "";
+/* --so chat-: só os prints que começam assim. */
+var argSo = process.argv.indexOf("--so");
+var SO = argSo !== -1 ? process.argv[argSo + 1] : "";
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 var SITE = "";
 var navegador = null;
@@ -54,7 +57,7 @@ async function abrir(mock, o, mutante) {
   await c.route("http://localhost:3000/**", async function (rota) {
     var q = rota.request();
     var u = new URL(q.url());
-    if (/\/admin\/(posts|comments)\//.test(u.pathname)) t.pedidos.push(q.method() + " " + u.pathname + " " + (q.postData() || ""));
+    if (/\/admin\/(posts|comments|reports)\//.test(u.pathname)) t.pedidos.push(q.method() + " " + u.pathname + " " + (q.postData() || ""));
     if (!t.rede) return rota.abort();
     /* O cenário pode mudar no meio do caso. */
     u.searchParams.delete("cenario");
@@ -74,11 +77,21 @@ async function abrir(mock, o, mutante) {
     j.comments[1].content = "https://exemplo.test/" + "a".repeat(200);
     await rota.fulfill({ response: r2, json: j });
   });
+  if (o.longas) await c.route(/\/api\/(communities\/admin\/(hidden-posts|comments)|messages\/admin\/reports)/, async function (rota) {
+    var u = new URL(rota.request().url());
+    var r3 = await rota.fetch({ url: mock.url + u.pathname });
+    var k = await r3.json();
+    (k.posts || k.comments || []).forEach(function (x) { x.content = LONGA; });
+    (k.reports || []).forEach(function (x) { x.excerpt = LONGA; });
+    await rota.fulfill({ response: r3, json: k });
+  });
   if (o.letra) await t.p.addInitScript(function (l) { document.addEventListener("DOMContentLoaded", function () { document.documentElement.style.fontSize = l; }); }, o.letra);
   await t.p.goto(SITE + "equipe.html");
   await t.p.waitForSelector("#vista-carregando", { state: "hidden" });
   if (await t.p.isVisible("#vista-lista")) await t.p.waitForFunction(function () { return document.querySelector("#denuncias-chat li, #chat-vazio:not([hidden]), #alerta-chat:not([hidden])"); });
   t.fila = function () { return t.p.$$eval("#escondidos > li", function (l) { return l.map(function (i) { return i.dataset.item + ":" + i.querySelector(".escondido-tipo").textContent + ":" + Array.from(i.querySelectorAll("button")).map(function (b) { return b.textContent; }).join("+"); }); }); };
+  t.chat = function () { return t.p.$$eval("#denuncias-chat > li", function (l) { return l.map(function (i) { return i.dataset.item + ":" + i.querySelector(".denuncia-motivo").textContent + ":" + Array.from(i.querySelectorAll("button")).map(function (b) { return b.textContent; }).join("+"); }); }); };
+  t.avisoChat = async function () { await t.p.waitForSelector("#status-chat:not([hidden])"); return (await t.texto("#status-chat")) + " [" + (await t.p.evaluate(function () { return document.activeElement.id; })) + "]"; };
   t.texto = function (s) { return t.p.$eval(s, function (e) { return e.hidden ? "" : e.textContent.trim(); }); };
   /* Toca no botão do item e confirma; devolve o que a pergunta dizia. */
   t.agir = async function (chave, botao) {
@@ -98,6 +111,8 @@ var TODOS = [
   "post-23:Post ainda visível:Ignorar+Apagar",
   "comentario-32:Comentário ainda visível:Ignorar+Apagar"
 ];
+var CHAT = ["chat-2:Conselho perigoso para a saúde:Ignorar+Apagar", "chat-3:Ofensa ou desrespeito:Ignorar+Apagar", "chat-1:Spam:Ignorar+Apagar"];
+var LONGA = "palavra ".repeat(34) + "acabou!!";
 var SO_POSTS = [TODOS[0], TODOS[2], TODOS[3]];
 
 function igual(e, nome, veio, quer) {
@@ -116,7 +131,7 @@ var CASOS = {
     igual(e, "perigoso com rótulo", await t.p.$$eval(".rotulo-prioridade", function (l) { return l.map(function (m) { return m.closest("li").dataset.item; }).filter(Boolean); }), ["post-21", "comentario-31"]);
     igual(e, "alerta do visível", await t.texto('[data-item="post-23"] .alerta-repetido'), "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.");
     if (/conta_teste|user_id/.test(await t.p.textContent("body"))) e.push("apareceu o nome de alguém");
-    igual(e, "chat só para ler, logo abaixo do título", await t.texto("#titulo-chat + p"), "Só para ler: ainda não há botões para estas mensagens.");
+    if (/Só para ler/.test(await t.p.textContent("body"))) e.push("ainda diz que o chat é só para ler");
     igual(e, "alerta do escondido", await t.texto('[data-item="post-21"] .alerta-repetido'), "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.");
     igual(e, "sem aviso de comentários", await t.texto("#alerta-comentarios"), "");
     igual(e, "sem frase de vazio", await t.texto("#lista-vazia"), "");
@@ -203,6 +218,89 @@ var CASOS = {
     igual(e, "saiu da fila", await t.fila(), TODOS.slice(0, 4));
     return t;
   },
+  chatAcoes: async function (abre, e) {
+    var t = await abre({ cenario: "equipe-chat-varias" });
+    igual(e, "lista", await t.chat(), CHAT);
+    igual(e, "mensagem como texto", await t.texto('[data-item="chat-2"] .escondido-trecho'), "<b>Você</b> não serve para nada, desiste logo.");
+    igual(e, "nada virou HTML", await t.p.$$eval("#denuncias-chat b, #denuncias-chat img", function (l) { return l.length; }), 0);
+    igual(e, "ignorar", await t.agir("chat-1", "Ignorar"), "Ignorar esta denúncia? A mensagem fica na conversa. Isso não dá para desfazer. [btn-cancelar]");
+    igual(e, "ignorada", await t.avisoChat(), "Denúncia ignorada. [status-chat]");
+    igual(e, "saiu só ela", await t.chat(), CHAT.slice(0, 2));
+    igual(e, "apagar", await t.agir("chat-2", "Apagar"), "Apagar mensagem? Ela some para os dois. Isso não dá para desfazer. [btn-cancelar]");
+    await t.p.waitForSelector('[data-item="chat-2"]', { state: "detached" });
+    igual(e, "apagada", await t.avisoChat(), "Mensagem apagada. [status-chat]");
+    igual(e, "saem as duas denúncias da mensagem", await t.chat(), []);
+    igual(e, "vazio", await t.texto("#chat-vazio"), "Nenhuma mensagem do chat foi denunciada.");
+    igual(e, "os posts não mudam", await t.fila(), TODOS);
+    igual(e, "pedidos", t.pedidos, ["POST /api/messages/admin/reports/1/dismiss {}", "POST /api/messages/admin/reports/2/delete-message {}"]);
+    return t;
+  },
+  inteiras: async function (abre, e) {
+    /* 280 letras, o máximo: post, comentário e mensagem aparecem até o fim. */
+    var t = await abre({ longas: true });
+    for (var chave of ["post-21", "comentario-31", "chat-1"]) igual(e, chave, await t.texto('[data-item="' + chave + '"] .escondido-trecho'), LONGA);
+    return t;
+  },
+  perguntaDoComeco: async function (abre, e) {
+    for (var botao of ["Ignorar", "Apagar"]) {
+      var t = await abre({ largura: 320, altura: 440, letra: "200%" });
+      await t.p.click('[data-item="chat-1"] button:text-is("' + botao + '")');
+      igual(e, botao + ": abre do começo, com o foco em Cancelar", await t.p.evaluate(function () {
+        var d = document.getElementById("confirmacao");
+        return [d.scrollTop, document.getElementById("pergunta").getBoundingClientRect().top >= d.getBoundingClientRect().top, document.activeElement.id];
+      }), [0, true, "btn-cancelar"]);
+    }
+    return t;
+  },
+  chatIgnorarUma: async function (abre, e) {
+    var t = await abre({ cenario: "equipe-chat-varias" });
+    await t.agir("chat-2", "Ignorar");
+    await t.avisoChat();
+    igual(e, "a outra denúncia da mensagem fica", await t.chat(), CHAT.slice(1));
+    return t;
+  },
+  chatCancelar: async function (abre, e) {
+    var t = await abre({});
+    await t.p.click('[data-item="chat-1"] button:text-is("Apagar")');
+    await t.p.click("#btn-cancelar");
+    igual(e, "o foco volta ao botão", await t.p.evaluate(function () { return document.activeElement.textContent; }), "Apagar");
+    igual(e, "nada pedido", t.pedidos, []);
+    return t;
+  },
+  chatAntigo: async function (abre, e) {
+    for (var botao of ["Ignorar", "Apagar"]) {
+      var t = await abre({ cenario: "equipe-antigo" });
+      await t.agir("chat-1", botao);
+      igual(e, botao + " no servidor antigo", await t.avisoChat(), "Ainda não dá para agir nas mensagens do chat. Tente mais tarde. [status-chat]");
+      igual(e, "nada saiu", await t.chat(), [CHAT[2]]);
+    }
+    return t;
+  },
+  chatJaSaiu: async function (abre, e) {
+    var t = await abre({ cenario: "equipe-chat-varias" });
+    var outra = await abre({ cenario: "equipe-chat-varias" });
+    await outra.agir("chat-1", "Apagar");
+    await outra.avisoChat();
+    await outra.c.close();
+    await t.agir("chat-1", "Ignorar");
+    igual(e, "aviso", await t.avisoChat(), "A lista mudou. Confira de novo antes de decidir. [status-chat]");
+    igual(e, "saiu da lista", await t.chat(), CHAT.slice(0, 2));
+    return t;
+  },
+  chatFalhas: async function (abre, e) {
+    var t = await abre({});
+    t.rede = false;
+    await t.agir("chat-1", "Apagar");
+    await t.p.waitForSelector("#alerta-acao:not([hidden])");
+    igual(e, "sem internet", await t.texto("#alerta-acao"), "Sem internet. Nada mudou. Tente de novo quando a conexão voltar.");
+    t.rede = true;
+    t.cenario = "equipe-erro-acao";
+    await t.p.click("#btn-confirmar");
+    await t.p.waitForFunction(function () { return /concluir/.test(document.getElementById("alerta-acao").textContent); });
+    igual(e, "erro", await t.texto("#alerta-acao"), "Não foi possível concluir. Tente de novo.");
+    igual(e, "nada saiu", await t.chat(), [CHAT[2]]);
+    return t;
+  },
   semInternet: async function (abre, e) {
     var t = await abre({});
     t.rede = false;
@@ -230,9 +328,10 @@ var CASOS = {
       var t = await abre(o);
       var m = await t.p.evaluate(function () {
         var fora = Array.from(document.querySelectorAll("#conteudo *")).filter(function (x) { var r = x.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length;
-        var baixos = Array.from(document.querySelectorAll("#escondidos button")).filter(function (b) { return b.getBoundingClientRect().height < 48; }).length;
+        var baixos = Array.from(document.querySelectorAll("#escondidos button, #denuncias-chat button")).filter(function (b) { return b.getBoundingClientRect().height < 48; }).length;
         return [document.documentElement.scrollWidth <= innerWidth, fora, baixos];
       });
+      if (!(await t.chat()).length) e.push("sem mensagem do chat para medir");
       igual(e, "cabe em " + o.largura + " px", m, [true, 0, 0]);
       /* A pergunta não deixa o «?» sozinho numa linha. */
       await t.p.click('[data-item="comentario-31"] button:text-is("Restaurar")');
@@ -263,7 +362,7 @@ async function rodarCaso(nome, mutante) {
 var MUTANTES = [
   { nome: "visíveis fora da fila", caso: "fila", arquivo: "equipe.js", de: 'daLista(dados, "pending")', para: "[]" },
   { nome: "sem perigoso primeiro", caso: "fila", arquivo: "equipe.js", de: '(b.dado.priority === "alta" ? 1 : 0) - (a.dado.priority === "alta" ? 1 : 0)', para: "0" },
-  { nome: "texto como HTML", caso: "fila", arquivo: "equipe.js", de: 'texto.textContent = alvo.tipo', para: 'texto.innerHTML = alvo.tipo' },
+  { nome: "texto como HTML", caso: "fila", arquivo: "equipe.js", de: 'texto.textContent = String(post.content', para: 'texto.innerHTML = String(post.content' },
   { nome: "explicação como HTML", caso: "fila", arquivo: "equipe.js", de: "comentario.textContent = denuncia.details", para: "comentario.innerHTML = denuncia.details" },
   { nome: "nome do autor", caso: "fila", arquivo: "equipe.js", de: "tipo.textContent = rotuloDoTipo(alvo);", para: "tipo.textContent = rotuloDoTipo(alvo); texto_ = document.createElement('p'); texto_.textContent = post.username; item.appendChild(texto_);" },
   { nome: "comentário vai na rota do post", caso: "acoes", arquivo: "equipe.js", de: 'if (alvo.tipo === "comentario") return tipo', para: "if (false) return tipo" },
@@ -271,7 +370,15 @@ var MUTANTES = [
   { nome: "apagar post com a frase do comentário", caso: "acoes", arquivo: "equipe.js", de: "T.apagarComentarioCorpo : T.apagarCorpo", para: "T.apagarComentarioCorpo : T.apagarComentarioCorpo" },
   { nome: "404 vira erro", caso: "antigo", arquivo: "equipe.js", de: "resultado.status === 404 || resultado.status === 403 ||", para: "" },
   { nome: "vazio com comentários faltando", caso: "comentariosErro", arquivo: "equipe.js", de: "lista.children.length > 0 || faltou", para: "lista.children.length > 0" },
-  { nome: "lista reaberta sem aviso", caso: "jaApagado", arquivo: "equipe.js", de: 'avisarNaLista("info", T.listaMudou);', para: "" }
+  { nome: "lista reaberta sem aviso", caso: "jaApagado", arquivo: "equipe.js", de: 'avisarNaLista("info", T.listaMudou);', para: "" },
+  { nome: "post cortado", caso: "inteiras", arquivo: "equipe.js", de: 'String(post.content || "")', para: 'String(post.content || "").slice(0, 279)' },
+  { nome: "mensagem cortada", caso: "inteiras", arquivo: "equipe.js", de: 'String(denuncia.excerpt || "")', para: 'String(denuncia.excerpt || "").slice(0, 279)' },
+  { nome: "pergunta escondida pela rolagem", caso: "perguntaDoComeco", arquivo: "equipe.js", de: "dialogo.scrollTop = 0;", para: "" },
+  { nome: "chat: apagar chama ignorar", caso: "chatAcoes", arquivo: "equipe.js", de: "NexusApi.apagarMensagemDenunciada(id)", para: "NexusApi.ignorarDenunciaDoChat(id)" },
+  { nome: "chat: ignorar tira as outras", caso: "chatIgnorarUma", arquivo: "equipe.js", de: '(tipo === "apagar" && item.dataset.mensagem', para: '(item.dataset.mensagem' },
+  { nome: "chat: apagar deixa a outra denúncia", caso: "chatAcoes", arquivo: "equipe.js", de: '(tipo === "apagar" && item.dataset.mensagem', para: '(false && item.dataset.mensagem' },
+  { nome: "chat: servidor antigo sem frase própria", caso: "chatAntigo", arquivo: "equipe.js", de: "if (itemNaTela(alvo.chave))", para: "if (false)" },
+  { nome: "chat: mensagem como HTML", caso: "chatAcoes", arquivo: "equipe.js", de: 'texto.textContent = String(denuncia.excerpt || "")', para: "texto.innerHTML = denuncia.excerpt" }
 ];
 
 async function prints() {
@@ -280,10 +387,30 @@ async function prints() {
     ["fila-claro-160", { largura: 160 }], ["antigo-claro-390", { cenario: "equipe-antigo" }], ["erro-escuro-390", { cenario: "equipe-comentarios-erro", tema: "escuro" }], ["vazia-claro-390", { cenario: "equipe-vazia" }], ["vazia-escuro-390", { cenario: "equipe-vazia", tema: "escuro" }], ["vazia-claro-320-a-200", { cenario: "equipe-vazia", largura: 320, letra: "200%" }], ["vazia-escuro-320-a-200", { cenario: "equipe-vazia", largura: 320, letra: "200%", tema: "escuro" }],
     ["apagar-post-claro-390", { apagar: 1 }], ["apagar-post-escuro-390", { apagar: 1, tema: "escuro" }], ["apagar-post-claro-320-a-200", { apagar: 1, largura: 320, letra: "200%" }], ["apagar-post-escuro-320-a-200", { apagar: 1, largura: 320, letra: "200%", tema: "escuro" }],
     ["confirma-claro-390", { confirma: 1 }], ["confirma-escuro-390", { confirma: 1, tema: "escuro" }], ["confirma-claro-320-a-200", { confirma: 1, largura: 320, letra: "200%" }]];
+  [["claro", {}], ["escuro", { tema: "escuro" }]].forEach(function (k) {
+    [["390", {}], ["320-a-200", { largura: 320, letra: "200%", altura: 640 }]].forEach(function (l) {
+      [["fila", {}], ["ignorar", { botao: "Ignorar" }], ["apagar", { botao: "Apagar" }], ["apagada", { botao: "Apagar", feito: 1 }], ["antigo", { botao: "Ignorar", feito: 1, antigo: 1 }]].forEach(function (a) {
+        lista.push(["chat-" + a[0] + "-" + k[0] + "-" + l[0], Object.assign({ chat: 1, cenario: "equipe-chat-varias" + (a[1].antigo ? "-antigo" : "") }, k[1], l[1], a[1])]);
+      });
+    });
+  });
+  if (SO) lista = lista.filter(function (x) { return x[0].indexOf(SO) === 0; });
   for (var x of lista) {
     var mock = await subirMock();
     var t = await abrir(mock, x[1]);
-    if (x[1].confirma) await t.p.click('[data-item="comentario-32"] button:text-is("Ignorar")');
+    if (x[1].chat) {
+      if (x[1].botao) await t.p.click('[data-item="chat-2"] button:text-is("' + x[1].botao + '")');
+      if (x[1].feito) { await t.p.click("#btn-confirmar"); await t.avisoChat(); }
+      if (!x[1].botao || x[1].feito) {
+        /* Só a parte do chat, com a janela da altura da página. */
+        await t.p.setViewportSize({ width: x[1].largura || 390, height: await t.p.evaluate(function () { return document.documentElement.scrollHeight; }) });
+        await t.p.locator("#secao-chat").screenshot({ path: path.join(PASTA, x[0] + ".png") });
+        await t.c.close();
+        mock.parar();
+        continue;
+      }
+    }
+    else if (x[1].confirma) await t.p.click('[data-item="comentario-32"] button:text-is("Ignorar")');
     else if (x[1].apagar) await t.p.click('[data-item="post-21"] button:text-is("Apagar")');
     else {
       /* Janela da altura da página, para a barra de baixo não cobrir o meio. */
