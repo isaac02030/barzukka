@@ -37,7 +37,7 @@ var TROCAS = [
   ["grande-irmao.js", "era pequeno, e valeu.", "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu."],
   ["hoje.js", "era pequeno, e valeu.", "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu."],
   ["onboarding.html", "O treino que você combinou com você mesmo.", "Seu treino, do jeito que você combinou."],
-  ["comunidade-textos.js", "quem ajudou a esconder este post escondeu vários posts hoje", "Atenção: quem escondeu este post escondeu vários hoje. Confira se a denúncia é justa."]
+  ["comunidade-textos.js", "quem ajudou a esconder este post escondeu vários posts hoje", "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa."]
 ];
 TROCAS.forEach(function (t) {
   if (tudo[t[0]].indexOf(t[2]) === -1) falhas.push(t[0] + ": falta o texto novo «" + t[2] + "»");

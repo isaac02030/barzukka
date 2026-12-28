@@ -62,16 +62,39 @@
     /* Área da equipe. */
     soEquipe: "Esta área é só da equipe.",
     prioridadeAlta: "Perigoso, conferir primeiro",
-    alertaRepetido: "Atenção: quem escondeu este post escondeu vários hoje. Confira se a denúncia é justa.",
+    alertaRepetido: "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.",
     restaurar: "Restaurar",
     apagar: "Apagar",
     /* Confirmações: título curto + explicação em corpo normal (revisão da Clara).
-       Apagar: as mesmas palavras da spec, só divididas. Restaurar: texto novo da Clara, sem «feed». */
+       Apagar: diz o que some e para quem (Clara, 28/12). Restaurar: texto novo da Clara, sem «feed». */
     restaurarTitulo: "Restaurar este post?",
     restaurarCorpo: "Ele volta para a comunidade. Só denúncias novas poderão escondê-lo de novo.",
     apagarTitulo: "Apagar este post para sempre?",
-    apagarCorpo: "Isso não dá para desfazer.",
-    adminVazio: "Nenhum post escondido agora.",
+    apagarCorpo: "O post e os comentários dele somem para todos. Isso não dá para desfazer.",
+
+    /* PROPOSTA (fila com posts e comentários, visíveis e escondidos): espera a
+       Clara e o sim do dono do projeto. «filaVazia» substitui «Nenhum post
+       escondido agora.», que deixou de contar tudo o que a tela mostra. */
+    filaVazia: "Nenhum post ou comentário denunciado agora.",
+    filaPostEscondido: "Post escondido",
+    filaPostVisivel: "Post ainda visível",
+    filaComentarioEscondido: "Comentário escondido",
+    filaComentarioVisivel: "Comentário ainda visível",
+    alertaRepetidoVisivel: "Atenção: quem denunciou este post já fez várias denúncias hoje. Confira se é justa.",
+    ignorar: "Ignorar",
+    ignorarTitulo: "Ignorar estas denúncias?",
+    ignorarPostCorpo: "O post continua na comunidade. Se chegar uma denúncia nova, ele volta para esta lista.",
+    ignorarComentarioCorpo: "O comentário continua na comunidade. Se chegar uma denúncia nova, ele volta para esta lista.",
+    restaurarComentarioTitulo: "Restaurar este comentário?",
+    apagarComentarioTitulo: "Apagar este comentário para sempre?",
+    apagarComentarioCorpo: "O comentário some para todos. Isso não dá para desfazer.",
+    ignorado: "Denúncias ignoradas.",
+    comentarioRestaurado: "Comentário restaurado.",
+    comentarioApagado: "Comentário apagado.",
+    filaComentariosIndisponiveis: "Os comentários denunciados ainda não aparecem aqui. Tente mais tarde.",
+    filaComentariosErro: "Não foi possível carregar os comentários denunciados. Abra esta tela de novo.",
+    listaMudou: "A lista mudou. Confira de novo antes de decidir.",
+    ignorarIndisponivel: "Ainda não dá para ignorar denúncias. Tente mais tarde.",
 
     /* 503 (migração ainda não aplicada no servidor). */
     indisponivel: "Esta parte ainda não está disponível. Tente mais tarde.",
@@ -86,7 +109,7 @@
     feedVazio: "Ainda não há posts nesta comunidade.",
     feedFechado: "Você ainda não pode ver os posts desta comunidade.",
     voce: "Você",
-    adminTitulo: "Posts escondidos",
+    adminTitulo: "Denúncias da comunidade",
     adminErro: "Não foi possível abrir a lista. Tente de novo.",
     acaoErro: "Não foi possível concluir. Tente de novo.",
     acaoSemRede: "Sem internet. Nada mudou. Tente de novo quando a conexão voltar.",

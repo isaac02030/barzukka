@@ -83,6 +83,7 @@
 
     /* Área da equipe */
     equipeTitulo: "Mensagens do chat denunciadas",
+    equipeSoLeitura: "Só para ler: ainda não há botões para estas mensagens.",
     equipeVazio: "Nenhuma mensagem do chat foi denunciada.",
     equipeIndisponivel: "As denúncias do chat ainda não estão disponíveis.",
     equipeErro: "Não foi possível carregar as denúncias do chat. Tente de novo."
