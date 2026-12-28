@@ -1168,6 +1168,11 @@ body:has(.tela-comunidade) {
   min-height: var(--target);
 }
 
+.linha-regras {
+  margin: 0;
+  font: var(--text-small);
+}
+
 .dica-rolar {
   margin: 0;
   font: var(--text-small);

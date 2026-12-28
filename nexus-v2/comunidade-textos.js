@@ -30,6 +30,7 @@
     agoraNao: "Agora não",
 
     /* Denúncia. */
+    regras: "Regras do Nexus",
     denunciar: "Denunciar",
     denunciaTitulo: "Por que você quer denunciar?",
     explicarRotulo: "Quer explicar?",

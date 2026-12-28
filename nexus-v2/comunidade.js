@@ -986,6 +986,28 @@ function idComentario(postId) {
   return String(postId == null ? "" : postId).replace(/[^0-9]/g, "");
 }
 
+/* «Regras do Nexus» junto do botão de enviar: só um link, não trava nada. */
+function linhaDasRegras() {
+  var linha = document.createElement("p");
+  linha.className = "linha-regras";
+  var link = document.createElement("a");
+  link.className = "link-inline link-regras";
+  link.href = "regras.html";
+  link.rel = "noopener";
+  link.textContent = T.regras;
+  linha.appendChild(link);
+  return linha;
+}
+
+/* Com algo escrito no campo, as regras abrem à parte: o texto fica onde está. */
+document.addEventListener("click", function (evento) {
+  var link = evento.target.closest ? evento.target.closest("a.link-regras") : null;
+  if (!link) return;
+  var campo = link.closest("form").querySelector("textarea");
+  if (campo.value.trim()) link.target = "_blank";
+  else link.removeAttribute("target");
+});
+
 function criarComentariosDoPost(post, item, rodape) {
   var id = idComentario(post.id);
   var botao = document.createElement("button");
@@ -1085,6 +1107,7 @@ function criarComentariosDoPost(post, item, rodape) {
   form.appendChild(rotulo);
   form.appendChild(campo);
   form.appendChild(acoes);
+  form.appendChild(linhaDasRegras());
   form.appendChild(avisoContador);
   form.appendChild(alerta);
 

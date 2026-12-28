@@ -1,7 +1,7 @@
 /* Service worker simples do v2.
    Só guarda os arquivos desta pasta. Não mexe no cache do app antigo
    e não guarda pedidos da API (login, cadastro e missão precisam da rede). */
-var CACHE = "nexus-v2-v137";
+var CACHE = "nexus-v2-v138";
 var ARQUIVOS = [
   "./",
   "./index.html",
@@ -109,6 +109,9 @@ var ARQUIVOS = [
   "./excluir-conta.html",
   "./legal.css",
   "./legal-pagina.js",
+  "./regras.html",
+  "./regras.css",
+  "./regras.js",
   "./dados-textos.js",
   "./meus-dados.html",
   "./meus-dados.css",
@@ -264,8 +267,8 @@ self.addEventListener("fetch", function (event) {
           return crise || caches.match("./offline.html");
         });
       }
-      /* Termos e Privacidade também abrem sem internet e sem login, com ?tema=. */
-      var legal = pedido.mode === "navigate" ? url.pathname.match(/\/(termos|privacidade)\.html$/) : null;
+      /* Termos, Privacidade e Regras também abrem sem internet e sem login, com ?tema=. */
+      var legal = pedido.mode === "navigate" ? url.pathname.match(/\/(termos|privacidade|regras)\.html$/) : null;
       if (legal) {
         return caches.match("./" + legal[1] + ".html").then(function (pagina) {
           return pagina || caches.match("./offline.html");
