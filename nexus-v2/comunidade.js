@@ -456,8 +456,8 @@ function botaoDeMais(post, acoes) {
   return botao;
 }
 
-/* No post: Compartilhar, Denunciar e Bloquear. No comentário (pressão longa
-   ou menu de contexto): só Denunciar e Bloquear. Nada disso no que é meu. */
+/* No post: Compartilhar, Denunciar e Bloquear. No comentário («⋯», pressão
+   longa ou menu de contexto): só Denunciar e Bloquear. Nada disso no que é meu. */
 function abrirFolhaMais(post, acoes, botao, doComentario) {
   var folha = document.getElementById("folha-mais");
   if (!folha) return;
@@ -986,6 +986,32 @@ function idComentario(postId) {
   return String(postId == null ? "" : postId).replace(/[^0-9]/g, "");
 }
 
+/* «Regras do Nexus» junto do botão de enviar: só um link, não trava nada. */
+function linhaDasRegras() {
+  var linha = document.createElement("p");
+  linha.className = "linha-regras";
+  var link = document.createElement("a");
+  link.className = "link-inline link-regras";
+  link.href = "regras.html";
+  link.rel = "noopener";
+  link.textContent = T.regras;
+  linha.appendChild(link);
+  return linha;
+}
+
+/* Com algo escrito em qualquer campo da tela, as regras abrem à parte: o texto
+   fica onde está. O «c» deixa o «Voltar» de lá trazer para esta comunidade. */
+document.addEventListener("click", function (evento) {
+  var link = evento.target.closest ? evento.target.closest("a.link-regras") : null;
+  if (!link) return;
+  if (slugAtual) link.href = "regras.html?c=" + encodeURIComponent(slugAtual);
+  var escrito = Array.prototype.some.call(document.querySelectorAll("#conteudo textarea"), function (campo) {
+    return !!campo.value.trim();
+  });
+  if (escrito) link.target = "_blank";
+  else link.removeAttribute("target");
+});
+
 function criarComentariosDoPost(post, item, rodape) {
   var id = idComentario(post.id);
   var botao = document.createElement("button");
@@ -1085,6 +1111,7 @@ function criarComentariosDoPost(post, item, rodape) {
   form.appendChild(rotulo);
   form.appendChild(campo);
   form.appendChild(acoes);
+  form.appendChild(linhaDasRegras());
   form.appendChild(avisoContador);
   form.appendChild(alerta);
 
@@ -1249,46 +1276,14 @@ function itemDoComentario(estado, comentario) {
   rodape.className = "comentario-rodape";
   var apoio = apoioDoComentario(estado, comentario);
   if (apoio) rodape.appendChild(apoio);
+  /* Comentário de outra pessoa: o mesmo «⋯» do post, no canto. O rodapé
+     mostra só «Apoiar», como pediu o Isaac. */
   if (!meu) {
-    var denunciar = document.createElement("button");
-    denunciar.type = "button";
-    denunciar.className = "btn btn-texto btn-denunciar btn-denunciar-comentario";
-    denunciar.textContent = T.denunciar;
-    if (idAutor) denunciar.setAttribute("aria-describedby", idAutor);
-    denunciar.setAttribute("aria-haspopup", "dialog");
-    denunciar.addEventListener("click", function () {
-      abrirFolha(estado.post, denunciar, comentario);
-    });
-    /* O rodapé do comentário mostra só «Apoiar», como pediu o Isaac. A
-       denúncia continua acessível por teclado/leitor de tela e, no toque,
-       por pressão longa ou menu de contexto — mesma folha, sem desenho novo. */
-    rodape.appendChild(denunciar);
-    /* Denunciar a pessoa: mesmo lugar, para quem não tem pressão longa. */
-    if (denunciaPessoa) {
-      var pessoa = document.createElement("button");
-      pessoa.type = "button";
-      pessoa.className = "btn btn-texto btn-denunciar-comentario btn-denunciar-pessoa";
-      pessoa.textContent = T.denunciarPessoa;
-      if (idAutor) pessoa.setAttribute("aria-describedby", idAutor);
-      pessoa.setAttribute("aria-haspopup", "dialog");
-      pessoa.addEventListener("click", function () {
-        NexusDenunciar.denunciarPessoa({ botao: pessoa, lugar: rodape, quem: { from: "comment", id: Number(item.dataset.comment) } });
-      });
-      rodape.appendChild(pessoa);
-    }
-    /* Bloquear quem escreveu: mesmo lugar da denúncia (fora da vista, no
-       teclado e na pressão longa, que agora abre Denunciar e Bloquear). */
-    var bloquear = document.createElement("button");
-    bloquear.type = "button";
-    bloquear.className = "btn btn-texto btn-denunciar-comentario btn-bloquear-comentario";
-    bloquear.textContent = TX.bloquear;
-    if (idAutor) bloquear.setAttribute("aria-describedby", idAutor);
-    bloquear.setAttribute("aria-haspopup", "dialog");
-    bloquear.addEventListener("click", function () {
-      abrirBloqueio(estado.post, comentario, item);
-    });
-    rodape.appendChild(bloquear);
-    ligarDenunciaPorToque(item, denunciar);
+    var mais = botaoDeMaisDoComentario(estado, comentario, item, rodape,
+      nome ? C.preencher(T.maisDoComentario, { nome: nome }) : T.maisOpcoes);
+    cabeca.classList.add("com-mais");
+    cabeca.appendChild(mais);
+    ligarDenunciaPorToque(item, mais);
   }
   item.appendChild(cabeca);
   item.appendChild(texto);
@@ -1296,9 +1291,28 @@ function itemDoComentario(estado, comentario) {
   return item;
 }
 
-/* Denúncia de comentário sem botão visível: pressão longa no celular ou menu
-   de contexto no mouse/teclado. Um toque comum, rolagem e os botões de apoio
-   não abrem nada; a folha única de denúncia continua a mesma. */
+/* «⋯» do comentário: a folha do post, sem Compartilhar. O foco volta para ele. */
+function botaoDeMaisDoComentario(estado, comentario, item, rodape, rotulo) {
+  var mais = document.createElement("button");
+  mais.type = "button";
+  mais.className = "btn btn-mais";
+  mais.appendChild(icone(DESENHOS.mais));
+  mais.setAttribute("aria-label", rotulo);
+  mais.setAttribute("aria-haspopup", "dialog");
+  mais.addEventListener("click", function () {
+    abrirFolhaMais(null, null, mais, {
+      denunciar: function () { abrirFolha(estado.post, mais, comentario); },
+      bloquear: function () { abrirBloqueio(estado.post, comentario, mais); },
+      denunciarPessoa: function () {
+        NexusDenunciar.denunciarPessoa({ botao: mais, lugar: rodape, quem: { from: "comment", id: Number(item.dataset.comment) } });
+      }
+    });
+  });
+  return mais;
+}
+
+/* Pressão longa no celular ou menu de contexto no mouse abrem o mesmo «⋯».
+   Um toque comum, rolagem e o «Apoiar» não abrem nada. */
 function ligarDenunciaPorToque(item, botao) {
   var inicio = null;
   var timer = null;
@@ -1313,18 +1327,7 @@ function ligarDenunciaPorToque(item, botao) {
     if (folha && folha.open) return;
     var mais = document.getElementById("folha-mais");
     if (mais && mais.open) return;
-    var bloquear = item.querySelector(".btn-bloquear-comentario");
-    if (!bloquear) {
-      botao.click();
-      return;
-    }
-    abrirFolhaMais(null, null, item, {
-      denunciar: function () { botao.click(); },
-      bloquear: function () { bloquear.click(); },
-      denunciarPessoa: function () {
-        NexusDenunciar.denunciarPessoa({ botao: item, lugar: item.querySelector(".comentario-rodape"), quem: { from: "comment", id: Number(item.dataset.comment) } });
-      }
-    });
+    botao.click();
   }
   function eAcao(alvo) {
     return !!(alvo && alvo.closest && alvo.closest("a, button, input, textarea, select"));

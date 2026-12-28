@@ -30,6 +30,7 @@
     agoraNao: "Agora não",
 
     /* Denúncia. */
+    regras: "Regras do Nexus",
     denunciar: "Denunciar",
     denunciaTitulo: "Por que você quer denunciar?",
     explicarRotulo: "Quer explicar?",
@@ -109,6 +110,7 @@
     maisDaComunidade: "Mais opções desta comunidade",
     maisDaMaratona: "Mais opções desta maratona",
     maisDaPessoa: "Mais opções de {nome}",
+    maisDoComentario: "Mais opções do comentário de {nome}",
     escondidaComunidade: "Esta comunidade está escondida enquanto a equipe confere. Quem já participa continua.",
     escondidaMaratona: "Esta maratona está escondida enquanto a equipe confere. Quem já entrou continua registrando o dia.",
     filaComunidadeEscondida: "Comunidade escondida",

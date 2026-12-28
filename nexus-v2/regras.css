@@ -1,0 +1,35 @@
+/* Regras do Nexus. Texto direto no papel: a lista numerada e, quando há,
+   a nota ou a ação curta logo abaixo da regra. */
+
+.regras-lista {
+  margin: var(--space-4) 0 0;
+  padding-left: 1.5em;
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.regras-lista li + li {
+  margin-top: var(--space-4);
+}
+
+.regras-lista p {
+  margin: 0;
+}
+
+.regras-lista .regra-nota {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+/* O e-mail é uma palavra só: a 200% ele quebra em vez de abrir rolagem lateral. */
+.regra-link {
+  display: inline-block;
+  min-height: var(--target);
+  padding-block: var(--space-3);
+  box-sizing: border-box;
+  color: var(--accent-standout);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}

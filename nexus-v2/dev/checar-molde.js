@@ -71,6 +71,7 @@ var TELAS = [
   { nome: "confirmar-email", arquivo: "confirmar-email.html" },
   { nome: "conta-excluida", arquivo: "conta-excluida.html" },
   { nome: "excluir-conta", arquivo: "excluir-conta.html" },
+  { nome: "regras", arquivo: "regras.html", volta: "voltar" },
   { nome: "sem-internet", arquivo: "offline.html" }
 ];
 var FORA = ["crise.html", "privacidade.html", "termos.html"];
@@ -500,7 +501,7 @@ async function conferirTela(tela, tam, o, comum) {
     var chave = tam + "|";
     /* O título começa na mesma altura; no Hoje a linha guarda o lugar do urso, e
        onde há logo, «Sua missão» ou urso em cima ele vem depois. */
-    var alto = /^(ajustes|perfil|cantinho|merito|meus-dados|pessoas-bloqueadas|opiniao|minhas-missoes|registro|dia-dificil|comunidades|comunidade|criar-comunidade|conversa|equipe|grande-irmao|convite)$/.test(tela.nome) && m.titulo ? String(Math.round(m.titulo.y - m.faixa.b)) : null;
+    var alto = /^(ajustes|perfil|cantinho|merito|meus-dados|pessoas-bloqueadas|opiniao|minhas-missoes|registro|dia-dificil|comunidades|comunidade|criar-comunidade|conversa|equipe|grande-irmao|convite|regras)$/.test(tela.nome) && m.titulo ? String(Math.round(m.titulo.y - m.faixa.b)) : null;
     [["altura do título", alto], ["ajuda", m.estilo], ["topo", [m.faixa.x, m.faixa.y, m.faixa.d].map(Math.round).join()], ["título", tela.semTitulo || !m.titulo ? null : m.titulo.estilo]].forEach(function (par) {
       if (par[1] === null || o.off || tela.semJs) return;
       if (!comum[chave + par[0]]) comum[chave + par[0]] = { v: par[1], de: tela.nome };

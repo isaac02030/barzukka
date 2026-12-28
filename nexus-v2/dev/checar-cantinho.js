@@ -70,7 +70,7 @@ var priv = ler("privacidade.html");
   quer(priv.split(f).length === 2, "Privacidade sem o texto do Cantinho: " + f.slice(0, 50));
 });
 quer(/VERSAO_PRIVACIDADE = "beta-4"/.test(ler("legal-textos.js")), "a versão da política não pode mudar");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v137"') !== -1, "o cache não está em nexus-v2-v137");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v138"') !== -1, "o cache não está em nexus-v2-v138");
 quer(!/@keyframes|animation|transition/.test(ler("moedas.css")), "Cantinho: sem animação própria");
 quer(!/innerHTML/.test(ler("moedas.js")), "Cantinho: sem innerHTML");
 /* As telas proibidas não carregam o urso nem leem a cópia. */
@@ -456,8 +456,13 @@ CASOS.sair = async function (m) {
   await t.p.evaluate(function () { localStorage.setItem("nexus_v2_cantinho", '["gorro"]'); });
   await t.p.fill("#entrar-email", await contaCom(0));
   await t.p.fill("#entrar-senha", "senha123");
+  /* Entrar leva a outra tela: ela fica em branco e só se lê o aparelho depois
+     de chegar lá (ler no meio da navegação quebrava o teste). */
+  var seguinte = /\/nexus-v2\/(?!index\.)[a-z0-9-]+\.html/;
+  await t.ctx.route(seguinte, function (route) { return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Entrou</title>" }); });
   await t.p.click("#btn-entrar");
-  await t.p.waitForFunction(function () { return !!localStorage.getItem("nexus_v2_token"); });
+  await t.p.waitForURL(seguinte);
+  if (!(await t.p.evaluate(function () { return localStorage.getItem("nexus_v2_token"); }))) e.push("trocar de conta: não entrou");
   if (/gorro/.test(await copia() || "")) e.push("trocar de conta: a outra não herda o gorro");
   await t.ctx.close();
   /* A resposta chega depois de a pessoa sair, ou de entrar outra conta: não fica. */
@@ -629,9 +634,10 @@ async function tirarPrints() {
         try { (await CASOS[nome]()).forEach(function (x) { falhas.push(x); }); } catch (erro) { falhas.push(nome + ": não rodou (" + erro.message.split("\n")[0] + ")"); }
       });
       if (!falhas.length) await emLotes(MUTANTES, 5, async function (m) {
-        var r;
-        try { r = await CASOS[m.caso](m); } catch (erro) { r = [erro.message]; }
-        if (!m.usado) falhas.push("mutante «" + m.nome + "»: o trecho não existe mais no arquivo");
+        var r, caiu = "";
+        try { r = await CASOS[m.caso](m); } catch (erro) { caiu = erro.message.split("\n")[0]; r = [caiu]; }
+        if (!m.usado && caiu) falhas.push("mutante «" + m.nome + "»: não rodou (" + caiu + ")");
+        else if (!m.usado) falhas.push("mutante «" + m.nome + "»: o trecho não existe mais no arquivo");
         else if (!r.length) falhas.push("mutante passou: " + m.nome);
         else if (process.env.NEXUS_VER) console.log(m.nome + " → " + r[0].slice(0, 120));
       });
