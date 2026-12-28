@@ -185,7 +185,13 @@ if (fs.existsSync(path.join(servidor, "lib", "adult-age.js"))) {
   var usersSrv = fs.readFileSync(path.join(servidor, "routes", "users.js"), "utf8");
   if (!/status: 403, error: UNDER_AGE_MESSAGE, under_age: true/.test(idadeSrv)) falhas.push("contrato: o servidor deixou de mandar 403 com under_age: true");
   if (!/adult\.under_age \? \{ under_age: true \} : \{\}/.test(usersSrv)) falhas.push("contrato: a rota de cadastro deixou de repassar under_age");
-  if ((usersSrv.match(/status\(403\)/g) || []).length > 0) falhas.push("contrato: o cadastro do servidor ganhou outro 403 (a tela trata todo 403 como menor)");
+  /* Só a rota do cadastro: users.js tem outras rotas com 403 (excluir a conta),
+     que a tela de cadastro nunca recebe. Vai de router.post('/register' até a
+     próxima rota; sem achar a rota, falha. */
+  var inicioCadastro = usersSrv.indexOf("router.post('/register'");
+  var fimCadastro = inicioCadastro === -1 ? -1 : usersSrv.slice(inicioCadastro + 1).search(/^router\./m);
+  if (inicioCadastro === -1 || fimCadastro === -1) falhas.push("contrato: não achei a rota de cadastro no servidor");
+  else if ((usersSrv.slice(inicioCadastro, inicioCadastro + 1 + fimCadastro).match(/status\(403\)/g) || []).length > 0) falhas.push("contrato: o cadastro do servidor ganhou outro 403 (a tela trata todo 403 como menor)");
 } else {
   console.log("aviso: repositório do servidor não encontrado ao lado; contrato do 403 não conferido");
 }
