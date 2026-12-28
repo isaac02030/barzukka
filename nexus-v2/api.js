@@ -212,7 +212,7 @@ function nexusAjudaApareceu() {
    excluir a conta não recebem este 403, então nunca passam por aqui. */
 var NEXUS_CODIGO_SUSPENSA = "account_suspended";
 var nexusUltimoFoco = null;
-if (typeof document !== "undefined") {
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
   document.addEventListener("focusin", function (evento) {
     if (evento.target && evento.target.closest && !evento.target.closest("#aviso-suspensa")) nexusUltimoFoco = evento.target;
   });
