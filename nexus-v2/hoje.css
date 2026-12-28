@@ -404,7 +404,8 @@ body:has(.tela-hoje) {
   gap: var(--space-1);
 }
 
-.recuperacao-acoes .btn-primario {
+.recuperacao-acoes .btn-primario,
+.recuperacao-acoes .btn-secundario {
   min-height: 48px;
 }
 

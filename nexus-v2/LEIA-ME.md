@@ -420,4 +420,4 @@ As checagens são `node nexus-v2/dev/checar-cantinho.js` e `node nexus-v2/dev/ch
 
 ### Ajuda de crise à vista (cache v132)
 
-Com a ajuda de crise aberta na conversa do Hoje, «Registrar o dia» solta do rodapé (hoje.css), para não tapar «Ver ajuda». Ir à ajuda e voltar mostra a frase de novo, uma vez: `nexus_v2_volta_hoje` fica só nesta aba (sessionStorage), com a data, qual das duas frases e o número da conta, e sai assim que é lida. Nada do que a pessoa escreveu. Checagem: `node nexus-v2/dev/checar-ajuda-a-vista.js`.
+Com a ajuda de crise aberta na conversa do Hoje, «Registrar o dia» solta do rodapé (hoje.css), para não tapar «Ver ajuda», e fica secundário (`tomDoRegistrar`) até ela fechar. Ir à ajuda e voltar mostra a frase de novo, uma vez: `nexus_v2_volta_hoje` fica só nesta aba (sessionStorage), com a hora, qual das duas frases e o número da conta; vale por 30 minutos e sai assim que o Hoje a lê. Nada do que a pessoa escreveu. Checagem: `node nexus-v2/dev/checar-ajuda-a-vista.js`.

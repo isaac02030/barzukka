@@ -2,7 +2,9 @@
    1. Aberta a ajuda, nada fixo tapa a frase nem «Ver ajuda», em nenhum tamanho.
    2. A frase começa inteira na tela e o foco está em «Ver ajuda».
    3. Ir à ajuda e voltar: a frase volta uma vez, sem nada do que foi escrito, sem
-      localStorage, e não volta depois de dispensada, de sair, noutra conta ou no outro dia.
+      localStorage, e não volta depois de dispensada, de sair, noutra conta ou depois de 30 minutos.
+   4. Com a ajuda aberta, «Registrar o dia» é secundário; volta ao normal quando ela fecha.
+   5. A política de privacidade diz que a aba lembra da ajuda por até 30 minutos.
    Com --prints <pasta>, guarda as imagens. Rode na raiz: node nexus-v2/dev/checar-ajuda-a-vista.js */
 var fs = require("fs");
 var path = require("path");
@@ -58,6 +60,9 @@ function esperarMock(n) {
 
 var UMA = "nao-registrado@exemplo.com";
 var TRES = "tres@exemplo.com";
+/* 3 dias sem registro: recuperação a qualquer hora (com 1 dia, antes das 12h é o Hoje normal). */
+var RECUPERA = "falta-3@exemplo.com";
+var FRASE_POLITICA = "Se você abrir a ajuda pela conversa, só esta aba lembra disso por até 30 minutos, sem o que você escreveu, até você voltar ao Hoje ou sair da conta.";
 var navegador = null;
 
 /* o: email, largura, altura, fonte, escuro, frase */
@@ -212,7 +217,7 @@ var CASOS = {
       if (t.marca.indexOf(ESCRITO) !== -1 || t.marca.indexOf("momento difícil") !== -1) e.push("ficou texto guardado");
       var guardado = JSON.parse(t.marca);
       if (guardado[1][MARCA] !== undefined) e.push("a marca foi para o localStorage");
-      if (!/^\d{4}-\d\d-\d\d\.[12]\.\d+$/.test(guardado[0][MARCA] || "")) e.push("marca fora do formato: " + guardado[0][MARCA]);
+      if (!/^\d{13}\.[12]\.\d+$/.test(guardado[0][MARCA] || "")) e.push("marca fora do formato: " + guardado[0][MARCA]);
       if (t.erros.length) e.push(nome + ": " + t.erros[0]);
       /* Dispensada: abrir o Hoje outra vez não traz a ajuda. */
       await t.ir("hoje.html");
@@ -221,7 +226,7 @@ var CASOS = {
     }
     return e;
   },
-  /* 3, casos negados: sem abrir a ajuda, saiu, outra conta, outro dia. */
+  /* 3, casos negados: sem abrir a ajuda, saiu, outra conta, marca vencida ou estragada. */
   naoVolta: async function () {
     var e = [];
     var t = await abrir();
@@ -235,7 +240,9 @@ var CASOS = {
         p[1] = btoa(JSON.stringify({ userId: 987654 })).replace(/=/g, "");
         localStorage.setItem("nexus_v2_token", p.join("."));
       },
-      "outro dia": function () { var m = "nexus_v2_volta_hoje"; sessionStorage.setItem(m, sessionStorage.getItem(m).replace(/^[\d-]+/, "2020-01-01")); },
+      "31 minutos": function () { var m = "nexus_v2_volta_hoje"; sessionStorage.setItem(m, sessionStorage.getItem(m).replace(/^[\d-]+/, Date.now() - 31 * 60000)); },
+      "relógio para trás": function () { var m = "nexus_v2_volta_hoje"; sessionStorage.setItem(m, sessionStorage.getItem(m).replace(/^[\d-]+/, Date.now() + 5 * 60000)); },
+      "hora inválida": function () { var m = "nexus_v2_volta_hoje"; sessionStorage.setItem(m, sessionStorage.getItem(m).replace(/^[\d-]+/, "abc")); },
       "aba nova": function () { sessionStorage.clear(); }
     };
     for (var nome of Object.keys(troca)) {
@@ -250,6 +257,16 @@ var CASOS = {
       if (s.crise || s.marca !== null) e.push(nome + ": a ajuda voltou ou a marca ficou " + [s.crise, s.marca]);
       await t.ctx.close();
     }
+    /* Contraprova: aos 29 minutos ainda volta. */
+    t = await abrir();
+    await t.escrever();
+    await t.p.click("#assistente-ajuda");
+    await t.p.waitForURL(/crise\.html/);
+    await t.assentar();
+    await t.p.evaluate(function (m) { sessionStorage.setItem(m, sessionStorage.getItem(m).replace(/^[\d-]+/, Date.now() - 29 * 60000)); }, MARCA);
+    await t.ir("hoje.html");
+    if (!(await ver(t)).crise) e.push("aos 29 minutos a ajuda não voltou");
+    await t.ctx.close();
     t = await abrir();
     await t.escrever();
     await t.p.click("#assistente-ajuda");
@@ -258,8 +275,68 @@ var CASOS = {
     if (!(await t.p.evaluate(function (m) { var antes = sessionStorage.getItem(m); nexusLimparSessao(); return !!antes && sessionStorage.getItem(m) === null; }, MARCA))) e.push("sair da conta não apaga a marca");
     await t.ctx.close();
     return e;
+  },
+  /* 4. O tom do botão: normal, 3 missões, recuperação, sem internet, na volta e ao fechar. */
+  tom: async function () {
+    var e = [];
+    var conferir = function (nome, b, crise, sozinho) {
+      if (!b) return e.push(nome + ": sem o botão de registrar");
+      if (crise && (b.primario || b.luz || !b.secundario)) e.push(nome + ": o botão continua principal com a ajuda aberta (" + b.classe + ")");
+      if (!crise && (!b.primario || b.secundario)) e.push(nome + ": o botão não está principal (" + b.classe + ")");
+      if (Math.abs(b.w - b.pai) > 1 && (crise || sozinho)) e.push(nome + ": o botão tem " + b.w + " px, e o lugar dele " + b.pai);
+      if (b.h < 48) e.push(nome + ": o botão tem só " + b.h + " px de altura");
+    };
+    for (var o of [{}, { email: TRES }, { email: RECUPERA }, { email: RECUPERA, largura: 320, altura: 640, fonte: "200%" }]) {
+      var nome = JSON.stringify(o);
+      var t = await abrir(o);
+      var antes = await t.p.evaluate(botaoRegistrar);
+      conferir(nome + " antes", antes, false);
+      if (o.email === RECUPERA) {
+        if (await t.p.evaluate(function () { return document.getElementById("vista-recuperacao").hidden; })) e.push(nome + ": não abriu na recuperação");
+        /* Uma missão em recuperação não abre a conversa: a ajuda chega por outra (recarga). */
+        await t.p.evaluate(function () { NexusAssistente.voltarDaAjuda("1"); window.nexusConversaMudou(); });
+      } else await t.escrever();
+      conferir(nome, await t.p.evaluate(botaoRegistrar), true);
+      await t.ctx.setOffline(true);
+      await t.p.evaluate(function () { return carregar(); });
+      await t.p.waitForFunction(function () { var b = document.getElementById("btn-registrar"); return b && b.tagName === "BUTTON"; });
+      conferir(nome + " sem internet", await t.p.evaluate(botaoRegistrar), true);
+      await t.ctx.setOffline(false);
+      await t.p.evaluate(function () { return carregar(); });
+      await t.p.waitForFunction(function () { var b = document.getElementById("btn-registrar"); return b && b.tagName === "A"; });
+      conferir(nome + " internet de volta", await t.p.evaluate(botaoRegistrar), true);
+      await t.p.evaluate(function () { document.getElementById("assistente").classList.remove("crise"); window.nexusConversaMudou(); });
+      var fim = await t.p.evaluate(botaoRegistrar);
+      conferir(nome + " fechada", fim, false);
+      if (fim && antes && fim.classe !== antes.classe) e.push(nome + ": fechada, ficou «" + fim.classe + "» no lugar de «" + antes.classe + "»");
+      if (t.erros.length) e.push(nome + ": " + t.erros[0]);
+      await t.ctx.close();
+    }
+    t = await abrir();
+    await t.escrever();
+    await t.irEVoltar();
+    conferir("na volta", await t.p.evaluate(botaoRegistrar), true);
+    await t.ctx.close();
+    return e;
+  },
+  /* 5. A frase da política, com o mesmo prazo do código. */
+  politica: async function () {
+    var secao = (ler("privacidade.html").split("12. Guardado no seu aparelho</h2>")[1] || "").split("<h2")[0];
+    var e = secao.indexOf(FRASE_POLITICA) === -1 ? ["a seção 12 não diz que a aba lembra da ajuda"] : [];
+    if (ler("hoje.js").indexOf("var VOLTA_VALE_MS = 30 * 60 * 1000;") === -1) e.push("o prazo do código não é o da política");
+    return e;
   }
 };
+
+function botaoRegistrar() {
+  var b = document.getElementById("btn-registrar");
+  if (!b) return null;
+  var r = b.getBoundingClientRect(), c = getComputedStyle(b.parentNode);
+  return {
+    classe: b.className, primario: b.classList.contains("btn-primario"), luz: b.classList.contains("btn-luz"), secundario: b.classList.contains("btn-secundario"),
+    w: Math.round(r.width), h: Math.round(r.height), pai: Math.round(b.parentNode.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight))
+  };
+}
 
 var MUTANTES = [
   { nome: "botão preso com a ajuda aberta", caso: "descoberta", arquivo: "hoje.css", de: ".tela-hoje:has(.assistente.crise) .acao-fixa {\n  position: static;", para: ".tela-hoje:has(.assistente.crise) .acao-fixa {" },
@@ -267,11 +344,18 @@ var MUTANTES = [
   { nome: "a volta não guarda a marca", caso: "volta", arquivo: "hoje.js", de: "guardarVolta();\n  });", para: "return;\n  });" },
   { nome: "a marca não sai ao ser lida", caso: "volta", arquivo: "hoje.js", de: "sessionStorage.removeItem(CHAVE_VOLTA);", para: "" },
   { nome: "vale para outra conta", caso: "naoVolta", arquivo: "hoje.js", de: "partes[2] !== String(NexusAbas.meuId())", para: "false" },
-  { nome: "vale para outro dia", caso: "naoVolta", arquivo: "hoje.js", de: "partes[0] !== nexusDataDeHoje()", para: "false" },
+  { nome: "vale para sempre", caso: "naoVolta", arquivo: "hoje.js", de: "passou > VOLTA_VALE_MS", para: "false" },
+  { nome: "aceita hora no futuro", caso: "naoVolta", arquivo: "hoje.js", de: "passou < 0 || ", para: "" },
+  { nome: "aceita hora inválida", caso: "naoVolta", arquivo: "hoje.js", de: "!/^\\d+$/.test(partes[0])", para: "false" },
+  { nome: "o tom não muda com a conversa", caso: "tom", arquivo: "hoje.js", de: "window.nexusConversaMudou = function () {\n  tomDoRegistrar();", para: "window.nexusConversaMudou = function () {" },
+  { nome: "sem internet, botão principal", caso: "tom", arquivo: "hoje.js", de: "modelo));\n    tomDoRegistrar();", para: "modelo));" },
+  { nome: "na volta, botão principal", caso: "tom", arquivo: "hoje.js", de: "acoes.appendChild(link);\n  tomDoRegistrar();", para: "acoes.appendChild(link);" },
+  { nome: "na recuperação, botão principal", caso: "tom", arquivo: "hoje.js", de: "    }\n    tomDoRegistrar();", para: "    }" },
+  { nome: "na recuperação, botão mais baixo", caso: "tom", arquivo: "hoje.css", de: ".recuperacao-acoes .btn-primario,\n.recuperacao-acoes .btn-secundario {", para: ".recuperacao-acoes .btn-primario {" },
   { nome: "marca sem a ajuda aberta", caso: "naoVolta", arquivo: "hoje.js", de: "!conta || !document.getElementById(\"assistente\").classList.contains(\"crise\")", para: "!conta" }
 ];
 
-/* 1 ao abrir a ajuda; 2 na volta da tela de ajuda. */
+/* 1 ao abrir a ajuda; 2 na volta da tela de ajuda; 3 e 4 sem internet; 5 e 6 o botão, no Hoje e na recuperação. */
 async function imagens() {
   var tams = [["claro-390", {}], ["escuro-390", { escuro: true }], ["claro-320-200", { largura: 320, altura: 640, fonte: "200%" }], ["escuro-320-200", { largura: 320, altura: 640, fonte: "200%", escuro: true }]];
   for (var tam of tams) {
@@ -279,8 +363,27 @@ async function imagens() {
     await t.escrever();
     await t.p.screenshot({ path: path.join(PASTA, "1-ao-abrir-" + tam[0] + ".png") });
     console.log(tam[0], JSON.stringify(await ver(t)));
+    await t.ctx.setOffline(true);
+    await t.p.evaluate(function () { return carregar(); });
+    await t.p.waitForFunction(function () { var b = document.getElementById("btn-registrar"); return b && b.tagName === "BUTTON"; });
+    await t.p.waitForTimeout(400);
+    await t.p.screenshot({ path: path.join(PASTA, "3-sem-internet-" + tam[0] + ".png") });
+    await t.p.evaluate(function () { document.getElementById("btn-registrar").scrollIntoView({ block: "center" }); });
+    await t.p.screenshot({ path: path.join(PASTA, "4-sem-internet-botao-" + tam[0] + ".png") });
+    await t.ctx.setOffline(false);
+    await t.p.evaluate(function () { return carregar(); });
+    await t.p.waitForFunction(function () { var b = document.getElementById("btn-registrar"); return b && b.tagName === "A"; });
+    await t.p.evaluate(function () { document.getElementById("btn-registrar").scrollIntoView({ block: "center" }); });
+    await t.p.waitForTimeout(300);
+    await t.p.screenshot({ path: path.join(PASTA, "5-botao-" + tam[0] + ".png") });
     await t.irEVoltar();
     await t.p.screenshot({ path: path.join(PASTA, "2-na-volta-" + tam[0] + ".png") });
+    await t.ctx.close();
+    t = await abrir(Object.assign({ email: RECUPERA }, tam[1]));
+    await t.p.evaluate(function () { NexusAssistente.voltarDaAjuda("1"); return carregar(); });
+    await t.p.evaluate(function () { document.getElementById("btn-registrar").scrollIntoView({ block: "center" }); });
+    await t.p.waitForTimeout(300);
+    await t.p.screenshot({ path: path.join(PASTA, "6-recuperacao-botao-" + tam[0] + ".png") });
     await t.ctx.close();
   }
 }
