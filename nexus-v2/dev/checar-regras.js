@@ -208,6 +208,37 @@ var CASOS = {
     }
     await t.c.close();
   },
+  /* Texto em QUALQUER campo abre à parte, nos dois sentidos; lá, «Voltar» traz
+     para a comunidade, e nenhum endereço de fora é aceito. */
+  campos: async function (base, e, mock) {
+    var t = await abrir(base, COM, { conta: "com-missao", mock: mock });
+    await t.p.waitForSelector("#form-post:not([hidden])");
+    await t.p.click(".btn-comentarios >> nth=0");
+    var form = t.p.locator(".formulario-comentario:visible").first();
+    await form.waitFor();
+    var comentario = form.locator("textarea");
+    for (var v of [["comentário escrito, link de publicar", comentario, "#form-post a.link-regras"], ["post escrito, link do comentário", t.p.locator("#texto-post"), ".formulario-comentario:visible a.link-regras"]]) {
+      await comentario.fill("");
+      await t.p.fill("#texto-post", "");
+      await v[1].fill("Rascunho meu.");
+      var nova = t.c.waitForEvent("page", { timeout: 4000 }).then(function (p) { return p; }, function () { return null; });
+      await t.p.locator(v[2]).first().click();
+      var aba = await nova;
+      if (!aba) { e.push(v[0] + ": saiu da tela e perdeu o texto"); break; }
+      await aba.waitForURL(/regras\.html/);
+      await aba.waitForLoadState("load");
+      if ((await v[1].inputValue()) !== "Rascunho meu.") e.push(v[0] + ": o texto se perdeu");
+      await aba.click("#voltar");
+      await aba.waitForURL(/comunidade\.html\?c=ingles-diario$/).catch(function () { e.push(v[0] + ": «Voltar» na aba nova foi para " + aba.url()); });
+      await aba.close();
+    }
+    await t.c.close();
+    for (var ruim of ["https://exemplo.com", "//exemplo.com", "a/../../x", "javascript:alert(1)", "a&x=1#"]) {
+      var r = await abrir(base, "regras.html?c=" + encodeURIComponent(ruim), {});
+      if ((await r.p.getAttribute("#voltar", "href")) !== "index.html") e.push("endereço aceito em «c»: " + ruim);
+      await r.c.close();
+    }
+  },
   /* O «⋯» do comentário, para os prints: folha fechada e aberta. */
   tresPontinhos: async function (base, e, mock) {
     var vistas = [["390-claro", 390, 844, false, "claro"], ["390-escuro", 390, 844, false, "escuro"], ["320-letra-200", 320, 568, true, "claro"]];
@@ -247,6 +278,9 @@ var MUTANTES = [
   { nome: "e-mail não quebra a 200%", caso: "tamanhos", arquivo: "regras.css", de: "overflow-wrap: anywhere;", para: "white-space: nowrap;" },
   { nome: "sem a linha junto de publicar", caso: "publicar", arquivo: "comunidade.html", de: "link-inline link-regras", para: "link-inline" },
   { nome: "o texto se perde", caso: "publicar", arquivo: "comunidade.js", de: 'link.target = "_blank"', para: 'link.target = ""' },
+  { nome: "só olha o próprio campo", caso: "campos", arquivo: "comunidade.js", de: 'document.querySelectorAll("#conteudo textarea")', para: '[link.closest("form").querySelector("textarea")]' },
+  { nome: "«Voltar» da aba nova vai ao Hoje", caso: "campos", arquivo: "regras.js", de: 'setAttribute("href", "comunidade.html?c="', para: 'setAttribute("data-x", "comunidade.html?c="' },
+  { nome: "«c» aceita qualquer coisa", caso: "campos", arquivo: "regras.js", de: "/^[a-z0-9-]{1,80}$/", para: "/./" },
   { nome: "leitor lê o símbolo", caso: "texto", arquivo: "regras.html", de: '<span aria-hidden="true"> (⋯)</span>', para: " (⋯)" },
   { nome: "sem a linha no comentário", caso: "comentar", arquivo: "comunidade.js", de: "form.appendChild(linhaDasRegras());", para: "" },
   { nome: "fora do cache", caso: "semRede", arquivo: "sw.js", de: "(termos|privacidade|regras)", para: "(termos|privacidade)" }

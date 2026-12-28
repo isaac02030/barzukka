@@ -999,12 +999,16 @@ function linhaDasRegras() {
   return linha;
 }
 
-/* Com algo escrito no campo, as regras abrem à parte: o texto fica onde está. */
+/* Com algo escrito em qualquer campo da tela, as regras abrem à parte: o texto
+   fica onde está. O «c» deixa o «Voltar» de lá trazer para esta comunidade. */
 document.addEventListener("click", function (evento) {
   var link = evento.target.closest ? evento.target.closest("a.link-regras") : null;
   if (!link) return;
-  var campo = link.closest("form").querySelector("textarea");
-  if (campo.value.trim()) link.target = "_blank";
+  if (slugAtual) link.href = "regras.html?c=" + encodeURIComponent(slugAtual);
+  var escrito = Array.prototype.some.call(document.querySelectorAll("#conteudo textarea"), function (campo) {
+    return !!campo.value.trim();
+  });
+  if (escrito) link.target = "_blank";
   else link.removeAttribute("target");
 });
 
