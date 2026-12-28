@@ -176,7 +176,7 @@ var sw = ler("sw.js");
 ["./convite.js", "./aceitar-convite.html", "./aceitar-convite.css", "./aceitar-convite.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v129"') === -1) falhas.push("o cache não está em nexus-v2-v129");
+if (sw.indexOf('CACHE = "nexus-v2-v130"') === -1) falhas.push("o cache não está em nexus-v2-v130");
 
 function terminar() {
   if (falhas.length) {

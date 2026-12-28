@@ -383,7 +383,12 @@ var CENARIO_POR_EMAIL = {
   "dona-do-duo@exemplo.com": "dona-do-duo",
   "solo-com-dias@exemplo.com": "solo-com-dias",
   "ex-par-zero@exemplo.com": "ex-par-zero",
-  "ex-par-com-dias@exemplo.com": "ex-par-com-dias"
+  "ex-par-com-dias@exemplo.com": "ex-par-com-dias",
+  "dias-trocados@exemplo.com": "dias-trocados",
+  "dias-trocados-futuro@exemplo.com": "dias-trocados-futuro",
+  "dias-trocados-par@exemplo.com": "dias-trocados-par",
+  "dias-trocados-fim@exemplo.com": "dias-trocados-fim",
+  "dias-trocados-livre@exemplo.com": "dias-trocados-livre"
 };
 
 /* Dias da missão, como lib/mission-days.js do servidor (relógio deste processo). */
@@ -408,12 +413,16 @@ function semanaDe(data) {
   return d === 0 ? 7 : d;
 }
 
-/* (dia) => true quando o Dia N é dia da missão. Sem dias (ou os 7): sempre. */
+/* (dia) => true quando o Dia N é dia da missão. Sem dias (ou os 7): sempre.
+   weekday_history (migração 032 do servidor): vale a última troca com from_day <= N. */
 function verificadorDe(missao) {
-  var dias = Array.isArray(missao.mission_weekdays) ? missao.mission_weekdays : null;
-  if (!dias || dias.length >= 7) return function () { return true; };
+  var originais = Array.isArray(missao.mission_weekdays) ? missao.mission_weekdays : null;
+  var historico = missao.weekday_history || [];
+  if ((!originais || originais.length >= 7) && !historico.length) return function () { return true; };
   var dia1 = semanaDe(new Date(missao.started_at));
   return function (n) {
+    var dias = originais || [1, 2, 3, 4, 5, 6, 7];
+    historico.forEach(function (t) { if (t.from_day <= n) dias = t.days; });
     var semana = (((dia1 - 1 + n - 1) % 7) + 7) % 7 + 1;
     return dias.indexOf(semana) !== -1;
   };
@@ -423,7 +432,8 @@ function camposDosDias(missao, dia) {
   var dias = Array.isArray(missao.mission_weekdays) && missao.mission_weekdays.length < 7 ? missao.mission_weekdays : null;
   return {
     today_is_mission_day: verificadorDe(missao)(dia),
-    mission_weekdays: dias
+    mission_weekdays: dias,
+    weekday_history: missao.weekday_history || null
   };
 }
 
@@ -451,6 +461,13 @@ var CENARIOS = {
   "convidado-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true },
   "convidado-dia1": { dia: 1, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1], parDificeis: [1], souParceiro: true },
   "dona-do-duo": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5] },
+  /* Dias da missão trocados no meio (weekday_history, PR 109 do servidor). semana: 0 é a
+     segunda desta semana, 1 a próxima. No «livre», hoje é livre só pelos dias novos. */
+  "dias-trocados": { dia: 17, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], troca: { semana: 0, dias: [3, 4, 5, 6, 7] } },
+  "dias-trocados-futuro": { dia: 10, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], troca: { semana: 1, dias: [3, 4, 5, 6, 7] } },
+  "dias-trocados-par": { dia: 17, feitos: [1, 2, 3], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], troca: { semana: 0, dias: [3, 4, 5, 6, 7] }, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], souParceiro: true },
+  "dias-trocados-fim": { dia: 31, status: "completed", feitos: [1, 2, 3, 29, 30], dificeis: [], diasOriginais: [1, 2, 3, 4, 5], troca: { semana: -2, dias: [3, 4, 5, 6, 7] } },
+  "dias-trocados-livre": { dia: 17, feitos: [1, 2, 3], dificeis: [], troca: { semana: 0, livreHoje: true } },
   "solo-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3 },
   /* Descrição da missão (PRs 101 e 102 do servidor): só o dono a recebe e a
      escreve. Nas contas «antigo», o servidor de antes: o par recebe e escreve. */
@@ -1791,6 +1808,7 @@ function novaMissao(usuario, campos) {
     user_name: usuario.username,
     partner_name: campos.partner_name || null,
     mission_weekdays: Array.isArray(campos.mission_weekdays) ? campos.mission_weekdays : null,
+    weekday_history: null,
     area: campos.area === "mente" || campos.area === "corpo" || campos.area === "rotina" ? campos.area : null,
     subject: typeof campos.subject === "string" && campos.subject ? campos.subject : null
   };
@@ -1937,6 +1955,18 @@ function montarCenario(nome, usuario) {
   mission.context = Object.prototype.hasOwnProperty.call(descricoesDoCenario, descrita) ? descricoesDoCenario[descrita] : (spec.contexto || null);
   mission = soDoDono(mission, usuario.id, spec.servidorAntigo === true);
   if (diasDaSemana) mission.mission_weekdays = diasDaSemana;
+  if (spec.diasOriginais) mission.mission_weekdays = spec.diasOriginais.slice();
+  if (spec.troca) {
+    var hojeSemana = semanaDe(new Date());
+    var diasNovos = spec.troca.dias;
+    if (spec.troca.livreHoje) {
+      /* Hoje era dia da missão e passou a ser livre; amanhã era livre e deixou de ser. */
+      var amanhaSemana = hojeSemana % 7 + 1;
+      mission.mission_weekdays = [1, 2, 3, 4, 5, 6, 7].filter(function (w) { return w !== amanhaSemana; });
+      diasNovos = [1, 2, 3, 4, 5, 6, 7].filter(function (w) { return w !== hojeSemana; });
+    }
+    mission.weekday_history = [{ from_day: dia - (hojeSemana - 1) + 7 * spec.troca.semana, days: diasNovos.slice() }];
+  }
   if (typeof spec.duracao === "number" && isFinite(spec.duracao) && spec.duracao >= 1) {
     mission.duration_days = Math.floor(spec.duracao);
     var inicioDuracao = new Date(mission.started_at).getTime();
@@ -1980,7 +2010,7 @@ function montarCenario(nome, usuario) {
   }
 
   var streak = ajustarSequencia(sequenciaDe(new Set(feitos), dia, sequenciaDoCenario(spec, dificeis, restantes, acrescentouDificil)), spec);
-  if (diasDaSemana) {
+  if (diasDaSemana || mission.weekday_history) {
     /* Como o servidor: o dia livre não é falta e não pede recuperação. */
     Object.assign(streak, camposDosDias(mission, dia), {
       missed_yesterday: false,

@@ -414,6 +414,11 @@ function lerDiasDaSemana(missao, sequencia) {
   return null;
 }
 
+/* As trocas dos dias (weekday_history). Sem troca: null, e a cópia não muda. */
+function lerTrocasDosDias(missao, sequencia) {
+  return NexusDias.trocas(sequencia && sequencia.weekday_history) || NexusDias.trocas(missao && missao.weekday_history);
+}
+
 /* Duo com par ativo, depois do registro. O Rival não entra (fica com o outro desenho). */
 function apelidoSeguro(valor) {
   if (typeof valor !== "string") return "";
@@ -453,6 +458,7 @@ function modeloDe(missao, progresso, sequencia) {
     missedBefore: encerrado ? limitarContagem(lerAntesDeHoje(sequencia), duracao) : lerAntesDeHoje(sequencia),
     diaLivre: !!(sequencia && sequencia.today_is_mission_day === false),
     diasSemana: lerDiasDaSemana(missao, sequencia),
+    trocasDias: lerTrocasDosDias(missao, sequencia),
     semanaDia1: NexusDias.diaDaSemana(missao.started_at),
     id: missao.id,
     /* Só o dono escreve a descrição: o Grande Irmão não a pede a outra pessoa. */
@@ -572,6 +578,7 @@ function copiaDoModelo(modelo) {
     missedBefore: typeof modelo.missedBefore === "number" ? modelo.missedBefore : null,
     diaLivre: modelo.diaLivre === true,
     diasSemana: Array.isArray(modelo.diasSemana) ? modelo.diasSemana : null,
+    trocasDias: modelo.trocasDias || undefined,
     semanaDia1: typeof modelo.semanaDia1 === "number" ? modelo.semanaDia1 : null,
     dia: modelo.dia,
     diaMostrado: typeof modelo.diaMostrado === "number" ? modelo.diaMostrado : modelo.dia,
@@ -1137,7 +1144,7 @@ function pintarDia(modelo, semRede) {
   }
 
   var proximo = document.getElementById("linha-proximo");
-  var nomeProximo = livre ? NexusDias.proximoNome(modelo.diasSemana, modelo.semanaDia1, modelo.dia, modelo.duracao) : "";
+  var nomeProximo = livre ? NexusDias.proximoNome(modelo.diasSemana, modelo.semanaDia1, modelo.dia, modelo.duracao, modelo.trocasDias) : "";
   if (nomeProximo) {
     proximo.hidden = false;
     proximo.textContent = NexusDias.preencher(NexusDias.TEXTOS.proximoDia, { dia: nomeProximo });

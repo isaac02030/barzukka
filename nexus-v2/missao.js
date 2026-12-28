@@ -128,6 +128,7 @@ function modeloBase(missao) {
     deParar: !!(window.NexusParar && NexusParar.ehDeParar(missao || {})),
     souParceiro: !!(window.NexusChat && NexusChat.souParceiroNaMissaoDoOutro && NexusChat.souParceiroNaMissaoDoOutro(missao || {})),
     diasSemana: NexusDias.daMissao(missao && missao.mission_weekdays),
+    trocasDias: NexusDias.trocas(missao && missao.weekday_history),
     semanaDia1: missao && missao.started_at ? NexusDias.diaDaSemana(missao.started_at) : null,
     diaLivre: false,
     linhas: null,
@@ -347,6 +348,7 @@ function guardarCache(modelo) {
       minimo: modelo.minimo || "",
       porque: modelo.porque || "",
       diasSemana: Array.isArray(modelo.diasSemana) ? modelo.diasSemana : null,
+      trocasDias: modelo.trocasDias || undefined,
       semanaDia1: typeof modelo.semanaDia1 === "number" ? modelo.semanaDia1 : null,
       diaLivre: modelo.diaLivre === true,
       proprios: true,
@@ -487,10 +489,11 @@ function mostrarLinha(id, valor) {
   el.textContent = "";
 }
 
-/* A linha dos dias da semana fica. A régua saiu: o rastro já mostra o dia livre. */
+/* A linha dos dias da semana fica, com os dias que valem hoje. A régua saiu: o
+   rastro já mostra o dia livre. */
 function pintarDiasDaSemana(modelo) {
   var linha = document.getElementById("dias-linha");
-  var dias = NexusDias.daMissao(modelo.diasSemana);
+  var dias = NexusDias.diasNoDia(modelo.diasSemana, modelo.trocasDias, typeof modelo.dia === "number" ? modelo.dia : 1);
   if (!dias || typeof modelo.semanaDia1 !== "number") {
     linha.hidden = true;
     linha.textContent = "";

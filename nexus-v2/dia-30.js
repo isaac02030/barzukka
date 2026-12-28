@@ -307,6 +307,7 @@ function guardarCache(modelo) {
       dias: modelo.dias,
       dificeis: modelo.dificeis,
       diasSemana: modelo.diasSemana || null,
+      trocasDias: modelo.trocasDias || undefined,
       semanaDia1: typeof modelo.semanaDia1 === "number" ? modelo.semanaDia1 : null
     }));
   } catch (erro) {}
@@ -345,7 +346,7 @@ function lerCache() {
    O último quadrado recebe o único halo maior da tela. */
 function dadosDaTrilha(modelo) {
   var duracao = modelo.duracao;
-  var daMissao = NexusDias.verificador(modelo.diasSemana || null, modelo.semanaDia1);
+  var daMissao = NexusDias.verificador(modelo.diasSemana || null, modelo.semanaDia1, modelo.trocasDias);
   return {
     duracao: duracao,
     hoje: duracao + 1,
@@ -500,6 +501,7 @@ function modeloDe(missao, progresso) {
     dificeis: resumo.dificeis,
     /* Dias da missão (dias livres na trilha). Sem escolha, todo dia é da missão. */
     diasSemana: Array.isArray(missao.mission_weekdays) ? missao.mission_weekdays : null,
+    trocasDias: NexusDias.trocas(missao.weekday_history),
     semanaDia1: NexusDias.diaDaSemana(missao.started_at),
     /* Só para a lembrança, enquanto a tela está aberta: não vão para o cache. */
     inicio: window.NexusLembranca ? NexusLembranca.inicioDaMissao(missao) : null,

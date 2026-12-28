@@ -76,7 +76,7 @@ function diasFeitos(meus, dia, hojeFeito) {
 
   /* (dia) => true quando o Dia N é dia livre. Hoje segue o servidor. */
   function livreDe(modelo) {
-    var daMissao = NexusDias.verificador(modelo.diasSemana, modelo.semanaDia1);
+    var daMissao = NexusDias.verificador(modelo.diasSemana, modelo.semanaDia1, modelo.trocasDias);
     return function (dia) {
       if (dia === modelo.dia) return modelo.diaLivre === true;
       return !daMissao(dia);
@@ -124,7 +124,7 @@ function diasFeitos(meus, dia, hojeFeito) {
   function semNenhumRegistro(c) {
     var dia = Number(c.dia);
     if (c.hojeFeito === true || typeof c.missedBefore !== "number" || !isFinite(dia) || dia > Number(c.duracao)) return false;
-    var daMissao = NexusDias.verificador(c.diasSemana, c.semanaDia1);
+    var daMissao = NexusDias.verificador(c.diasSemana, c.semanaDia1, c.trocasDias);
     /* Registro num dia livre não entra na conta do servidor. */
     var ultimo = Math.max.apply(null, [0].concat(numerosDe(c.feitos).filter(function (n) { return n >= dia || daMissao(n); })));
     var todos = 0;

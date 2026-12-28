@@ -272,6 +272,12 @@ As cópias guardadas antes desta regra são conferidas uma vez, ao abrir (`regis
 
 Checagem: `node nexus-v2/dev/checar-dias-do-par.js` (com `--prints <pasta>`, guarda as telas).
 
+### Dias trocados no meio da missão (cache v130)
+
+`mission_weekdays` traz sempre os dias originais. `weekday_history` (`[{ from_day, days }]`, em `/missions`, `/missions/:id` e `/checkins/:id/streak`) traz as trocas, e o Dia N usa a última com `from_day <= N`. Toda conta de dias passa por `NexusDias.verificador(dias, semanaDia1, historico)`; sem o histórico, a trilha repintaria os dias que já passaram. As cópias do Hoje, da Missão e do Dia 30 guardam as trocas em `trocasDias`, só quando existem. Sem o campo, ou com `null`, nada muda.
+
+Checagem: `node nexus-v2/dev/checar-dias-historico.js`.
+
 ### Lembrança (cache v113)
 
 Depois da frase final e antes dos caminhos do fim fica «Sua lembrança»: uma imagem PNG de 1080 por 1350, grátis, desenhada neste aparelho num `canvas` (`lembranca.js`). Não há pedido de rede, biblioteca nem cópia guardada. Com zero dias registrados, o bloco não aparece.
