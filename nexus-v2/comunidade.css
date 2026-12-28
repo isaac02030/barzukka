@@ -511,8 +511,10 @@ body:has(.tela-comunidade) {
 }
 
 /* Sem motivo escolhido, «Enviar denúncia» fica apagado (e não envia).
-   Enquanto envia, o botão continua com a cor dele (aria-busy). */
-.btn-primario:disabled:not([aria-busy="true"]) {
+   Enquanto envia, o botão continua com a cor dele (aria-busy).
+   O mesmo para «Apagar» na equipe, enquanto falta a regra: sem vermelho. */
+.btn-primario:disabled:not([aria-busy="true"]),
+.btn-perigo:disabled:not([aria-busy="true"]) {
   background: var(--surface-2);
   color: var(--text-muted);
   border-color: var(--border);

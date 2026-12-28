@@ -65,6 +65,8 @@
       </noscript>
 
       <h1 class="titulo" id="titulo" tabindex="-1">Decisões sobre sua conta</h1>
+      <!-- Só com uma suspensão ativa na lista. -->
+      <p id="atalho-contestar" hidden><a class="decisoes-email" href="#contestar">Não concorda? Veja como contestar.</a></p>
 
       <!-- As duas listas carregam separadas. Nada daqui é guardado no aparelho. -->
       <section class="parte" id="parte-decisoes" aria-labelledby="titulo-decisoes">
@@ -77,11 +79,12 @@
         <button type="button" class="btn btn-secundario parte-mais" hidden>Ver mais decisões</button>
       </section>
 
-      <section class="parte" id="contestar" aria-labelledby="titulo-contestar" hidden>
-        <h2 class="parte-titulo" id="titulo-contestar">Como contestar</h2>
+      <!-- Sempre à vista: o que foi escondido antes do registro também pode ser contestado. -->
+      <section class="parte" id="contestar" aria-labelledby="titulo-contestar">
+        <h2 class="parte-titulo" id="titulo-contestar" tabindex="-1">Como contestar</h2>
         <p>Escreva para a gente e conte o que aconteceu. Se a conta foi suspensa, mande o código.</p>
         <a class="decisoes-email" id="link-contestar" href="mailto:nexusatendimento10@gmail.com">nexusatendimento10@<wbr>gmail.com</a>
-        <p>Uma pessoa da equipe lê e responde em até 15 dias. Se a equipe mudar de ideia, ela desfaz a suspensão ou mostra de novo o que estava escondido. O que foi apagado não volta.</p>
+        <p>Uma pessoa da equipe lê e responde em até 15 dias. Se a equipe mudar a decisão, ela desfaz a suspensão ou mostra de novo o que estava escondido. O que foi apagado não volta.</p>
       </section>
 
       <section class="parte" id="parte-denuncias" aria-labelledby="titulo-denuncias">

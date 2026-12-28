@@ -160,6 +160,56 @@ var CASOS = {
     }
     await t.fim(e);
   },
+  equipeApagado: async function (base, e, mock) {
+    for (var tema of ["claro", "escuro"]) {
+      var t = await equipe(base, mock, { tema: tema });
+      for (var nome of ["Apagar", "Esconder", "Suspender conta"]) {
+        await botaoDaEquipe(t, nome).click();
+        var ler = function () {
+          return t.p.evaluate(function () {
+            var cor = function (v) { var x = document.createElement("span"); x.style.color = "var(" + v + ")"; document.body.appendChild(x); var c = getComputedStyle(x).color; x.remove(); return c; };
+            var s = getComputedStyle(document.getElementById("btn-confirmar"));
+            var rgb = function (c) { return c.match(/[\d.]+/g).slice(0, 3).map(Number); };
+            var luz = function (c) { var p = rgb(c).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]; };
+            var a = luz(s.color), b = luz(s.backgroundColor);
+            return { cinza: s.color === cor("--text-muted") && s.backgroundColor === cor("--surface-2") && s.borderTopColor === cor("--border"), contraste: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), cor: s.color };
+          });
+        };
+        var antes = await ler();
+        igual(e, tema + " " + nome + ": desligado em cinza e legível", [antes.cinza, antes.contraste >= 4.5], [true, true]);
+        await t.p.check('#regras-escolha input[value="1"]');
+        var depois = await ler();
+        igual(e, tema + " " + nome + ": com a regra volta a cor", depois.cinza, false);
+        await t.p.click("#btn-cancelar");
+      }
+      await t.fim(e);
+    }
+  },
+  /* «Voltar» vindo dos avisos leva de volta à tela do aviso. */
+  voltar: async function (base, e, mock) {
+    var marcar = function (v) { return fetch(mock.url + "/api/dev/suspender", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "com-missao@exemplo.com", suspensa: v }) }); };
+    var volta = async function (t, seletor, nome) {
+      var de = t.p.url();
+      await t.p.click(seletor);
+      await t.p.waitForURL(/decisoes\.html/);
+      await t.p.waitForSelector("#parte-decisoes .parte-item");
+      await t.p.click("#voltar");
+      await t.p.waitForURL(de).catch(function () { e.push(nome + ": «Voltar» foi para " + t.p.url()); });
+    };
+    await marcar(true);
+    var s = await abrir(base, "comunidade.html?c=ingles-diario", mock);
+    await s.p.fill("#texto-post", "Li uma página.");
+    await s.p.click("#btn-publicar");
+    await s.p.waitForSelector("#aviso-suspensa[open]");
+    await volta(s, "#aviso-suspensa .link-decisoes", "suspensão");
+    await marcar(false);
+    await s.fim(e);
+    var a = await abrir(base, "comunidade.html?c=ingles-diario", mock, { conta: "autor" });
+    await a.p.waitForSelector(".cartao-escondido");
+    await volta(a, ".cartao-escondido a.link-decisoes", "post escondido");
+    await a.p.waitForSelector(".cartao-escondido");
+    await a.fim(e);
+  },
   equipeOutras: async function (base, e, mock) {
     var t = await equipe(base, mock);
     await botaoDaEquipe(t, "Apagar").click();
@@ -231,12 +281,12 @@ var CASOS = {
     await t.p.waitForSelector("#parte-denuncias .parte-item");
     igual(e, "título", [await t.p.title(), await t.p.textContent("h1")], ["Decisões sobre sua conta — Nexus", "Decisões sobre sua conta"]);
     igual(e, "decisões", await linhas(t, "#parte-decisoes"), [
-      ["Conta suspensa", DIA, "Regra 1: " + R[1], "Código: A1B2-C3D4-E5F6", "Desfeito em 29/12/2026."],
-      ["Conta suspensa", "Por causa do seu post de 27/12/2026, às 14h10.", DIA, "Regra 2: " + R[2], "Veio de uma denúncia.", "Código: A1B2-C3D4-E5F6"],
+      ["Conta suspensa", DIA, "Regra 1: " + R[1], "Código: A1B2-C3D4-E5F6", "A equipe desfez esta decisão em 29/12/2026."],
+      ["Conta suspensa", "Por causa do seu post de 27/12/2026, às 14h10.", DIA, "Regra 2: " + R[2], "Veio de uma denúncia.", "Código: A1B2-C3D4-E5F6", "Seu registro do dia e a ajuda continuam."],
       ["Post escondido", "Seu post de 27/12/2026, às 14h10.", DIA, "Regra 4: " + R[4], "O app escondeu sozinho, depois de denúncias."],
-      ["Comentário apagado", "Seu comentário de 24/12/2026, às 08h30.", DIA, "Saiu junto com o post."],
+      ["Comentário apagado", "Seu comentário de 24/12/2026, às 08h30.", DIA, "Foi apagado junto com o post."],
       ["Mensagem apagada", "Sua mensagem no chat de 20/12/2026, às 21h00.", DIA, "Regra 1: " + R[1]],
-      ["Comunidade escondida", "Sua comunidade, criada em 10/12/2026, às 10h00.", DIA, "Regra 3: " + R[3], "Não veio de denúncia.", "Desfeito em 14/12/2026."],
+      ["Comunidade escondida", "Sua comunidade, criada em 10/12/2026, às 10h00.", DIA, "Regra 3: " + R[3], "Não veio de denúncia.", "A equipe desfez esta decisão em 14/12/2026."],
       ["Maratona escondida", "Sua maratona, criada em 05/12/2026, às 10h00.", DIA, "Regra 3: " + R[3], "Veio de uma denúncia."]
     ]);
     igual(e, "denúncias", await linhas(t, "#parte-denuncias"), [
@@ -247,6 +297,12 @@ var CASOS = {
       ["Maratona mantida", "Você denunciou em 18/12/2026. Decidido em 19/12/2026."],
       ["Mensagem removida", "Você denunciou em 15/12/2026. Decidido em 16/12/2026."]
     ]);
+    igual(e, "frase de mudança", /Se a equipe mudar a decisão, ela desfaz a suspensão ou mostra de novo o que estava escondido\./.test(await t.p.textContent("#contestar")), true);
+    /* Suspensão ativa: atalho logo sob o título, que leva o foco à seção. */
+    igual(e, "atalho", await t.p.$eval("#atalho-contestar", function (p) { return [p.hidden, p.textContent.trim(), p.previousElementSibling.id, p.querySelector("a").getBoundingClientRect().height >= 44]; }), [false, "Não concorda? Veja como contestar.", "titulo", true]);
+    await t.p.focus("#atalho-contestar a");
+    await t.p.keyboard.press("Enter");
+    igual(e, "foco na seção", await t.p.evaluate(function () { var h = document.activeElement; var r = h.getBoundingClientRect(); return [h.id, r.top >= -1 && r.bottom <= innerHeight, location.hash]; }), ["titulo-contestar", true, ""]);
     igual(e, "contestar", [await t.p.isVisible("#contestar"), await t.p.getAttribute("#link-contestar", "href"), /até 15 dias/.test(await t.p.textContent("#contestar"))], [true, "mailto:nexusatendimento10@gmail.com", true]);
     var arvore = await t.p.locator("main").ariaSnapshot();
     ['heading "Decisões sobre sua conta" [level=1]', 'heading "O que foi decidido" [level=2]', 'heading "Como contestar" [level=2]', 'heading "Suas denúncias" [level=2]', 'heading "Conta suspensa" [level=3]', "- list", "- listitem"].forEach(function (x) { if (arvore.indexOf(x) === -1) e.push("leitor de tela sem " + x); });
@@ -270,10 +326,21 @@ var CASOS = {
       await t.fim(e);
     }
   },
+  desfeita: async function (base, e, mock) {
+    var t = await abrir(base, "decisoes.html?cenario=decisoes-vazia", mock);
+    await t.p.route("**/me/decisions*", function (r) {
+      return r.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { decisions: [{ id: 1, measure: "suspended", item: null, rule: 1, from_report: null, decided_at: "2026-12-28T09:00:00.000Z", reverted_at: "2026-12-29T09:00:00.000Z" }], next_before: null } });
+    });
+    await t.p.reload();
+    await t.p.waitForSelector("#parte-decisoes .parte-item");
+    igual(e, "suspensão desfeita", [await t.p.isVisible("#atalho-contestar"), /continuam/.test(await t.p.textContent("#parte-decisoes"))], [false, false]);
+    await t.fim(e);
+  },
   vazia: async function (base, e, mock) {
     var t = await abrir(base, "decisoes.html?cenario=decisoes-vazia", mock);
     await t.p.waitForSelector("#parte-denuncias .parte-vazio:not([hidden])");
-    igual(e, "vazia", await t.p.$$eval("main p, main button", function (l) { return l.filter(function (x) { return x.checkVisibility(); }).map(function (x) { return x.textContent.trim(); }); }), ["Nenhuma decisão registrada sobre a sua conta.", "Nenhum resultado de denúncia até agora."]);
+    igual(e, "vazia", await t.p.$$eval("main p, main button", function (l) { return l.filter(function (x) { return x.checkVisibility(); }).map(function (x) { return x.textContent.trim(); }); }), ["Nenhuma decisão registrada sobre a sua conta.", "Escreva para a gente e conte o que aconteceu. Se a conta foi suspensa, mande o código.", "Uma pessoa da equipe lê e responde em até 15 dias. Se a equipe mudar a decisão, ela desfaz a suspensão ou mostra de novo o que estava escondido. O que foi apagado não volta.", "Nenhum resultado de denúncia até agora."]);
+    igual(e, "vazia: sem atalho", await t.p.isVisible("#atalho-contestar"), false);
     await foto(t, "decisoes-vazia-390-claro");
     await t.fim(e);
   },
@@ -433,6 +500,10 @@ var MUTANTES = [
   { nome: "regra como texto", caso: "equipeRegra", arquivo: "equipe.js", de: "return marcada ? Number(marcada.value) : 0;", para: "return marcada ? marcada.value : 0;" },
   { nome: "não manda quantas viu ao suspender", caso: "equipePessoaNova", arquivo: "api.js", de: 'corpo.seen_reports = vistas;', para: "" },
   { nome: "409 sem aviso próprio", caso: "equipePessoaNova", arquivo: "equipe.js", de: 'resultado.status === 409 && acao.tipo === "suspender" && acao.alvo.tipo === "pessoa"', para: "false" },
+  { nome: "«Apagar» desligado continua vermelho", caso: "equipeApagado", arquivo: "comunidade.css", de: ',\n.btn-perigo:disabled:not([aria-busy="true"]) {', para: " {" },
+  { nome: "atalho não leva o foco", caso: "textos", arquivo: "decisoes.js", de: "titulo.focus({ preventScroll: true });", para: "" },
+  { nome: "atalho em suspensão desfeita", caso: "desfeita", arquivo: "decisoes.js", de: "if (suspensa && !d.reverted_at) {", para: "if (suspensa) {" },
+  { nome: "«Voltar» vai sempre a Ajustes", caso: "voltar", arquivo: "topo.js", de: "if (n) history.go(-n);", para: "if (false) history.go(-n);" },
   { nome: "guarda a escolha anterior", caso: "equipeOutras", arquivo: "equipe.js", de: "r.checked = false;", para: "" },
   { nome: "outra regra escrita", caso: "textos", arquivo: "motivo-textos.js", de: "perseguir", para: "assediar" },
   { nome: "from_report null vira afirmação", caso: "textos", arquivo: "decisoes.js", de: "d.from_report === false", para: "!d.from_report" },

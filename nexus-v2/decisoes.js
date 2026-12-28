@@ -82,7 +82,7 @@
     paragrafo(li, oQueFoi(d.item, suspensa));
     var decidido = quando(d.decided_at, true);
     paragrafo(li, decidido && "Decidido em " + decidido + ".", "parte-quando");
-    if (d.with_post === true) paragrafo(li, "Saiu junto com o post.");
+    if (d.with_post === true) paragrafo(li, "Foi apagado junto com o post.");
     var regra = Object.prototype.hasOwnProperty.call(M.REGRAS, d.rule) ? M.REGRAS[d.rule]
       : (typeof d.rule_text === "string" ? d.rule_text : "");
     paragrafo(li, regra && "Regra " + d.rule + ": " + regra);
@@ -93,7 +93,12 @@
     else if (d.with_post !== true && d.from_report === false) paragrafo(li, "Não veio de denúncia.");
     if (suspensa && typeof d.reference === "string" && d.reference) paragrafo(li, "Código: " + d.reference);
     var desfeito = quando(d.reverted_at);
-    paragrafo(li, desfeito && "Desfeito em " + desfeito + ".");
+    paragrafo(li, desfeito && "A equipe desfez esta decisão em " + desfeito + ".");
+    /* Suspensão ativa: o que continua funcionando, e o atalho para contestar. */
+    if (suspensa && !d.reverted_at) {
+      li.dataset.suspensa = "ativa";
+      paragrafo(li, "Seu registro do dia e a ajuda continuam.");
+    }
     return li;
   }
 
@@ -178,7 +183,7 @@
       if (!linhas || (!pulaDesconhecido && linhas.length && !itens.length)) {
         falha(linhas ? { status: 0 } : r);
         if (deBotao) NexusAbas.focar(!tentar.hidden ? tentar : (!mais.hidden ? mais : el.querySelector("h2")));
-        aoMudar(r, lista.children.length);
+        aoMudar();
         return;
       }
       if (primeira) lista.replaceChildren();
@@ -188,7 +193,7 @@
       vazio.hidden = !!lista.children.length || proximo !== null;
       /* Quem tocou no botão continua de onde estava: no primeiro item que chegou. */
       if (deBotao) NexusAbas.focar(itens.length ? itens[0].querySelector("h3") : (proximo !== null ? mais : vazio));
-      aoMudar(r, lista.children.length);
+      aoMudar();
     }
 
     el.querySelector("h2").tabIndex = -1;
@@ -200,17 +205,15 @@
     };
   }
 
-  var decisoes = parte("parte-decisoes", function (antes) { return NexusApi.minhasDecisoes(antes); }, "decisions", itemDaDecisao, function (r, quantas) {
-    /* Contestar aparece quando há o que contestar, ou quando a lista não veio. */
-    var vazia = r.ok && !quantas && r.dados && Array.isArray(r.dados.decisions) && !r.dados.decisions.length;
-    document.getElementById("contestar").hidden = !!vazia;
+  var decisoes = parte("parte-decisoes", function (antes) { return NexusApi.minhasDecisoes(antes); }, "decisions", itemDaDecisao, function () {
+    document.getElementById("atalho-contestar").hidden = !document.querySelector('#parte-decisoes [data-suspensa="ativa"]');
   });
   var denuncias = parte("parte-denuncias", function (antes) { return NexusApi.resultadosDasDenuncias(antes); }, "results", itemDoResultado, function () {}, true);
 
   function limpar() {
     decisoes.limpar();
     denuncias.limpar();
-    document.getElementById("contestar").hidden = true;
+    document.getElementById("atalho-contestar").hidden = true;
   }
 
   try {
@@ -230,6 +233,13 @@
   window.addEventListener("pagehide", limpar);
   window.addEventListener("pageshow", function (evento) {
     if (evento.persisted) location.reload();
+  });
+  /* O atalho leva o foco, não só a rolagem. */
+  document.querySelector("#atalho-contestar a").addEventListener("click", function (evento) {
+    evento.preventDefault();
+    var titulo = document.getElementById("titulo-contestar");
+    titulo.scrollIntoView({ block: "start" });
+    titulo.focus({ preventScroll: true });
   });
   NexusAbas.iniciar("ajustes");
   decisoes.carregar(false);
