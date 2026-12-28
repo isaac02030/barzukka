@@ -30,7 +30,7 @@ if (!/folha && folha\.open/.test(gesto) || !/mais && mais\.open/.test(gesto)) fa
 if (!/botao\.click\(\)/.test(gesto)) falhas.push("o gesto não abre a folha do «⋯»");
 if (!/apoioDoComentario\(estado, comentario\)/.test(js)) falhas.push("«Apoiar» saiu do comentário");
 
-if (sw.indexOf('CACHE = "nexus-v2-v138"') === -1) falhas.push("o cache não está em nexus-v2-v138");
+if (sw.indexOf('CACHE = "nexus-v2-v139"') === -1) falhas.push("o cache não está em nexus-v2-v139");
 
 if (falhas.length) {
   console.error("FALHOU (" + falhas.length + "):\n- " + falhas.join("\n- "));

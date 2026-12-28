@@ -51,6 +51,7 @@ var TELAS = [
   { nome: "merito", arquivo: "merito.html", email: COMUM, pronto: "#vista-merito:not([hidden])", volta: "link-voltar" },
   { nome: "meus-dados", arquivo: "meus-dados.html", email: COMUM, pronto: "#vista-dados:not([hidden])", volta: "voltar" },
   { nome: "pessoas-bloqueadas", arquivo: "pessoas-bloqueadas.html", email: COMUM, volta: "voltar" },
+  { nome: "decisoes", arquivo: "decisoes.html", email: COMUM, volta: "voltar" },
   { nome: "opiniao", arquivo: "feedback.html", email: COMUM, volta: "link-voltar" },
   { nome: "comunidades", arquivo: "comunidades.html", email: COMUM, pronto: "#vista-lista:not([hidden])" },
   { nome: "comunidade", arquivo: "comunidade.html", busca: "c=leitura", email: COMUM, pronto: "#vista-feed:not([hidden])", volta: "link-voltar" },
@@ -501,7 +502,7 @@ async function conferirTela(tela, tam, o, comum) {
     var chave = tam + "|";
     /* O título começa na mesma altura; no Hoje a linha guarda o lugar do urso, e
        onde há logo, «Sua missão» ou urso em cima ele vem depois. */
-    var alto = /^(ajustes|perfil|cantinho|merito|meus-dados|pessoas-bloqueadas|opiniao|minhas-missoes|registro|dia-dificil|comunidades|comunidade|criar-comunidade|conversa|equipe|grande-irmao|convite|regras)$/.test(tela.nome) && m.titulo ? String(Math.round(m.titulo.y - m.faixa.b)) : null;
+    var alto = /^(ajustes|perfil|cantinho|merito|meus-dados|pessoas-bloqueadas|decisoes|opiniao|minhas-missoes|registro|dia-dificil|comunidades|comunidade|criar-comunidade|conversa|equipe|grande-irmao|convite|regras)$/.test(tela.nome) && m.titulo ? String(Math.round(m.titulo.y - m.faixa.b)) : null;
     [["altura do título", alto], ["ajuda", m.estilo], ["topo", [m.faixa.x, m.faixa.y, m.faixa.d].map(Math.round).join()], ["título", tela.semTitulo || !m.titulo ? null : m.titulo.estilo]].forEach(function (par) {
       if (par[1] === null || o.off || tela.semJs) return;
       if (!comum[chave + par[0]]) comum[chave + par[0]] = { v: par[1], de: tela.nome };

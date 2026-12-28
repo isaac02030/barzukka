@@ -344,12 +344,28 @@
     var sim = !!item && item.hidden === true;
     el.textContent = sim ? (typeof item.hidden_message === "string" && item.hidden_message ? item.hidden_message : reserva) : "";
     el.hidden = !sim;
+    /* can_report false numa escondida: é de quem está vendo. Só essa pessoa
+       tem uma decisão para ler. */
+    if (sim && item.can_report === false) el.append(" ", linkDecisoes());
+  }
+
+  function linkDecisoes() {
+    var link = document.createElement("a");
+    link.className = "link-decisoes";
+    var tema = "";
+    try {
+      tema = new URLSearchParams(location.search).get("tema") || "";
+    } catch (erro) {}
+    link.href = "decisoes.html" + (/^(claro|escuro|sistema)$/.test(tema) ? "?tema=" + tema : "");
+    link.textContent = "Ver decisões sobre sua conta";
+    return link;
   }
 
   window.NexusDenunciar = {
     doConteudo: doConteudo,
     daPessoa: daPessoa,
     denunciarPessoa: denunciarPessoa,
-    pintarEscondida: pintarEscondida
+    pintarEscondida: pintarEscondida,
+    linkDecisoes: linkDecisoes
   };
 })();

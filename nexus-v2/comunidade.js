@@ -151,6 +151,11 @@ function ehMeu(post) {
   return !!(post && post.is_mine === true);
 }
 
+/* Dos avisos de escondido para a explicação da decisão (decisoes.html). */
+function linkDecisoes() {
+  return NexusDenunciar.linkDecisoes();
+}
+
 /* Só para o autor: cartão neutro com borda, no lugar do corpo do post.
    Motivo mais citado, se vier. Nunca quantas denúncias nem quem. */
 function cartaoEscondido(post) {
@@ -172,6 +177,7 @@ function cartaoEscondido(post) {
   var equipe = document.createElement("p");
   equipe.textContent = T.escondidoEquipe;
   textos.appendChild(equipe);
+  textos.appendChild(linkDecisoes());
   cartao.appendChild(textos);
   return cartao;
 }
@@ -843,7 +849,13 @@ function pintarMaisDaComunidade(comunidade, acesso) {
   }
   /* Quem publicaria já lê no lugar do campo a frase da pausa: um aviso só. */
   var pausada = !!acesso && acesso.post_code === "community_hidden";
-  NexusDenunciar.pintarEscondida(document.getElementById("comunidade-escondida"), pausada ? null : comunidade, T.escondidaComunidade);
+  var aviso = document.getElementById("comunidade-escondida");
+  NexusDenunciar.pintarEscondida(aviso, pausada ? null : comunidade, T.escondidaComunidade);
+  /* Quem criou também está na pausa: aqui fica só o caminho até a decisão. */
+  if (pausada && comunidade.hidden === true && comunidade.can_report === false) {
+    aviso.append(linkDecisoes());
+    aviso.hidden = false;
+  }
 }
 
 /* Entrar (um toque) direto daqui, para quem ainda não é membro. */
@@ -1232,6 +1244,7 @@ function cartaoEscondidoComentario(comentario) {
   var texto = document.createElement("p");
   texto.textContent = C.textoDoComentarioEscondido(comentario);
   cartao.appendChild(texto);
+  cartao.appendChild(linkDecisoes());
   return cartao;
 }
 

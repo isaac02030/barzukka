@@ -4496,6 +4496,60 @@ var CODIGO_MOCK = "A1B2-C3D4-E5F6";
 var FRASE_SUSPENSA = "Sua conta está suspensa. Por enquanto, você não pode publicar, conversar nem participar com outras pessoas. Seu registro do dia e os contatos de ajuda continuam aqui. Se acha que foi um engano, escreva para nexusatendimento10@gmail.com com o código " + CODIGO_MOCK + ".";
 var NEGA_SUSPENSA = /^(POST \/api\/communities(\/[a-z0-9-]+\/(join|posts|posts\/\d+\/(comments|support|comments\/\d+\/support)))?|POST \/api\/community-missions\/[a-z0-9-]+(\/\d+\/join)?|POST \/api\/messages|POST \/api\/invites(\/accept)?|POST \/api\/assistant\/duo\/\d+\/ask|PUT \/api\/users\/(profile|me\/avatar)|POST \/api\/missions\/\d+\/(direction|weekdays))$/;
 
+/* Decisões sobre a própria conta e resultado das próprias denúncias
+   (nexus-backend #125). Dados inventados. Na denúncia de pessoa, decided_at
+   vem só com o dia (AAAA-MM-DD, Lisboa). */
+function responderDecisoes(req, url) {
+  var acesso = autorizar(req);
+  if (acesso.status !== 200) return negar(acesso);
+  var cenario = nomeDoCenario(req);
+  if (cenario === "decisoes-antiga") return { status: 404, dados: {} };
+  if (cenario === "decisoes-503") return { status: 503, dados: { error: "Esta lista ainda não está disponível. Tente de novo mais tarde.", code: "unavailable" } };
+  if (cenario === "decisoes-erro") return { status: 500, dados: { error: "Não deu para abrir a lista agora. Tente de novo daqui a pouco." } };
+  var denuncias = url === "/api/users/me/report-results";
+  var todas = denuncias ? [
+    { id: 6, kind: "user", outcome: "reviewed", reported_at: "2026-12-27T13:10:00.000Z", decided_at: "2026-12-28" },
+    { id: 5, kind: "post", outcome: "removed", reported_at: "2026-12-26T18:00:00.000Z", decided_at: "2026-12-27T09:00:00.000Z" },
+    { id: 4, kind: "comment", outcome: "kept", reported_at: "2026-12-22T18:00:00.000Z", decided_at: "2026-12-23T09:00:00.000Z" },
+    { id: 3, kind: "community", outcome: "removed", reported_at: "2026-12-20T18:00:00.000Z", decided_at: "2026-12-21T09:00:00.000Z" },
+    { id: 2, kind: "community_mission", outcome: "kept", reported_at: "2026-12-18T18:00:00.000Z", decided_at: "2026-12-19T09:00:00.000Z" },
+    { id: 1, kind: "message", outcome: "removed", reported_at: "2026-12-15T18:00:00.000Z", decided_at: "2026-12-16T09:00:00.000Z" }
+  ] : [
+    /* Suspensão nascida de mensagem ou de denúncia de pessoa: sem item e sem origem. */
+    decisaoMock(7, "suspended", null, 1, { from_report: null, reference: CODIGO_MOCK, reverted_at: "2026-12-29T09:00:00.000Z" }),
+    decisaoMock(6, "suspended", { kind: "post", created_at: "2026-12-27T14:10:00.000Z" }, 2, { from_report: true, reference: CODIGO_MOCK }),
+    decisaoMock(5, "hidden", { kind: "post", created_at: "2026-12-27T14:10:00.000Z" }, 4, { from_report: true, automatic: true }),
+    decisaoMock(4, "deleted", { kind: "comment", created_at: "2026-12-24T08:30:00.000Z" }, null, { with_post: true }),
+    decisaoMock(3, "deleted", { kind: "message", created_at: "2026-12-20T21:00:00.000Z" }, 1, { from_report: null }),
+    decisaoMock(2, "hidden", { kind: "community", created_at: "2026-12-10T10:00:00.000Z" }, 3, { from_report: false, reverted_at: "2026-12-14T10:00:00.000Z" }),
+    decisaoMock(1, "hidden", { kind: "community_mission", created_at: "2026-12-05T10:00:00.000Z" }, 3, { from_report: true })
+  ];
+  if (cenario === "decisoes-vazia") todas = [];
+  if (cenario === "decisoes-muitas") {
+    todas = [];
+    for (var n = 25; n >= 1; n--) todas.push(denuncias
+      ? { id: n, kind: "post", outcome: "kept", reported_at: "2026-12-10T12:00:00.000Z", decided_at: "2026-12-11T12:00:00.000Z" }
+      : decisaoMock(n, "deleted", { kind: "post", created_at: "2026-12-10T12:00:00.000Z" }, 1, { from_report: true }));
+  }
+  /* Tipos que este site não conhece: não podem quebrar a lista. */
+  if (cenario === "decisoes-novidade" && denuncias) todas = [
+    { id: 3, kind: "outra_coisa", outcome: "removed", reported_at: "2026-12-27T13:10:00.000Z" },
+    { id: 2, kind: "post", outcome: "outro", reported_at: "2026-12-27T13:10:00.000Z" },
+    { id: 1, kind: "user", outcome: "removed", reported_at: "2026-12-27T13:10:00.000Z" }
+  ];
+  var antes = Number(new URL(req.url, "http://x").searchParams.get("before")) || Infinity;
+  var resto = todas.filter(function (d) { return d.id < antes; });
+  var pagina = resto.slice(0, 20);
+  var dados = { next_before: resto.length > 20 ? pagina[19].id : null };
+  dados[denuncias ? "results" : "decisions"] = pagina;
+  if (!denuncias) dados.contact = "nexusatendimento10@gmail.com";
+  return { status: 200, dados: dados };
+}
+
+function decisaoMock(id, medida, item, regra, mais) {
+  return Object.assign({ id: id, measure: medida, item: item, rule: regra, rule_text: regra ? "Regra do servidor." : null, with_post: false, from_report: false, automatic: false, decided_at: "2026-12-28T09:00:00.000Z", reverted_at: null }, mais);
+}
+
 /* A área da equipe: quem escreveu cada item, só para dar o mesmo código à mesma pessoa. */
 var AUTOR_DO_ITEM = { "post-21": "9F3A-61C0-7B2E", "comment-31": "9F3A-61C0-7B2E" };
 var suspensoesMock = null;
@@ -4517,6 +4571,7 @@ function responderSuspensoes(req, url, corpo) {
     if (antes === suspensoesMock.length) return { status: 404, dados: { error: "Não há conta suspensa com este código. Abra a lista de novo." } };
     return { status: 200, dados: { reverted: true, reference: pedido } };
   }
+  if (cenario === "equipe-pessoa-nova" && corpo.kind === "person") return { status: 409, dados: { error: "Chegou uma denúncia nova desta pessoa. Abra a lista de novo." } };
   if (cenario === "equipe-suspender-admin") return { status: 403, dados: { error: "A conta da equipe não pode ser suspensa.", code: "admin_account" } };
   var fila = { post: (escondidosDaEquipe || []).concat(visiveisDaEquipe || []), comment: comentariosDaEquipe || [] }[corpo.kind];
   if (!fila && conteudosDaEquipe) fila = conteudosDaEquipe[{ community: "communities", community_mission: "community_missions", person: "people" }[corpo.kind]];
@@ -4614,6 +4669,10 @@ var servidor = http.createServer(function (req, res) {
     var r = responderSuspensoes(req, url, corpo);
     enviar(res, r.status, r.dados);
   });
+  if (req.method === "GET" && (url === "/api/users/me/decisions" || url === "/api/users/me/report-results")) {
+    var lista = responderDecisoes(req, url);
+    return enviar(res, lista.status, lista.dados);
+  }
   if (NEGA_SUSPENSA.test(req.method + " " + url)) {
     var quem = autorizar(req);
     if (quem.status === 200 && contasSuspensasMock[quem.email]) return lerCorpo(req).then(function (corpo) {

@@ -117,9 +117,12 @@
     <p class="explica" id="explica"></p>
     <!-- Só em «Apagar», enquanto a conta não foi suspensa por esta tela. -->
     <p class="explica" id="explica-antes" data-texto-comunidade="suspenderAntes" hidden></p>
+    <!-- Só em Suspender, Esconder e Apagar: sem a regra, o botão não envia. -->
+    <fieldset class="motivos" id="regras-escolha" hidden></fieldset>
+    <p class="explica" id="falta-regra" hidden></p>
     <div id="alerta-acao" class="alerta" role="alert" hidden></div>
     <div class="folha-botoes">
-      <button type="button" class="btn" id="btn-confirmar" aria-busy="false"><span class="btn-rotulo"></span></button>
+      <button type="button" class="btn" id="btn-confirmar" aria-busy="false" aria-describedby="falta-regra"><span class="btn-rotulo"></span></button>
       <button type="button" class="btn btn-secundario" id="btn-cancelar" data-texto-comunidade="cancelar"></button>
     </div>
   </dialog>
@@ -127,6 +130,7 @@
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="comunidade-textos.js"></script>
   <script src="chat-textos.js"></script>
+  <script src="motivo-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
   <script src="equipe.js"></script>

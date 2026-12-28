@@ -34,7 +34,7 @@ function caminhoComCenario(caminho) {
     nome = window.NEXUS_CENARIO;
   }
   if (!/^[a-z0-9-]{1,40}$/.test(nome)) return caminho;
-  return caminho + "?cenario=" + encodeURIComponent(nome);
+  return caminho + (caminho.indexOf("?") === -1 ? "?" : "&") + "cenario=" + encodeURIComponent(nome);
 }
 
 /* Sessão (PR 26 do servidor): o login é conferido a cada pedido.
@@ -258,6 +258,14 @@ function nexusAbrirAvisoSuspensa(texto) {
     ajuda.href = "crise.html" + nexusBuscaTema();
     ajuda.textContent = "Precisa de ajuda agora?";
     janela.append(frase, fechar, ajuda);
+    /* A lista de decisões abre mesmo com a conta suspensa. Nela, o link não se repete. */
+    if (!/\/decisoes(\.html)?$/.test(location.pathname)) {
+      var decisoes = document.createElement("a");
+      decisoes.className = "btn btn-secundario link-decisoes";
+      decisoes.href = "decisoes.html" + nexusBuscaTema();
+      decisoes.textContent = "Ver decisões sobre sua conta";
+      janela.insertBefore(decisoes, ajuda);
+    }
     janela.addEventListener("close", function () {
       var volta = janela.volta;
       if (volta && volta.isConnected && !volta.disabled) volta.focus({ preventScroll: true });
@@ -850,8 +858,8 @@ var NexusApi = {
   restaurarPost: function (postId, vistas) {
     return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId) + "/restore"), { seen_reports: vistas }, { metodo: "POST", auth: true });
   },
-  apagarPost: function (postId) {
-    return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId)), null, { metodo: "DELETE", auth: true });
+  apagarPost: function (postId, regra) {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId)), { rule: regra }, { metodo: "DELETE", auth: true });
   },
   /* Comentários denunciados: escondidos e ainda visíveis, sem nome de ninguém.
      Servidor antigo: 404. Sem a migração 018: 503. */
@@ -861,8 +869,8 @@ var NexusApi = {
   restaurarComentario: function (id, vistas) {
     return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id) + "/restore"), { seen_reports: vistas }, { metodo: "POST", auth: true });
   },
-  apagarComentario: function (id) {
-    return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id)), null, { metodo: "DELETE", auth: true });
+  apagarComentario: function (id, regra) {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id)), { rule: regra }, { metodo: "DELETE", auth: true });
   },
   /* Maratona (PR 46 do servidor, base /api/community-missions). Todas pedem
      login e 18+; sem a migração 017 respondem 503 com code "unavailable".
@@ -1018,6 +1026,13 @@ var NexusApi = {
   /* GET /api/users/me/blocks → { blocks: [{ block_id, username, created_at }] }.
      Só quem eu bloqueei, do mais recente ao mais antigo. O mock só responde
      em localhost, 127.0.0.1 e [::1]. */
+  /* Decisões sobre a própria conta e resultado das próprias denúncias. */
+  minhasDecisoes: function (antes) {
+    return nexusPedir(caminhoComCenario("/api/users/me/decisions" + (antes ? "?before=" + encodeURIComponent(antes) : "")), null, { metodo: "GET", auth: true });
+  },
+  resultadosDasDenuncias: function (antes) {
+    return nexusPedir(caminhoComCenario("/api/users/me/report-results" + (antes ? "?before=" + encodeURIComponent(antes) : "")), null, { metodo: "GET", auth: true });
+  },
   listarBloqueios: function () {
     return nexusPedir(caminhoComCenario("/api/users/me/blocks"), null, { metodo: "GET", auth: true });
   },
@@ -1036,8 +1051,8 @@ var NexusApi = {
   ignorarDenunciaDoChat: function (id) {
     return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/dismiss"), {}, { metodo: "POST", auth: true });
   },
-  apagarMensagemDenunciada: function (id) {
-    return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/delete-message"), {}, { metodo: "POST", auth: true });
+  apagarMensagemDenunciada: function (id, regra) {
+    return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/delete-message"), { rule: regra }, { metodo: "POST", auth: true });
   },
   /* Denunciar comunidade, maratona ou pessoa (PRs 117 e 118).
      alvo: { kind: "community" | "community_mission", id } ou
@@ -1055,8 +1070,10 @@ var NexusApi = {
   conteudosDenunciados: function () {
     return nexusPedir(caminhoComCenario("/api/content-reports/admin"), null, { metodo: "GET", auth: true });
   },
-  decidirConteudo: function (tipo, id, acao, vistas) {
-    return nexusPedir(caminhoComCenario("/api/content-reports/admin/" + encodeURIComponent(tipo) + "/" + encodeURIComponent(id) + "/" + acao), { seen_reports: vistas }, { metodo: "POST", auth: true });
+  decidirConteudo: function (tipo, id, acao, vistas, regra) {
+    var corpo = { seen_reports: vistas };
+    if (regra) corpo.rule = regra;
+    return nexusPedir(caminhoComCenario("/api/content-reports/admin/" + encodeURIComponent(tipo) + "/" + encodeURIComponent(id) + "/" + acao), corpo, { metodo: "POST", auth: true });
   },
   /* Só admin: contas suspensas (PR 116). A lista traz só o código e a data.
      Suspender manda o item denunciado; o servidor acha quem escreveu, e o item
@@ -1064,8 +1081,11 @@ var NexusApi = {
   contasSuspensas: function () {
     return nexusPedir(caminhoComCenario("/api/users/admin/suspensions"), null, { metodo: "GET", auth: true });
   },
-  suspenderConta: function (tipo, id) {
-    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions"), { kind: tipo, id: id }, { metodo: "POST", auth: true });
+  suspenderConta: function (tipo, id, regra, vistas) {
+    var corpo = { kind: tipo, id: id, rule: regra };
+    /* Denúncia de pessoa: se chegou outra depois que a lista abriu, 409. */
+    if (tipo === "person") corpo.seen_reports = vistas;
+    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions"), corpo, { metodo: "POST", auth: true });
   },
   reverterSuspensao: function (codigo) {
     return nexusPedir(caminhoComCenario("/api/users/admin/suspensions/" + encodeURIComponent(codigo)), null, { metodo: "DELETE", auth: true });

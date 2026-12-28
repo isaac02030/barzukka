@@ -1469,3 +1469,29 @@ body:has(.tela-comunidade) {
   padding-left: var(--space-3);
   padding-right: var(--space-3);
 }
+
+/* Equipe: a regra quebrada, dentro da confirmação. */
+.confirmacao .motivos {
+  margin-bottom: var(--space-4);
+}
+
+.regra-pergunta {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.confirmacao .motivo span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Caminho dos avisos de escondido até «Decisões sobre sua conta». */
+a.link-decisoes {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 48px;
+  color: var(--accent);
+}

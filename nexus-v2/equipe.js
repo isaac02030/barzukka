@@ -472,9 +472,49 @@ async function reabrirSuspensas() {
 
 /* ---------- Confirmação ---------- */
 
+/* Suspender, esconder e apagar pedem a regra quebrada (1 a 4). */
+function pedeRegra(tipo) {
+  return tipo === "suspender" || tipo === "esconder" || tipo === "apagar";
+}
+
+function regraEscolhida() {
+  var marcada = document.querySelector("#regras-escolha input:checked");
+  return marcada ? Number(marcada.value) : 0;
+}
+
+function faltaRegra() {
+  return !!acaoAberta && pedeRegra(acaoAberta.tipo) && !regraEscolhida();
+}
+
+function montarRegras() {
+  var M = window.NexusMotivo;
+  var caixa = document.getElementById("regras-escolha");
+  var pergunta = document.createElement("legend");
+  pergunta.className = "regra-pergunta";
+  pergunta.textContent = M.perguntaRegra;
+  caixa.appendChild(pergunta);
+  [1, 2, 3, 4].forEach(function (n) {
+    var linha = document.createElement("label");
+    linha.className = "motivo";
+    var radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "regra";
+    radio.value = String(n);
+    var texto = document.createElement("span");
+    texto.textContent = n + ". " + M.REGRAS[n];
+    linha.append(radio, texto);
+    caixa.appendChild(linha);
+  });
+  document.getElementById("falta-regra").textContent = M.escolhaRegra;
+  caixa.addEventListener("change", function () { definirOcupado(false); });
+}
+
 function definirOcupado(ligado) {
   var confirmar = document.getElementById("btn-confirmar");
-  confirmar.disabled = ligado;
+  var falta = faltaRegra();
+  confirmar.disabled = ligado || falta;
+  document.getElementById("falta-regra").hidden = !falta;
+  document.getElementById("regras-escolha").disabled = ligado;
   confirmar.setAttribute("aria-busy", ligado ? "true" : "false");
   document.getElementById("btn-cancelar").disabled = ligado;
   document.getElementById("confirmacao").dataset.ocupado = ligado ? "sim" : "";
@@ -518,12 +558,13 @@ function campoDoFeito(tipo, alvo) {
 
 function pedirAcao(tipo, alvo) {
   var id = alvo.dado.id;
-  if (tipo === "suspender") return NexusApi.suspenderConta(TIPO_NO_SERVIDOR[alvo.tipo], id);
+  var regra = pedeRegra(tipo) ? regraEscolhida() : 0;
+  if (tipo === "suspender") return NexusApi.suspenderConta(TIPO_NO_SERVIDOR[alvo.tipo], id, regra, (alvo.denuncias || []).length);
   if (tipo === "reverter") return NexusApi.reverterSuspensao(alvo.dado.reference);
-  if (CONTEUDOS[alvo.tipo]) return NexusApi.decidirConteudo(CONTEUDOS[alvo.tipo], id, tipo === "esconder" ? "hide" : "restore", alvo.denuncias.length);
-  if (alvo.tipo === "chat") return tipo === "apagar" ? NexusApi.apagarMensagemDenunciada(id) : NexusApi.ignorarDenunciaDoChat(id);
-  if (alvo.tipo === "comentario") return tipo === "apagar" ? NexusApi.apagarComentario(id) : NexusApi.restaurarComentario(id, alvo.denuncias.length);
-  return tipo === "apagar" ? NexusApi.apagarPost(id) : NexusApi.restaurarPost(id, alvo.denuncias.length);
+  if (CONTEUDOS[alvo.tipo]) return NexusApi.decidirConteudo(CONTEUDOS[alvo.tipo], id, tipo === "esconder" ? "hide" : "restore", alvo.denuncias.length, regra);
+  if (alvo.tipo === "chat") return tipo === "apagar" ? NexusApi.apagarMensagemDenunciada(id, regra) : NexusApi.ignorarDenunciaDoChat(id);
+  if (alvo.tipo === "comentario") return tipo === "apagar" ? NexusApi.apagarComentario(id, regra) : NexusApi.restaurarComentario(id, alvo.denuncias.length);
+  return tipo === "apagar" ? NexusApi.apagarPost(id, regra) : NexusApi.restaurarPost(id, alvo.denuncias.length);
 }
 
 function abrirConfirmacao(tipo, alvo, origem) {
@@ -538,6 +579,9 @@ function abrirConfirmacao(tipo, alvo, origem) {
   confirmar.querySelector(".btn-rotulo").textContent = frases.botao;
   confirmar.className = "btn " + (tipo === "apagar" ? "btn-perigo" : "btn-primario");
   esconderAviso(document.getElementById("alerta-acao"));
+  document.getElementById("regras-escolha").hidden = !pedeRegra(tipo);
+  /* Cada ação começa sem escolha. */
+  document.querySelectorAll("#regras-escolha input").forEach(function (r) { r.checked = false; });
   definirOcupado(false);
   if (typeof dialogo.showModal === "function") dialogo.showModal();
   else dialogo.setAttribute("open", "");
@@ -611,7 +655,7 @@ async function depoisDaPessoa(acao, dados) {
 
 async function confirmar() {
   var dialogo = document.getElementById("confirmacao");
-  if (!acaoAberta || dialogo.dataset.ocupado === "sim") return;
+  if (!acaoAberta || dialogo.dataset.ocupado === "sim" || faltaRegra()) return;
   var alerta = document.getElementById("alerta-acao");
   esconderAviso(alerta);
   if (semRedeAgora()) {
@@ -620,10 +664,12 @@ async function confirmar() {
   }
   var acao = acaoAberta;
   var doChat = acao.alvo.tipo === "chat";
+  /* A regra é lida antes de travar a escolha. */
+  var pedido = pedirAcao(acao.tipo, acao.alvo);
   definirOcupado(true);
   var resultado;
   try {
-    resultado = await pedirAcao(acao.tipo, acao.alvo);
+    resultado = await pedido;
   } finally {
     definirOcupado(false);
   }
@@ -651,6 +697,14 @@ async function confirmar() {
     acaoAberta = null;
     fecharConfirmacao();
     return reabrirSuspensas();
+  }
+  if (resultado.status === 409 && acao.tipo === "suspender" && acao.alvo.tipo === "pessoa") {
+    /* Chegou denúncia nova desta pessoa: a lista volta do servidor, para ler e decidir outra vez. */
+    acaoAberta = null;
+    fecharConfirmacao();
+    await carregar();
+    if (!document.getElementById("vista-lista").hidden) avisarNaLista("info", window.NexusMotivo.denunciaNova);
+    return;
   }
   if (resultado.status === 404 || resultado.status === 409) {
     /* O item já saiu da lista (outra aba) ou chegou denúncia nova: abre a lista de novo e avisa.
@@ -714,6 +768,7 @@ function iniciar() {
   /* ?cenario= só vale com o mock local (localhost, 127.0.0.1, [::1]). Fora disso não vai à API. */
   window.NEXUS_CENARIO = hostDeDesenvolvimento() ? parametro("cenario") : "";
   C.aplicar(document);
+  montarRegras();
   if (window.NexusChat) window.NexusChat.aplicar(document);
   document.getElementById("btn-tentar").addEventListener("click", carregar);
   ligarConfirmacao();

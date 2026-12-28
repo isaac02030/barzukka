@@ -48,6 +48,17 @@ async function subirMock() {
 }
 
 /* A pessoa (admin, se não disser outra) com a área da equipe aberta. */
+/* Suspender, esconder e apagar pedem a regra antes (checar-decisoes.js confere isso). */
+async function marcarRegra(p) {
+  var regra = await p.$('#regras-escolha:not([hidden]) input[value="2"]');
+  if (regra) await regra.check();
+}
+
+async function confirmar(p) {
+  await marcarRegra(p);
+  await p.click("#btn-confirmar");
+}
+
 async function abrir(mock, o, mutante) {
   var r = await fetch(mock.url + "/api/users/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: o.email || "admin@exemplo.com", password: "123456" }) });
   var d = await r.json();
@@ -101,7 +112,7 @@ async function abrir(mock, o, mutante) {
   t.agir = async function (chave, botao) {
     await t.p.click('[data-item="' + chave + '"] button:text-is("' + botao + '")');
     var dito = (await t.texto("#pergunta")) + " " + (await t.texto("#explica")) + " [" + (await t.p.evaluate(function () { return document.activeElement.id; })) + "]";
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     return dito;
   };
   t.aviso = async function () { await t.p.waitForSelector("#status-acao:not([hidden])"); return t.texto("#status-acao"); };
@@ -160,9 +171,9 @@ var CASOS = {
     igual(e, "pedidos", t.pedidos, [
       'POST /api/communities/admin/posts/23/restore {"seen_reports":1}',
       'POST /api/communities/admin/comments/32/restore {"seen_reports":2}',
-      "DELETE /api/communities/admin/comments/31 ",
+      'DELETE /api/communities/admin/comments/31 {"rule":2}',
       'POST /api/communities/admin/posts/22/restore {"seen_reports":3}',
-      "DELETE /api/communities/admin/posts/21 "
+      "DELETE /api/communities/admin/posts/21 {\"rule\":2}"
     ]);
     return t;
   },
@@ -236,7 +247,7 @@ var CASOS = {
     igual(e, "saem as duas denúncias da mensagem", await t.chat(), []);
     igual(e, "vazio", await t.texto("#chat-vazio"), "Nenhuma mensagem do chat foi denunciada.");
     igual(e, "os posts não mudam", await t.fila(), TODOS);
-    igual(e, "pedidos", t.pedidos, ["POST /api/messages/admin/reports/1/dismiss {}", "POST /api/messages/admin/reports/2/delete-message {}"]);
+    igual(e, "pedidos", t.pedidos, ["POST /api/messages/admin/reports/1/dismiss {}", "POST /api/messages/admin/reports/2/delete-message {\"rule\":2}"]);
     return t;
   },
   inteiras: async function (abre, e) {
@@ -299,7 +310,7 @@ var CASOS = {
     igual(e, "sem internet", await t.texto("#alerta-acao"), "Sem internet. Nada mudou. Tente de novo quando a conexão voltar.");
     t.rede = true;
     t.cenario = "equipe-erro-acao";
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForFunction(function () { return /concluir/.test(document.getElementById("alerta-acao").textContent); });
     igual(e, "erro", await t.texto("#alerta-acao"), "Não foi possível concluir. Tente de novo.");
     igual(e, "nada saiu", await t.chat(), [CHAT[2]]);
@@ -378,7 +389,7 @@ var MUTANTES = [
   { nome: "post cortado", caso: "inteiras", arquivo: "equipe.js", de: 'String(dado.content || "")', para: 'String(dado.content || "").slice(0, 279)' },
   { nome: "mensagem cortada", caso: "inteiras", arquivo: "equipe.js", de: 'String(denuncia.excerpt || "")', para: 'String(denuncia.excerpt || "").slice(0, 279)' },
   { nome: "pergunta escondida pela rolagem", caso: "perguntaDoComeco", arquivo: "equipe.js", de: "dialogo.scrollTop = 0;", para: "" },
-  { nome: "chat: apagar chama ignorar", caso: "chatAcoes", arquivo: "equipe.js", de: "NexusApi.apagarMensagemDenunciada(id)", para: "NexusApi.ignorarDenunciaDoChat(id)" },
+  { nome: "chat: apagar chama ignorar", caso: "chatAcoes", arquivo: "equipe.js", de: "NexusApi.apagarMensagemDenunciada(id, regra)", para: "NexusApi.ignorarDenunciaDoChat(id)" },
   { nome: "chat: ignorar tira as outras", caso: "chatIgnorarUma", arquivo: "equipe.js", de: '(tipo === "apagar" && item.dataset.mensagem', para: '(item.dataset.mensagem' },
   { nome: "chat: apagar deixa a outra denúncia", caso: "chatAcoes", arquivo: "equipe.js", de: '(tipo === "apagar" && item.dataset.mensagem', para: '(false && item.dataset.mensagem' },
   { nome: "chat: servidor antigo sem frase própria", caso: "chatAntigo", arquivo: "equipe.js", de: "if (itemNaTela(alvo.chave))", para: "if (false)" },
@@ -404,7 +415,7 @@ async function prints() {
     var t = await abrir(mock, x[1]);
     if (x[1].chat) {
       if (x[1].botao) await t.p.click('[data-item="chat-2"] button:text-is("' + x[1].botao + '")');
-      if (x[1].feito) { await t.p.click("#btn-confirmar"); await t.avisoChat(); }
+      if (x[1].feito) { await confirmar(t.p); await t.avisoChat(); }
       if (!x[1].botao || x[1].feito) {
         /* Só a parte do chat, com a janela da altura da página. */
         await t.p.setViewportSize({ width: x[1].largura || 390, height: await t.p.evaluate(function () { return document.documentElement.scrollHeight; }) });

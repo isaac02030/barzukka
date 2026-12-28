@@ -55,6 +55,17 @@ function postar(url, corpo) {
 }
 
 /* A pessoa entrou e a tela está aberta. o.suspensa: a conta já está suspensa. */
+/* Suspender, esconder e apagar pedem a regra antes (checar-decisoes.js confere isso). */
+async function marcarRegra(p) {
+  var regra = await p.$('#regras-escolha:not([hidden]) input[value="2"]');
+  if (regra) await regra.check();
+}
+
+async function confirmar(p) {
+  await marcarRegra(p);
+  await p.click("#btn-confirmar");
+}
+
 async function abrir(mock, o, mutante) {
   var email = (o.conta || "admin") + "@exemplo.com";
   var d = await postar(mock.url + "/api/users/login", { email: email, password: "123456" });
@@ -127,27 +138,27 @@ var CASOS = {
     igual(e, "todo item tem o botão", await t.p.$$eval("#escondidos > li, #denuncias-chat > li", function (l) { return l.every(function (i) { var b = i.querySelector(".escondido-suspender button"); return b && b.textContent === "Suspender conta" && b.getBoundingClientRect().height >= 48; }); }), true);
     igual(e, "pergunta", await t.perguntar("post-21", "Suspender conta"), CORPO);
     igual(e, "sem o lembrete de apagar", await t.texto("#explica-antes"), "");
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector('[data-item="post-21"] .escondido-suspender .alerta');
     var frase = "Conta suspensa. Código 9F3A-61C0-7B2E. Falta decidir este item.";
     igual(e, "resposta no item", await t.texto('[data-item="post-21"] .escondido-suspender'), frase);
     igual(e, "foco na resposta", await t.foco(), frase);
     igual(e, "o item continua na lista", await t.p.isVisible('[data-item="post-21"]'), true);
-    igual(e, "a mesma pessoa em outro item", [await t.perguntar("comentario-31", "Suspender conta"), await t.p.click("#btn-confirmar"), await t.p.waitForSelector('[data-item="comentario-31"] .escondido-suspender .alerta') && await t.texto('[data-item="comentario-31"] .escondido-suspender')], [CORPO, null, "Esta conta já estava suspensa. Código 9F3A-61C0-7B2E. Falta decidir este item."]);
+    igual(e, "a mesma pessoa em outro item", [await t.perguntar("comentario-31", "Suspender conta"), await confirmar(t.p), await t.p.waitForSelector('[data-item="comentario-31"] .escondido-suspender .alerta') && await t.texto('[data-item="comentario-31"] .escondido-suspender')], [CORPO, null, "Esta conta já estava suspensa. Código 9F3A-61C0-7B2E. Falta decidir este item."]);
     await t.perguntar("chat-1", "Suspender conta");
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector('[data-item="chat-1"] .escondido-suspender .alerta');
     var lista = await t.contas();
     igual(e, "duas contas, sem repetir", lista.length, 2);
     if (!/^C0DE-0000-0001 \| Suspensa em \d+ de \S+ de \d{4} \| Reverter$/.test(lista[0])) e.push("linha da conta: " + lista[0]);
     await t.perguntar("post-21", "Apagar");
     igual(e, "já suspensa: apagar sem o lembrete", await t.texto("#explica-antes"), "");
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector('[data-item="post-21"]', { state: "detached" });
     await t.perguntar("post-22", "Apagar");
     igual(e, "não suspensa: apagar lembra", await t.texto("#explica-antes"), ANTES);
     await t.p.click("#btn-cancelar");
-    igual(e, "pedidos", t.pedidos, ['POST /api/users/admin/suspensions {"kind":"post","id":21}', 'POST /api/users/admin/suspensions {"kind":"comment","id":31}', 'POST /api/users/admin/suspensions {"kind":"message_report","id":1}', "DELETE /api/communities/admin/posts/21 "]);
+    igual(e, "pedidos", t.pedidos, ['POST /api/users/admin/suspensions {"kind":"post","id":21,"rule":2}', 'POST /api/users/admin/suspensions {"kind":"comment","id":31,"rule":2}', 'POST /api/users/admin/suspensions {"kind":"message_report","id":1,"rule":2}', 'DELETE /api/communities/admin/posts/21 {"rule":2}']);
     if (/conta_teste|user_id/.test(await t.p.textContent("body"))) e.push("apareceu o nome de alguém");
   },
   equipeReverte: async function (abre, e) {
@@ -157,7 +168,7 @@ var CASOS = {
     igual(e, "lista", await t.contas(), ["4D21-8E07-AA95 | Suspensa em 20 de dezembro de 2026 | Reverter"]);
     igual(e, "pergunta", await t.perguntar("suspensa-4D21-8E07-AA95", "Reverter"), "Reverter a suspensão? A conta 4D21-8E07-AA95 volta a publicar, conversar e participar. O que foi apagado não volta. [btn-cancelar]");
     t.espera = 300;
-    await t.p.dblclick("#btn-confirmar");
+    await marcarRegra(t.p); await t.p.dblclick("#btn-confirmar");
     await t.p.waitForSelector("#status-suspensas:not([hidden])");
     igual(e, "feito", [await t.texto("#status-suspensas"), await t.foco(), await t.contas(), await t.texto("#suspensas-vazio")], ["Suspensão revertida.", "status-suspensas", [], "Nenhuma conta suspensa."]);
     igual(e, "um pedido só", t.pedidos, ["DELETE /api/users/admin/suspensions/4D21-8E07-AA95 "]);
@@ -168,10 +179,10 @@ var CASOS = {
     var outra = await abre({ pagina: "equipe.html?cenario=equipe-suspensas" });
     await outra.p.waitForSelector("#suspensas li");
     await outra.perguntar("suspensa-4D21-8E07-AA95", "Reverter");
-    await outra.p.click("#btn-confirmar");
+    await confirmar(outra.p);
     await outra.p.waitForSelector("#suspensas li", { state: "detached" });
     await t.perguntar("suspensa-4D21-8E07-AA95", "Reverter");
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector("#status-suspensas:not([hidden])");
     igual(e, "a lista mudou", [await t.texto("#status-suspensas"), await t.contas()], ["A lista mudou. Confira de novo antes de decidir.", []]);
   },
@@ -179,19 +190,19 @@ var CASOS = {
     var t = await abre({});
     await t.perguntar("post-21", "Suspender conta");
     t.rede = false;
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector("#alerta-acao:not([hidden])");
     igual(e, "sem internet", await t.texto("#alerta-acao"), "Sem internet. Nada mudou. Tente de novo quando a conexão voltar.");
     t.rede = true;
     t.cenario = "equipe-erro-acao";
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForFunction(function () { return /concluir/.test(document.getElementById("alerta-acao").textContent); });
     t.cenario = "equipe-suspender-admin";
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForFunction(function () { return /equipe/.test(document.getElementById("alerta-acao").textContent); });
     igual(e, "conta da equipe", [await t.texto("#alerta-acao"), await t.p.isVisible("#vista-lista")], ["A conta da equipe não pode ser suspensa.", true]);
     t.cenario = "equipe-suspender-sem-conta";
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector('[data-item="post-21"] .escondido-suspender .alerta');
     igual(e, "quem escreveu saiu", await t.texto('[data-item="post-21"] .escondido-suspender'), "Não há mais conta para suspender. Falta decidir este item.");
     igual(e, "nada foi suspenso", await t.contas(), []);
@@ -209,7 +220,7 @@ var CASOS = {
     var t = await abre({ pagina: "equipe.html?cenario=equipe-suspensas", largura: 320, altura: 568, letra: "200%" });
     await t.p.waitForSelector("#suspensas li");
     await t.perguntar("post-21", "Suspender conta");
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector('[data-item="post-21"] .escondido-suspender .alerta');
     igual(e, "cabe a 200%", await t.p.evaluate(function () {
       return [document.documentElement.scrollWidth <= innerWidth, Array.from(document.querySelectorAll("#conteudo *")).filter(function (x) { var r = x.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length];
@@ -249,7 +260,7 @@ var CASOS = {
       igual(e, "medidas", await t.p.evaluate(function () {
         var j = document.getElementById("aviso-suspensa");
         var r = j.getBoundingClientRect();
-        return [j.scrollTop, j.scrollWidth <= j.clientWidth, r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, Array.from(j.querySelectorAll(".btn")).every(function (b) { return b.getBoundingClientRect().height >= 48; }), j.querySelector("a").getAttribute("href").indexOf("crise.html") === 0, document.activeElement.id];
+        return [j.scrollTop, j.scrollWidth <= j.clientWidth, r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, Array.from(j.querySelectorAll(".btn")).every(function (b) { return b.getBoundingClientRect().height >= 48; }), j.querySelector("a[href^='crise.html']") !== null && j.querySelector("a.link-decisoes").getAttribute("href").indexOf("decisoes.html") === 0, document.activeElement.id];
       }), [0, true, true, true, true, "btn-suspensa-entendi"]);
       await t.p.keyboard.press("Escape");
       await t.p.waitForFunction(function () { return document.activeElement !== document.body; });
@@ -307,7 +318,7 @@ async function printsDaEquipe() {
     await t.p.waitForSelector("#suspensas li");
     await t.perguntar("post-21", "Suspender conta");
     await t.p.screenshot({ path: path.join(PASTA, "equipe-suspender-pergunta-" + x[0] + ".png") });
-    await t.p.click("#btn-confirmar");
+    await confirmar(t.p);
     await t.p.waitForSelector('[data-item="post-21"] .escondido-suspender .alerta');
     await t.p.setViewportSize({ width: x[1].largura || 390, height: await t.p.evaluate(function () { return document.documentElement.scrollHeight; }) });
     await t.p.screenshot({ path: path.join(PASTA, "equipe-suspensa-" + x[0] + ".png") });
@@ -354,7 +365,7 @@ var MUTANTES = [
   ["playwright", "/opt/node22/lib/node_modules/playwright"].some(function (n) { try { pw = require(n); return true; } catch (e) { return false; } });
   if (!pw) { console.error("FALHOU: Playwright não encontrado"); process.exit(1); }
   if (PASTA) fs.mkdirSync(PASTA, { recursive: true });
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v138"') === -1) falhas.push("o cache não está em nexus-v2-v138");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v139"') === -1) falhas.push("o cache não está em nexus-v2-v139");
   ["api.js", "equipe.js", "equipe.html"].forEach(function (a) { if (/innerHTML|style=/.test(ler(a))) falhas.push(a + ": nada de innerHTML nem estilo na página"); });
   var s = site();
   SITE = "http://127.0.0.1:" + (await escutar(s)) + "/nexus-v2/";

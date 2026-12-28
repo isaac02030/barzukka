@@ -398,7 +398,8 @@ body:has(> main > .topo) {
   min-height: 48px;
 }
 
-.aviso-suspensa .btn-texto {
+.aviso-suspensa .btn-texto,
+.aviso-suspensa .link-decisoes {
   margin-top: var(--space-3);
 }
 
