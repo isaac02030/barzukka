@@ -4,7 +4,7 @@
    3. Ir à ajuda e voltar: a frase volta uma vez, sem nada do que foi escrito, sem
       localStorage, e não volta depois de dispensada, de sair, noutra conta ou depois de 30 minutos.
    4. Com a ajuda aberta, «Registrar o dia» é secundário; volta ao normal quando ela fecha.
-   5. A política de privacidade diz que a aba lembra da ajuda por até 30 minutos.
+   5. A política de privacidade diz que a aba lembra da ajuda até voltar, sair ou fechar a aba.
    Com --prints <pasta>, guarda as imagens. Rode na raiz: node nexus-v2/dev/checar-ajuda-a-vista.js */
 var fs = require("fs");
 var path = require("path");
@@ -62,7 +62,7 @@ var UMA = "nao-registrado@exemplo.com";
 var TRES = "tres@exemplo.com";
 /* 3 dias sem registro: recuperação a qualquer hora (com 1 dia, antes das 12h é o Hoje normal). */
 var RECUPERA = "falta-3@exemplo.com";
-var FRASE_POLITICA = "Se você abrir a ajuda pela conversa, só esta aba lembra disso por até 30 minutos, sem o que você escreveu, até você voltar ao Hoje ou sair da conta.";
+var FRASE_POLITICA = "Se você abrir a ajuda pela conversa, só esta aba lembra disso, sem o que você escreveu, até você voltar ao Hoje, sair da conta ou fechar a aba.";
 var navegador = null;
 
 /* o: email, largura, altura, fonte, escuro, frase */
@@ -319,11 +319,11 @@ var CASOS = {
     await t.ctx.close();
     return e;
   },
-  /* 5. A frase da política, com o mesmo prazo do código. */
+  /* 5. A frase da política; e a marca segue valendo só 30 minutos. */
   politica: async function () {
     var secao = (ler("privacidade.html").split("12. Guardado no seu aparelho</h2>")[1] || "").split("<h2")[0];
     var e = secao.indexOf(FRASE_POLITICA) === -1 ? ["a seção 12 não diz que a aba lembra da ajuda"] : [];
-    if (ler("hoje.js").indexOf("var VOLTA_VALE_MS = 30 * 60 * 1000;") === -1) e.push("o prazo do código não é o da política");
+    if (ler("hoje.js").indexOf("var VOLTA_VALE_MS = 30 * 60 * 1000;") === -1) e.push("a marca não vale 30 minutos");
     return e;
   }
 };
