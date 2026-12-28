@@ -350,6 +350,22 @@ body:has(.tela-hoje) {
   }
 }
 
+/* ⚠️ Com a ajuda de crise aberta, em qualquer tamanho, o botão de registrar não fica
+   preso no rodapé: ele tapava «Ver ajuda». Volta para a página, no lugar dele. */
+.tela-hoje:has(.assistente.crise) .acao-fixa {
+  position: static;
+  padding: 0;
+}
+
+.tela-hoje:has(.assistente.crise) .acao-fixa .btn {
+  width: 100%;
+}
+
+.tela-hoje:has(.assistente.crise),
+.tela-hoje:has(.assistente.crise):has(.acao-fixa .btn-registrar-duplo) {
+  --altura-botao: 0px;
+}
+
 /* Celular deitado (844x390): solto, ele ficaria abaixo da dobra. Continua preso
    e à vista, numa faixa mais fina. */
 @media (max-height: 420px) and (min-width: 481px) {
@@ -388,7 +404,8 @@ body:has(.tela-hoje) {
   gap: var(--space-1);
 }
 
-.recuperacao-acoes .btn-primario {
+.recuperacao-acoes .btn-primario,
+.recuperacao-acoes .btn-secundario {
   min-height: 48px;
 }
 
@@ -902,9 +919,9 @@ body:has(.tela-hoje) {
   scroll-margin-top: calc(var(--safe-top) + 1px);
 }
 
-/* Ao trazer a ajuda para a tela: a frase acima dela e os botões de baixo não a tapam. */
+/* Ao chegar nela pelo teclado: a frase acima dela e as abas de baixo não a tapam. */
 .assistente.crise .assistente-ajuda {
-  scroll-margin: 12rem 0 calc(var(--altura-abas) + 7rem);
+  scroll-margin: 12rem 0 calc(var(--altura-abas) + var(--safe-bottom) + var(--space-2));
 }
 /* Registrar ontem (Parte 3): cartão calmo acima do registro. */
 .cartao-ontem {
