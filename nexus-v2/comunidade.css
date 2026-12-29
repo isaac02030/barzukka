@@ -178,43 +178,6 @@ body:has(.tela-comunidade) {
   flex: 0 0 auto;
 }
 
-/* O «Denunciar» dos posts saiu do rodapé; o dos comentários saiu da linha. */
-.btn-denunciar {
-  font: var(--text-small);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-/* Pedido do Isaac: dentro do comentário aparece só «Apoiar». O botão de
-   denúncia fica fora da vista, mas continua no teclado/leitor de tela e é o
-   alvo da pressão longa e do menu de contexto. Ganha corpo só ao receber
-   foco, para quem navega por teclado saber onde está. */
-.btn-denunciar-comentario {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-.btn-denunciar-comentario:focus-visible {
-  position: static;
-  width: auto;
-  height: auto;
-  min-height: var(--target);
-  margin: 0;
-  overflow: visible;
-  clip: auto;
-  clip-path: none;
-}
-
 /* Canto superior direito do post: três pontos com contraste próprio, sem
    aumentar a área de toque e sem acender luz nova. */
 .btn-mais {
@@ -240,6 +203,39 @@ body:has(.tela-comunidade) {
 
 .btn-mais .icone path {
   stroke-width: 2.6;
+}
+
+/* «⋯» fora de um post: no fim da linha, sem posição fixa. */
+.btn-mais-linha {
+  position: static;
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.lugar-mais:empty,
+.lugar-frase:empty {
+  display: none;
+}
+
+.linha-ranking .alvo-feito {
+  flex: 1 0 100%;
+}
+
+.linha-ranking .btn-mais-linha {
+  align-self: center;
+  margin: calc(var(--space-2) * -1) calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0;
+}
+
+.comunidade-meta .lugar-mais {
+  margin: -10px calc(var(--space-3) * -1) -10px 0;
+}
+
+.comunidade-meta .meta-membro:empty {
+  display: block;
+}
+
+.post-denunciado.alvo-feito {
+  margin-left: 0;
 }
 
 .post-denunciado {
@@ -515,8 +511,10 @@ body:has(.tela-comunidade) {
 }
 
 /* Sem motivo escolhido, «Enviar denúncia» fica apagado (e não envia).
-   Enquanto envia, o botão continua com a cor dele (aria-busy). */
-.btn-primario:disabled:not([aria-busy="true"]) {
+   Enquanto envia, o botão continua com a cor dele (aria-busy).
+   O mesmo para «Apagar» na equipe, enquanto falta a regra: sem vermelho. */
+.btn-primario:disabled:not([aria-busy="true"]),
+.btn-perigo:disabled:not([aria-busy="true"]) {
   background: var(--surface-2);
   color: var(--text-muted);
   border-color: var(--border);
@@ -591,6 +589,10 @@ body:has(.tela-comunidade) {
   white-space: pre-line;
 }
 
+.escondido-nome {
+  font: var(--text-label);
+}
+
 /* Uma denúncia por bloco: motivo em negrito e o comentário dela logo abaixo.
    Um traço fino separa uma denúncia da outra. */
 .denuncias {
@@ -620,6 +622,16 @@ body:has(.tela-comunidade) {
   color: var(--text);
 }
 
+/* Onde a pessoa denunciada foi vista. O texto de lá mantém as quebras de linha. */
+.denuncia-origem {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.denuncia-texto-visto {
+  white-space: pre-wrap;
+}
+
 .escondido-acoes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(8rem, 40%), 1fr));
@@ -628,6 +640,21 @@ body:has(.tela-comunidade) {
 
 .escondido-acoes .btn {
   min-height: 48px;
+}
+
+/* «Suspender conta»: texto, na linha de baixo e alinhado com o item. */
+.escondido-suspender .btn {
+  min-height: 48px;
+  padding: 0;
+  text-align: left;
+}
+
+.suspensa-codigo {
+  margin: 0;
+  font: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--text);
 }
 
 /* Apagar: só texto e contorno em --danger, nunca fundo vermelho. */
@@ -1046,7 +1073,17 @@ body:has(.tela-comunidade) {
   margin: 0;
 }
 
+/* Com «⋯»: o canto fica reservado e o texto começa abaixo do botão. */
+.comentario-cabeca.com-mais {
+  position: relative;
+  align-content: center;
+  min-height: var(--target);
+  padding-right: var(--target);
+}
+
 .comentario-autor {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: var(--text-label);
   color: var(--text);
 }
@@ -1104,6 +1141,11 @@ body:has(.tela-comunidade) {
   justify-content: space-between;
   gap: var(--space-2);
   min-height: var(--target);
+}
+
+.linha-regras {
+  margin: 0;
+  font: var(--text-small);
 }
 
 .dica-rolar {
@@ -1428,4 +1470,30 @@ body:has(.tela-comunidade) {
 .comentarios .aviso-alimentar {
   padding-left: var(--space-3);
   padding-right: var(--space-3);
+}
+
+/* Equipe: a regra quebrada, dentro da confirmação. */
+.confirmacao .motivos {
+  margin-bottom: var(--space-4);
+}
+
+.regra-pergunta {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.confirmacao .motivo span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Caminho dos avisos de escondido até «Decisões sobre sua conta». */
+a.link-decisoes {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 48px;
+  color: var(--accent);
 }

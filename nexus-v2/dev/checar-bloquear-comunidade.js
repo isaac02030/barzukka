@@ -42,10 +42,10 @@ var textos = ler("comunidade-textos.js");
 var ESPERADOS = {
   bloquear: "Bloquear esta pessoa",
   bloquearTitulo: "Bloquear esta pessoa?",
-  bloquearTextoComunidade: "Você não vai mais ver o que essa pessoa publica na comunidade, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+  bloquearTextoComunidade: "Vocês deixam de ver os posts e comentários um do outro na comunidade. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
   bloquearConfirmar: "Bloquear",
   bloqueando: "Bloqueando…",
-  bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+  bloquearOk: "Pronto. Vocês deixam de ver os posts e comentários um do outro. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
   bloquearSemLista: "Pessoa bloqueada, mas a lista não atualizou. Toque em “Tentar de novo”.",
   fechar: "Fechar",
   bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.",
@@ -73,7 +73,7 @@ var comHtml = ler("comunidade.html");
 quer(/<dialog class="folha dialogo-sair dialogo-bloquear" id="dialogo-bloquear" aria-labelledby="titulo-bloquear" aria-describedby="texto-bloquear">/.test(comHtml), "a confirmação precisa ser um dialog com título e texto");
 quer(/id="alerta-bloquear" class="alerta" role="alert" hidden/.test(comHtml), "o erro do bloqueio precisa de role=alert");
 quer(/id="aviso-bloqueio" role="status"/.test(comHtml), "a frase do servidor precisa de role=status");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v133"') !== -1, "o cache não está em nexus-v2-v133");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v139"') !== -1, "o cache não está em nexus-v2-v139");
 var css = ler("comunidade.css");
 quer(/\.folha-mais \.btn-mais-bloquear \{\n  color: var\(--text\);\n\}/.test(css), "«Bloquear» no menu sem vermelho");
 
@@ -419,18 +419,21 @@ CASOS.comentario = async function (escuro) {
   var semBotao = await t.pagina.evaluate(function () {
     return Array.prototype.some.call(document.querySelectorAll(".comentario"), function (c) {
       var nome = c.querySelector(".comentario-autor");
-      return nome && nome.textContent === "Você" && c.querySelector(".btn-bloquear-comentario");
+      return nome && nome.textContent === "Você" && c.querySelector(".btn-mais");
     });
   });
   if (semBotao) e.push("comentário: o próprio comentário tem «Bloquear»");
-  var teclado = await t.pagina.evaluate(function () {
-    var b = document.querySelector('.post[data-post="64"] .comentario .btn-bloquear-comentario');
-    return b ? { texto: b.textContent, desc: b.getAttribute("aria-describedby") || "", popup: b.getAttribute("aria-haspopup") } : null;
-  });
-  if (!teclado || teclado.texto !== ESPERADOS.bloquear || !teclado.desc || teclado.popup !== "dialog") e.push("comentário: falta «Bloquear esta pessoa» para teclado e leitor de tela " + JSON.stringify(teclado));
+  /* Teclado e leitor de tela: o «⋯» tem o apelido e leva a «Bloquear». */
   var autor = await t.pagina.evaluate(function () { var c = document.querySelector('.post[data-post="64"] .comentario .comentario-autor'); return c ? c.textContent : ""; });
+  var botaoMais = t.pagina.locator('.post[data-post="64"] .comentario .btn-mais').first();
+  var teclado = [await botaoMais.getAttribute("aria-label"), await botaoMais.getAttribute("aria-haspopup")];
+  if (!autor || teclado[0] !== "Mais opções do comentário de " + autor || teclado[1] !== "dialog") e.push("comentário: falta o «⋯» com o apelido para teclado e leitor de tela " + JSON.stringify(teclado));
+  await botaoMais.focus();
+  await t.pagina.keyboard.press("Enter");
+  var porTeclado = await t.pagina.evaluate(estadoDoMenu);
+  if (!porTeclado.aberto || !porTeclado.denunciar || !porTeclado.bloquear || porTeclado.compartilhar) e.push("comentário: o «⋯» abre Denunciar e Bloquear " + JSON.stringify(porTeclado));
+  await t.pagina.keyboard.press("Escape");
   await t.pagina.locator('.post[data-post="64"] .comentario .comentario-texto').first().click({ button: "right" });
-  await t.pagina.waitForTimeout(200);
   var m = await t.pagina.evaluate(estadoDoMenu);
   if (!m.aberto || !m.denunciar || !m.bloquear || m.compartilhar) e.push("comentário: a pressão longa abre Denunciar e Bloquear, sem Compartilhar " + JSON.stringify(m));
   await print(t, "menu-comentario" + (escuro ? "-escuro" : ""));
@@ -468,7 +471,8 @@ var MUTANTES = [
   { nome: "sem internet com frase de erro", arquivo: "comunidade.js", de: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);\n  var alvo = alvoDoBloqueio;', para: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearErro);\n  var alvo = alvoDoBloqueio;', casos: ["semRede"] },
   { nome: "Compartilhar no comentário", arquivo: "comunidade.js", de: "  if (compartilhar) compartilhar.hidden = !!doComentario;", para: "  if (compartilhar) compartilhar.hidden = false;", casos: ["comentario"] },
   { nome: "comentário pela rota do post", arquivo: "comunidade.js", de: "      await NexusApi.bloquearComentario(slugAtual, alvo.post.id, alvo.comentario.id) :", para: "      await NexusApi.bloquearPost(slugAtual, alvo.post.id) :", casos: ["comentario"] },
-  { nome: "pressão longa só denuncia", arquivo: "comunidade.js", de: '    var bloquear = item.querySelector(".btn-bloquear-comentario");\n    if (!bloquear) {', para: "    var bloquear = null;\n    if (!bloquear) {", casos: ["comentario"] }
+  { nome: "pressão longa só denuncia", arquivo: "comunidade.js", de: "    botao.click();\n  }\n  function eAcao", para: "    abrirFolha(null, botao);\n  }\n  function eAcao", casos: ["comentario"] },
+  { nome: "comentário sem «⋯»", arquivo: "comunidade.js", de: "cabeca.appendChild(mais);", para: "", casos: ["comentario"] }
 ];
 
 async function rodarCasos(nomes, escuro) {

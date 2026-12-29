@@ -107,7 +107,11 @@
         <span class="chip-area" id="chip-area"></span>
         <span class="meta-pessoas" id="meta-pessoas"></span>
         <span class="meta-membro" id="meta-membro"></span>
+        <!-- «⋯» (denunciar.js): só quando o servidor diz can_report. -->
+        <span class="lugar-mais" id="mais-comunidade"></span>
       </div>
+      <!-- Escondida pela equipe ou por denúncias: só quem já participa chega aqui. -->
+      <p class="faixa-regras" id="comunidade-escondida" hidden></p>
       <div id="alerta-entrar" class="alerta" role="alert" hidden></div>
       <!-- Depois de bloquear: a frase do servidor, só depois do 200. -->
       <p class="aviso-bloqueio" id="aviso-bloqueio" role="status" tabindex="-1" hidden></p>
@@ -125,6 +129,7 @@
             <span class="btn-rotulo" data-texto-comunidade="publicar"></span>
           </button>
         </div>
+        <p class="linha-regras"><a class="link-inline link-regras" href="regras.html" rel="noopener" data-texto-comunidade="regras"></a></p>
         <p class="so-leitor" id="post-aviso" aria-live="polite"></p>
         <div id="alerta-post" class="alerta" role="alert" hidden></div>
         <!-- Aviso calmo da lista de transtorno alimentar: texto comum e «Ajuda». -->
@@ -134,8 +139,10 @@
 
       <!-- Maratona: uma linha de lista com divisória, não um cartão. Sem nome de pessoa. -->
       <section class="linha-maratona" id="linha-maratona" aria-labelledby="maratona-nome" hidden>
+        <span class="lugar-mais" id="mais-maratona"></span>
         <h2 class="linha-maratona-nome" id="maratona-nome"><span id="maratona-prefixo" data-texto-maratona="maratonaPrefixo"></span><span id="maratona-titulo"></span></h2>
         <p class="linha-maratona-meta"><span id="maratona-quando"></span><span id="maratona-pessoas"></span></p>
+        <p class="aviso-texto" id="maratona-escondida" hidden></p>
         <p class="aviso-texto" id="maratona-motivo" hidden></p>
         <div class="linha-maratona-acoes">
           <button type="button" class="btn btn-secundario" id="btn-maratona-entrar" aria-busy="false" data-texto-maratona="entrarNaMaratona"></button>
@@ -234,6 +241,7 @@
     <div class="folha-mais-acoes">
       <button type="button" class="btn btn-mais-compartilhar" id="btn-mais-compartilhar" data-texto-comunidade="compartilhar"></button>
       <button type="button" class="btn btn-mais-denunciar" id="btn-mais-denunciar" data-texto-comunidade="denunciar"></button>
+      <button type="button" class="btn btn-mais-denunciar" id="btn-mais-pessoa" aria-haspopup="dialog" data-texto-comunidade="denunciarPessoa" hidden></button>
       <button type="button" class="btn btn-mais-bloquear" id="btn-mais-bloquear" aria-haspopup="dialog"></button>
     </div>
     <button type="button" class="btn btn-mais-fechar" id="btn-mais-fechar" data-texto-comunidade="agoraNao"></button>
@@ -251,6 +259,7 @@
   <script src="abas.js"></script>
   <script src="nota-limite.js"></script>
   <script src="comunidade-base.js"></script>
+  <script src="denunciar.js"></script>
   <script src="maratona-comunidade.js"></script>
   <script src="titulo-novo.js"></script>
   <script src="urso.js"></script>

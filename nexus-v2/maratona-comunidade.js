@@ -32,7 +32,7 @@
 
   /* resposta: o resultado de NexusApi.listarMaratonas(slug). Um 503 aqui não
      derruba a comunidade: a linha simplesmente não aparece. */
-  function pintar(resposta, acesso, slug, trancado) {
+  function pintar(resposta, acesso, slug, trancado, aoBloquear) {
     slugAtual = slug || "";
     maratonaAtual = null;
     var linha = document.getElementById("linha-maratona");
@@ -50,6 +50,13 @@
     document.getElementById("maratona-titulo").textContent = titulo || T.maratona;
     document.getElementById("maratona-quando").textContent = M.quando(m);
     document.getElementById("maratona-pessoas").textContent = M.contarPessoas(m.participants);
+
+    var mais = document.getElementById("mais-maratona");
+    mais.replaceChildren();
+    var antiga = linha.querySelector(".alvo-feito");
+    if (antiga) antiga.remove();
+    if (m.can_report === true) mais.appendChild(NexusDenunciar.doConteudo({ tipo: "maratona", id: m.id, lugar: linha.querySelector(".linha-maratona-meta"), aoBloquear: aoBloquear }));
+    NexusDenunciar.pintarEscondida(document.getElementById("maratona-escondida"), m, window.NexusComunidade.TEXTOS.escondidaMaratona);
 
     var membro = !!(acesso && acesso.is_member === true);
     var soLeitura = !!(acesso && acesso.post_code === "read_only");

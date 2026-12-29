@@ -226,7 +226,7 @@ function pedirConvite(tipo) {
         convite: { id: dados.invite.id, tipo: dados.invite.kind === "rival" ? "rival" : "duo", vence: dados.invite.expires_at }
       };
     }
-    if (resultado && resultado.sessaoEncerrada) return { erro: "" };
+    if (resultado && (resultado.sessaoEncerrada || resultado.contaSuspensa)) return { erro: "" };
     if (resultado && resultado.semRede) return { erro: TEXTO_CONVITE_OFF };
     return { erro: C.textoDoErro(resultado) };
   });

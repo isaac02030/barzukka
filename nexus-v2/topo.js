@@ -15,7 +15,7 @@
      filha: seria ficar indo e voltando entre as duas. */
   var MAE = {
     "checkin": "hoje", "dia-dificil": "checkin", "missao": "minhas-missoes", "conversa": "missao", "grande-irmao-duo": "missao",
-    "perfil": "ajustes", "moedas": "ajustes", "meus-dados": "ajustes", "pessoas-bloqueadas": "ajustes", "feedback": "ajustes",
+    "perfil": "ajustes", "moedas": "ajustes", "meus-dados": "ajustes", "pessoas-bloqueadas": "ajustes", "decisoes": "ajustes", "feedback": "ajustes",
     "comunidade": "comunidades", "criar-comunidade": "comunidades", "maratona": "comunidade"
   };
 

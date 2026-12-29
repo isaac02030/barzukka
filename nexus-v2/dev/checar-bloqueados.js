@@ -38,12 +38,12 @@ if (!TEXTOS) falhas.push("bloqueados-textos.js não define NexusBloqueados");
 var ESPERADOS = {
   titulo: "Pessoas bloqueadas",
   voltar: "Voltar",
-  apoio: "Com quem está nesta lista, você não forma Duo nem Rival, e um não vê o que o outro publica na comunidade.",
+  apoio: "Com quem está nesta lista, você não forma Duo nem Rival, e um não vê os posts e comentários do outro na comunidade.",
   bloqueioEm: "Bloqueio em {data}",
   desbloquear: "Desbloquear",
   desbloquearQuem: "Desbloquear {apelido}",
   confirmarTitulo: "Desbloquear {apelido}?",
-  confirmarTexto: "Vocês voltam a ver o que o outro publica na comunidade e podem formar Duo ou Rival. A conversa antiga não volta.",
+  confirmarTexto: "Vocês voltam a ver os posts e comentários um do outro na comunidade e podem formar Duo ou Rival. A conversa antiga não volta.",
   cancelar: "Cancelar",
   desbloqueando: "Desbloqueando…",
   desbloqueada: "Pessoa desbloqueada.",
@@ -132,7 +132,7 @@ if (!/NexusAbas\.emDev\(\)/.test(js.slice(js.indexOf("function semRedeAgora"), j
 
 if (api.indexOf('caminhoComCenario("/api/users/me/blocks")') === -1) falhas.push("api.js não chama GET /api/users/me/blocks");
 if (api.indexOf('"/api/users/me/blocks/" + encodeURIComponent(blockId)') === -1) falhas.push("api.js não chama DELETE com o blockId");
-if (sw.indexOf('CACHE = "nexus-v2-v133"') === -1) falhas.push("o cache não está em nexus-v2-v133");
+if (sw.indexOf('CACHE = "nexus-v2-v139"') === -1) falhas.push("o cache não está em nexus-v2-v139");
 ["./bloqueados-textos.js", "./pessoas-bloqueadas.html", "./pessoas-bloqueadas.css", "./pessoas-bloqueadas.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

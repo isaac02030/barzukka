@@ -34,7 +34,7 @@ function caminhoComCenario(caminho) {
     nome = window.NEXUS_CENARIO;
   }
   if (!/^[a-z0-9-]{1,40}$/.test(nome)) return caminho;
-  return caminho + "?cenario=" + encodeURIComponent(nome);
+  return caminho + (caminho.indexOf("?") === -1 ? "?" : "&") + "cenario=" + encodeURIComponent(nome);
 }
 
 /* Sessão (PR 26 do servidor): o login é conferido a cada pedido.
@@ -202,6 +202,82 @@ function nexusAjudaApareceu() {
   try {
     Array.prototype.forEach.call(document.querySelectorAll(".urso"), function (caixa) { caixa.hidden = true; });
   } catch (erroTela) {}
+}
+
+/* Conta suspensa (PR 116 do servidor): 403 com code "account_suspended".
+   O ÚNICO lugar que trata isso, para toda tela que publica, conversa ou
+   participa. Mostra a frase do servidor (com o código para citar no contato)
+   numa janela por cima, com a ajuda de crise à mão. A tela embaixo fica como
+   estava: o que a pessoa escreveu continua no campo. Login, Hoje, registro e
+   excluir a conta não recebem este 403, então nunca passam por aqui. */
+var NEXUS_CODIGO_SUSPENSA = "account_suspended";
+var nexusUltimoFoco = null;
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("focusin", function (evento) {
+    if (evento.target && evento.target.closest && !evento.target.closest("#aviso-suspensa")) nexusUltimoFoco = evento.target;
+  });
+}
+
+function nexusAlertasNaTela() {
+  return Array.prototype.filter.call(document.querySelectorAll('.alerta, [role="alert"]'), nexusVisivel);
+}
+
+/* Chamado antes de a tela receber a resposta. Ela ainda vai mostrar o erro
+   comum («Não foi possível… Tente de novo»), que aqui seria falso: o aviso que
+   nasceu desta resposta sai, e fica só a janela. */
+function nexusAvisarSuspensa(texto) {
+  if (typeof document === "undefined") return;
+  var antes = nexusAlertasNaTela().map(function (el) { return { el: el, texto: el.textContent }; });
+  setTimeout(function () {
+    nexusAlertasNaTela().forEach(function (el) {
+      var ja = antes.some(function (a) { return a.el === el && a.texto === el.textContent; });
+      if (!ja) el.hidden = true;
+    });
+    nexusAbrirAvisoSuspensa(texto);
+  }, 0);
+}
+
+function nexusAbrirAvisoSuspensa(texto) {
+  var janela = document.getElementById("aviso-suspensa");
+  if (!janela) {
+    janela = document.createElement("dialog");
+    janela.id = "aviso-suspensa";
+    janela.className = "aviso-suspensa";
+    janela.setAttribute("aria-label", "Aviso sobre a sua conta");
+    janela.setAttribute("aria-describedby", "aviso-suspensa-texto");
+    var frase = document.createElement("p");
+    frase.id = "aviso-suspensa-texto";
+    var fechar = document.createElement("button");
+    fechar.type = "button";
+    fechar.id = "btn-suspensa-entendi";
+    fechar.className = "btn btn-primario";
+    fechar.textContent = "Entendi";
+    fechar.addEventListener("click", function () { janela.close(); });
+    var ajuda = document.createElement("a");
+    ajuda.className = "btn btn-texto";
+    ajuda.href = "crise.html" + nexusBuscaTema();
+    ajuda.textContent = "Precisa de ajuda agora?";
+    janela.append(frase, fechar, ajuda);
+    /* A lista de decisões abre mesmo com a conta suspensa. Nela, o link não se repete. */
+    if (!/\/decisoes(\.html)?$/.test(location.pathname)) {
+      var decisoes = document.createElement("a");
+      decisoes.className = "btn btn-secundario link-decisoes";
+      decisoes.href = "decisoes.html" + nexusBuscaTema();
+      decisoes.textContent = "Ver decisões sobre sua conta";
+      janela.insertBefore(decisoes, ajuda);
+    }
+    janela.addEventListener("close", function () {
+      var volta = janela.volta;
+      if (volta && volta.isConnected && !volta.disabled) volta.focus({ preventScroll: true });
+    });
+    document.body.appendChild(janela);
+  }
+  document.getElementById("aviso-suspensa-texto").textContent = texto;
+  if (janela.open) return;
+  janela.volta = nexusUltimoFoco;
+  janela.showModal();
+  document.getElementById("btn-suspensa-entendi").focus();
+  janela.scrollTop = 0;
 }
 
 function nexusRespostaDeAjuda(dados) {
@@ -574,6 +650,10 @@ async function nexusPedir(caminho, corpo, opcoes) {
     nexusAvisoDeSessao(NEXUS_TEXTO_SESSAO_INDISPONIVEL);
     return { ok: false, semRede: false, status: 503, erro: NEXUS_TEXTO_SESSAO_INDISPONIVEL, dados: dados, sessaoIndisponivel: true };
   }
+  if (resposta.status === 403 && codigo === NEXUS_CODIGO_SUSPENSA && erro) {
+    nexusAvisarSuspensa(erro);
+    return { ok: false, semRede: false, status: 403, erro: erro, dados: dados, contaSuspensa: true };
+  }
   if (!resposta.ok) {
     return { ok: false, semRede: false, status: resposta.status, erro: erro, dados: dados };
   }
@@ -778,8 +858,8 @@ var NexusApi = {
   restaurarPost: function (postId, vistas) {
     return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId) + "/restore"), { seen_reports: vistas }, { metodo: "POST", auth: true });
   },
-  apagarPost: function (postId) {
-    return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId)), null, { metodo: "DELETE", auth: true });
+  apagarPost: function (postId, regra) {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/posts/" + encodeURIComponent(postId)), { rule: regra }, { metodo: "DELETE", auth: true });
   },
   /* Comentários denunciados: escondidos e ainda visíveis, sem nome de ninguém.
      Servidor antigo: 404. Sem a migração 018: 503. */
@@ -789,8 +869,8 @@ var NexusApi = {
   restaurarComentario: function (id, vistas) {
     return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id) + "/restore"), { seen_reports: vistas }, { metodo: "POST", auth: true });
   },
-  apagarComentario: function (id) {
-    return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id)), null, { metodo: "DELETE", auth: true });
+  apagarComentario: function (id, regra) {
+    return nexusPedir(caminhoComCenario("/api/communities/admin/comments/" + encodeURIComponent(id)), { rule: regra }, { metodo: "DELETE", auth: true });
   },
   /* Maratona (PR 46 do servidor, base /api/community-missions). Todas pedem
      login e 18+; sem a migração 017 respondem 503 com code "unavailable".
@@ -946,6 +1026,13 @@ var NexusApi = {
   /* GET /api/users/me/blocks → { blocks: [{ block_id, username, created_at }] }.
      Só quem eu bloqueei, do mais recente ao mais antigo. O mock só responde
      em localhost, 127.0.0.1 e [::1]. */
+  /* Decisões sobre a própria conta e resultado das próprias denúncias. */
+  minhasDecisoes: function (antes) {
+    return nexusPedir(caminhoComCenario("/api/users/me/decisions" + (antes ? "?before=" + encodeURIComponent(antes) : "")), null, { metodo: "GET", auth: true });
+  },
+  resultadosDasDenuncias: function (antes) {
+    return nexusPedir(caminhoComCenario("/api/users/me/report-results" + (antes ? "?before=" + encodeURIComponent(antes) : "")), null, { metodo: "GET", auth: true });
+  },
   listarBloqueios: function () {
     return nexusPedir(caminhoComCenario("/api/users/me/blocks"), null, { metodo: "GET", auth: true });
   },
@@ -954,9 +1041,54 @@ var NexusApi = {
   desbloquear: function (blockId) {
     return nexusPedir(caminhoComCenario("/api/users/me/blocks/" + encodeURIComponent(blockId)), null, { metodo: "DELETE", auth: true });
   },
-  /* Só admin: denúncias do chat (trecho, motivo e comentário, sem nomes). */
+  /* Só admin: denúncias do chat (mensagem, motivo e comentário, sem nomes). */
   denunciasDoChat: function () {
     return nexusPedir(caminhoComCenario("/api/messages/admin/reports"), null, { metodo: "GET", auth: true });
+  },
+  /* Só admin, pelo número da denúncia. Ignorar apaga só a denúncia; apagar tira a
+     mensagem para os dois. As duas sem volta. 404: a denúncia já saiu, ou o
+     servidor é antigo. */
+  ignorarDenunciaDoChat: function (id) {
+    return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/dismiss"), {}, { metodo: "POST", auth: true });
+  },
+  apagarMensagemDenunciada: function (id, regra) {
+    return nexusPedir(caminhoComCenario("/api/messages/admin/reports/" + encodeURIComponent(id) + "/delete-message"), { rule: regra }, { metodo: "POST", auth: true });
+  },
+  /* Denunciar comunidade, maratona ou pessoa (PRs 117 e 118).
+     alvo: { kind: "community" | "community_mission", id } ou
+     { kind: "person", from, id, community? }: de onde a pessoa foi vista. */
+  denunciarConteudo: function (alvo, motivo, detalhes) {
+    var corpo = Object.assign({}, alvo, { reason: motivo });
+    if (typeof detalhes === "string" && detalhes.trim()) corpo.details = detalhes.trim();
+    return nexusPedir(caminhoComCenario("/api/content-reports"), corpo, { metodo: "POST", auth: true });
+  },
+  bloquearPessoa: function (quem) {
+    return nexusPedir(caminhoComCenario("/api/content-reports/block"), quem, { metodo: "POST", auth: true });
+  },
+  /* Só admin: comunidades, maratonas e pessoas denunciadas.
+     acao: "hide" ou "restore" (num item visível, restore ignora as denúncias). */
+  conteudosDenunciados: function () {
+    return nexusPedir(caminhoComCenario("/api/content-reports/admin"), null, { metodo: "GET", auth: true });
+  },
+  decidirConteudo: function (tipo, id, acao, vistas, regra) {
+    var corpo = { seen_reports: vistas };
+    if (regra) corpo.rule = regra;
+    return nexusPedir(caminhoComCenario("/api/content-reports/admin/" + encodeURIComponent(tipo) + "/" + encodeURIComponent(id) + "/" + acao), corpo, { metodo: "POST", auth: true });
+  },
+  /* Só admin: contas suspensas (PR 116). A lista traz só o código e a data.
+     Suspender manda o item denunciado; o servidor acha quem escreveu, e o item
+     tem de estar na fila: por isso suspender vem antes de apagar. */
+  contasSuspensas: function () {
+    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions"), null, { metodo: "GET", auth: true });
+  },
+  suspenderConta: function (tipo, id, regra, vistas) {
+    var corpo = { kind: tipo, id: id, rule: regra };
+    /* Denúncia de pessoa: se chegou outra depois que a lista abriu, 409. */
+    if (tipo === "person") corpo.seen_reports = vistas;
+    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions"), corpo, { metodo: "POST", auth: true });
+  },
+  reverterSuspensao: function (codigo) {
+    return nexusPedir(caminhoComCenario("/api/users/admin/suspensions/" + encodeURIComponent(codigo)), null, { metodo: "DELETE", auth: true });
   },
   /* DELETE /api/users/me com { password } (PR 26). 200 { deleted: true };
      403 wrong_password ou admin_account; 400 password_required; 429. */

@@ -100,6 +100,8 @@
 
       <section class="bloco-lista" id="bloco-ranking" aria-labelledby="titulo-ranking" hidden>
         <h2 class="secao-titulo" id="titulo-ranking"></h2>
+        <!-- Depois de bloquear: a frase do servidor, só depois do 200. -->
+        <p class="aviso-bloqueio" id="aviso-bloqueio" role="status" tabindex="-1" hidden></p>
         <ol class="lista-ranking" id="lista-ranking"></ol>
         <p class="aviso-texto" id="ranking-aviso" hidden></p>
         <div id="alerta-ranking" class="alerta" role="alert" hidden></div>
@@ -111,10 +113,13 @@
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="topo.js"></script>
   <script src="comunidade-textos.js"></script>
+  <script src="chat-textos.js"></script>
   <script src="avatares.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
+  <script src="nota-limite.js"></script>
   <script src="comunidade-base.js"></script>
+  <script src="denunciar.js"></script>
   <script src="merito.js"></script>
 </body>
 </html>

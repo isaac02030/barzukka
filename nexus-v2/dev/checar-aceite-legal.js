@@ -220,7 +220,7 @@ if (ler("termos.html").indexOf("808 24 24 24") === -1 || crise.indexOf("tel:+351
 ["./legal-textos.js", "./legal.css", "./legal-pagina.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });
-if (!/url\.pathname\.match\(\/\\\/\(termos\|privacidade\)\\\.html\$\/\)/.test(sw)) falhas.push("o service worker não serve Termos e Privacidade offline com ?tema=");
+if (!/url\.pathname\.match\(\/\\\/\(termos\|privacidade\|regras\)\\\.html\$\/\)/.test(sw)) falhas.push("o service worker não serve Termos, Privacidade e Regras offline com ?tema=");
 if (!/\/\\\/crise\\\.html\$\/\.test\(url\.pathname\)/.test(sw)) falhas.push("o caminho da crise offline mudou");
 
 /* Regra 11 e acessibilidade no CSS novo. */

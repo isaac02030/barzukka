@@ -670,6 +670,7 @@ function iniciar() {
   document.getElementById("link-perfil").href = "perfil.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("link-moedas").href = "moedas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("link-meu-merito").href = "merito.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+  document.getElementById("link-decisoes").href = "decisoes.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("link-pessoas-bloqueadas").href = "pessoas-bloqueadas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   NexusAbas.iniciar("ajustes");
 }

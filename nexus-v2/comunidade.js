@@ -34,6 +34,9 @@ var avisoCompartilharTimer = null;
 var acoesDaFolhaMais = null;
 var alvoDoBloqueio = null;
 
+/* O servidor já aceita denunciar pessoa (manda can_report na comunidade)? */
+var denunciaPessoa = false;
+
 function hostDeDesenvolvimento() {
   return B.dev();
 }
@@ -124,6 +127,12 @@ function falhouAoAbrir(resultado) {
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
   if (resultado.status === 503) return abrirAviso("falha", T.indisponivel);
+  /* 404: não existe, ou está escondida e a pessoa é de fora. Tentar de novo não
+     muda nada; «Voltar» continua no topo. */
+  if (resultado.status === 404) {
+    document.getElementById("btn-tentar").hidden = true;
+    return abrirAviso("info", T.bloquearSumiu);
+  }
   abrirAviso("falha", T.comunidadeErro);
 }
 
@@ -140,6 +149,11 @@ function abrirIdade() {
    da API não traz mais (dois apelidos iguais não podem virar «Você»). */
 function ehMeu(post) {
   return !!(post && post.is_mine === true);
+}
+
+/* Dos avisos de escondido para a explicação da decisão (decisoes.html). */
+function linkDecisoes() {
+  return NexusDenunciar.linkDecisoes();
 }
 
 /* Só para o autor: cartão neutro com borda, no lugar do corpo do post.
@@ -163,6 +177,7 @@ function cartaoEscondido(post) {
   var equipe = document.createElement("p");
   equipe.textContent = T.escondidoEquipe;
   textos.appendChild(equipe);
+  textos.appendChild(linkDecisoes());
   cartao.appendChild(textos);
   return cartao;
 }
@@ -447,8 +462,8 @@ function botaoDeMais(post, acoes) {
   return botao;
 }
 
-/* No post: Compartilhar, Denunciar e Bloquear. No comentário (pressão longa
-   ou menu de contexto): só Denunciar e Bloquear. Nada disso no que é meu. */
+/* No post: Compartilhar, Denunciar e Bloquear. No comentário («⋯», pressão
+   longa ou menu de contexto): só Denunciar e Bloquear. Nada disso no que é meu. */
 function abrirFolhaMais(post, acoes, botao, doComentario) {
   var folha = document.getElementById("folha-mais");
   if (!folha) return;
@@ -459,6 +474,8 @@ function abrirFolhaMais(post, acoes, botao, doComentario) {
   if (denunciar) denunciar.hidden = ehMeu(post);
   var bloquear = folha.querySelector("#btn-mais-bloquear");
   if (bloquear) bloquear.hidden = ehMeu(post);
+  var pessoa = folha.querySelector("#btn-mais-pessoa");
+  if (pessoa) pessoa.hidden = ehMeu(post) || !denunciaPessoa;
   folha.setAttribute("aria-label", T.maisOpcoes);
   if (typeof folha.showModal === "function") folha.showModal();
   else folha.setAttribute("open", "");
@@ -501,6 +518,15 @@ function ligarFolhaMais() {
     fecharFolhaMais();
     if (atual && atual.comentario) atual.comentario.bloquear();
     else if (atual && atual.post && atual.botao) abrirBloqueio(atual.post, null, atual.botao);
+  });
+  /* «Denunciar esta pessoa»: o servidor acha quem é pelo post ou comentário. */
+  var pessoa = folha.querySelector("#btn-mais-pessoa");
+  if (pessoa) pessoa.addEventListener("click", function () {
+    var atual = acoesDaFolhaMais;
+    fecharFolhaMais();
+    if (!atual) return;
+    if (atual.comentario) atual.comentario.denunciarPessoa();
+    else NexusDenunciar.denunciarPessoa({ botao: atual.botao, lugar: atual.botao, quem: { from: "post", id: atual.post.id } });
   });
   if (fechar) fechar.addEventListener("click", fecharFolhaMais);
   folha.addEventListener("cancel", function () {
@@ -805,6 +831,33 @@ function pintarPostar(acesso, missao) {
   mostrarMotivo(texto, "", "");
 }
 
+/* Bloqueou quem criou: a lista volta do servidor, com a frase no topo. */
+function aoBloquearCriador(texto) {
+  return recarregarComAviso(texto, true);
+}
+
+/* «⋯» da comunidade criada por alguém e o aviso de escondida. O campo
+   can_report diz também se o servidor já aceita denunciar pessoa. */
+function pintarMaisDaComunidade(comunidade, acesso) {
+  var lugar = document.getElementById("mais-comunidade");
+  lugar.replaceChildren();
+  var antigo = document.querySelector("#vista-feed > .alvo-feito");
+  if (antigo) antigo.remove();
+  denunciaPessoa = typeof comunidade.can_report === "boolean";
+  if (comunidade.can_report === true) {
+    lugar.appendChild(NexusDenunciar.doConteudo({ tipo: "comunidade", id: comunidade.id, lugar: lugar.parentNode, aoBloquear: aoBloquearCriador }));
+  }
+  /* Quem publicaria já lê no lugar do campo a frase da pausa: um aviso só. */
+  var pausada = !!acesso && acesso.post_code === "community_hidden";
+  var aviso = document.getElementById("comunidade-escondida");
+  NexusDenunciar.pintarEscondida(aviso, pausada ? null : comunidade, T.escondidaComunidade);
+  /* Quem criou também está na pausa: aqui fica só o caminho até a decisão. */
+  if (pausada && comunidade.hidden === true && comunidade.can_report === false) {
+    aviso.append(linkDecisoes());
+    aviso.hidden = false;
+  }
+}
+
 /* Entrar (um toque) direto daqui, para quem ainda não é membro. */
 function pintarMembro(ehMembro) {
   var lugar = document.getElementById("meta-membro");
@@ -945,6 +998,32 @@ function idComentario(postId) {
   return String(postId == null ? "" : postId).replace(/[^0-9]/g, "");
 }
 
+/* «Regras do Nexus» junto do botão de enviar: só um link, não trava nada. */
+function linhaDasRegras() {
+  var linha = document.createElement("p");
+  linha.className = "linha-regras";
+  var link = document.createElement("a");
+  link.className = "link-inline link-regras";
+  link.href = "regras.html";
+  link.rel = "noopener";
+  link.textContent = T.regras;
+  linha.appendChild(link);
+  return linha;
+}
+
+/* Com algo escrito em qualquer campo da tela, as regras abrem à parte: o texto
+   fica onde está. O «c» deixa o «Voltar» de lá trazer para esta comunidade. */
+document.addEventListener("click", function (evento) {
+  var link = evento.target.closest ? evento.target.closest("a.link-regras") : null;
+  if (!link) return;
+  if (slugAtual) link.href = "regras.html?c=" + encodeURIComponent(slugAtual);
+  var escrito = Array.prototype.some.call(document.querySelectorAll("#conteudo textarea"), function (campo) {
+    return !!campo.value.trim();
+  });
+  if (escrito) link.target = "_blank";
+  else link.removeAttribute("target");
+});
+
 function criarComentariosDoPost(post, item, rodape) {
   var id = idComentario(post.id);
   var botao = document.createElement("button");
@@ -1044,6 +1123,7 @@ function criarComentariosDoPost(post, item, rodape) {
   form.appendChild(rotulo);
   form.appendChild(campo);
   form.appendChild(acoes);
+  form.appendChild(linhaDasRegras());
   form.appendChild(avisoContador);
   form.appendChild(alerta);
 
@@ -1164,6 +1244,7 @@ function cartaoEscondidoComentario(comentario) {
   var texto = document.createElement("p");
   texto.textContent = C.textoDoComentarioEscondido(comentario);
   cartao.appendChild(texto);
+  cartao.appendChild(linkDecisoes());
   return cartao;
 }
 
@@ -1208,33 +1289,14 @@ function itemDoComentario(estado, comentario) {
   rodape.className = "comentario-rodape";
   var apoio = apoioDoComentario(estado, comentario);
   if (apoio) rodape.appendChild(apoio);
+  /* Comentário de outra pessoa: o mesmo «⋯» do post, no canto. O rodapé
+     mostra só «Apoiar», como pediu o Isaac. */
   if (!meu) {
-    var denunciar = document.createElement("button");
-    denunciar.type = "button";
-    denunciar.className = "btn btn-texto btn-denunciar btn-denunciar-comentario";
-    denunciar.textContent = T.denunciar;
-    if (idAutor) denunciar.setAttribute("aria-describedby", idAutor);
-    denunciar.setAttribute("aria-haspopup", "dialog");
-    denunciar.addEventListener("click", function () {
-      abrirFolha(estado.post, denunciar, comentario);
-    });
-    /* O rodapé do comentário mostra só «Apoiar», como pediu o Isaac. A
-       denúncia continua acessível por teclado/leitor de tela e, no toque,
-       por pressão longa ou menu de contexto — mesma folha, sem desenho novo. */
-    rodape.appendChild(denunciar);
-    /* Bloquear quem escreveu: mesmo lugar da denúncia (fora da vista, no
-       teclado e na pressão longa, que agora abre Denunciar e Bloquear). */
-    var bloquear = document.createElement("button");
-    bloquear.type = "button";
-    bloquear.className = "btn btn-texto btn-denunciar-comentario btn-bloquear-comentario";
-    bloquear.textContent = TX.bloquear;
-    if (idAutor) bloquear.setAttribute("aria-describedby", idAutor);
-    bloquear.setAttribute("aria-haspopup", "dialog");
-    bloquear.addEventListener("click", function () {
-      abrirBloqueio(estado.post, comentario, item);
-    });
-    rodape.appendChild(bloquear);
-    ligarDenunciaPorToque(item, denunciar);
+    var mais = botaoDeMaisDoComentario(estado, comentario, item, rodape,
+      nome ? C.preencher(T.maisDoComentario, { nome: nome }) : T.maisOpcoes);
+    cabeca.classList.add("com-mais");
+    cabeca.appendChild(mais);
+    ligarDenunciaPorToque(item, mais);
   }
   item.appendChild(cabeca);
   item.appendChild(texto);
@@ -1242,9 +1304,28 @@ function itemDoComentario(estado, comentario) {
   return item;
 }
 
-/* Denúncia de comentário sem botão visível: pressão longa no celular ou menu
-   de contexto no mouse/teclado. Um toque comum, rolagem e os botões de apoio
-   não abrem nada; a folha única de denúncia continua a mesma. */
+/* «⋯» do comentário: a folha do post, sem Compartilhar. O foco volta para ele. */
+function botaoDeMaisDoComentario(estado, comentario, item, rodape, rotulo) {
+  var mais = document.createElement("button");
+  mais.type = "button";
+  mais.className = "btn btn-mais";
+  mais.appendChild(icone(DESENHOS.mais));
+  mais.setAttribute("aria-label", rotulo);
+  mais.setAttribute("aria-haspopup", "dialog");
+  mais.addEventListener("click", function () {
+    abrirFolhaMais(null, null, mais, {
+      denunciar: function () { abrirFolha(estado.post, mais, comentario); },
+      bloquear: function () { abrirBloqueio(estado.post, comentario, mais); },
+      denunciarPessoa: function () {
+        NexusDenunciar.denunciarPessoa({ botao: mais, lugar: rodape, quem: { from: "comment", id: Number(item.dataset.comment) } });
+      }
+    });
+  });
+  return mais;
+}
+
+/* Pressão longa no celular ou menu de contexto no mouse abrem o mesmo «⋯».
+   Um toque comum, rolagem e o «Apoiar» não abrem nada. */
 function ligarDenunciaPorToque(item, botao) {
   var inicio = null;
   var timer = null;
@@ -1259,15 +1340,7 @@ function ligarDenunciaPorToque(item, botao) {
     if (folha && folha.open) return;
     var mais = document.getElementById("folha-mais");
     if (mais && mais.open) return;
-    var bloquear = item.querySelector(".btn-bloquear-comentario");
-    if (!bloquear) {
-      botao.click();
-      return;
-    }
-    abrirFolhaMais(null, null, item, {
-      denunciar: function () { botao.click(); },
-      bloquear: function () { bloquear.click(); }
-    });
+    botao.click();
   }
   function eAcao(alvo) {
     return !!(alvo && alvo.closest && alvo.closest("a, button, input, textarea, select"));
@@ -1557,6 +1630,10 @@ async function publicar() {
   if (semIdade(resultado)) return abrirIdade();
   if (resultado.status === 429) return mostrarAviso(alerta, "falha", T.postLimite);
   if (tratouParticipacao(resultado, function (texto) { mostrarAviso(alerta, "falha", texto); })) return;
+  /* Conta suspensa: o aviso é do api.js; o campo e o texto ficam. */
+  if (resultado.contaSuspensa) return;
+  /* Escondida enquanto a pessoa escrevia: a frase do servidor, e o texto fica. */
+  if (dados.code === "community_hidden") return mostrarAviso(alerta, "falha", resultado.erro || T.indisponivel);
   if (resultado.status === 403) {
     /* O acesso mudou (missão encerrada, comunidade só leitura): mostra o motivo. */
     if (dados.code === "read_only") soLeitura = true;
@@ -1882,6 +1959,7 @@ function pintarComunidade(dados, destaques, pagina, missao, maratona) {
   chip.textContent = C.nomeDaArea(areaDaComunidade());
   chip.hidden = !chip.textContent;
   document.getElementById("meta-pessoas").textContent = C.contarPessoas(comunidade.member_count);
+  pintarMaisDaComunidade(comunidade, acesso);
   var souMembro = acesso.is_member === true || comunidade.is_member === true;
   pintarMembro(souMembro);
   pintarSaida(souMembro);
@@ -1916,7 +1994,7 @@ function pintarComunidade(dados, destaques, pagina, missao, maratona) {
   document.getElementById("link-merito").href = B.link("merito.html", { c: slugAtual });
   /* A Maratona é uma linha da comunidade. Sem a rota (503 da migração 017),
      ela não aparece; o resto da tela continua igual. */
-  NexusMaratonaLinha.pintar(maratona, acesso, slugAtual, trancado);
+  NexusMaratonaLinha.pintar(maratona, acesso, slugAtual, trancado, aoBloquearCriador);
   mostrarVista("feed");
   ligarVerMaisDosDestaques();
   if (!irParaPostCompartilhado()) focarTitulo();
@@ -1931,6 +2009,7 @@ async function carregar() {
     return;
   }
   esconderUrsoDaVazia();
+  document.getElementById("btn-tentar").hidden = false;
   mostrarVista("carregando");
   if (observador) observador.disconnect();
   esconderAviso(document.getElementById("alerta-mais"));
