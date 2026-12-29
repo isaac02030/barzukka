@@ -127,7 +127,7 @@ function conferirExcluir(h) {
     .filter(function (f) { return x.indexOf(f) === -1; });
 }
 /* Trechos dos Termos que não podem sumir numa geração: um caso negado cada. */
-var TERMOS_PROTEGIDOS = ["Missão de parar.", "guardada por 5 anos", "O e-mail.", "No Rival,", "Limite de responsabilidade.", "Este limite não vale", "lei de Portugal"];
+var TERMOS_PROTEGIDOS = ["Missão de parar.", "guardada por 5 anos", "O e-mail.", "No Rival,", "Limite de responsabilidade.", "Este limite não vale", "lei de Portugal", "só são guardados se você aceitar", "a duração, o tipo de prova"];
 function conferirProtegidos(h) {
   var x = semMarcas(h);
   return TERMOS_PROTEGIDOS.filter(function (f) { return x.indexOf(f) === -1; });
@@ -136,6 +136,11 @@ conferirProtegidos(termos).forEach(function (f) { falhas.push("termos.html: falt
 TERMOS_PROTEGIDOS.forEach(function (f) {
   if (conferirProtegidos(termos.split(f).join("")).indexOf(f) === -1) falhas.push("caso negado não reprovou: Termos sem «" + f + "»");
 });
+function conferirCopiaDoRival(h) {
+  return semMarcas(h).indexOf("a duração, o tipo de prova") === -1 ? ["a duração, o tipo de prova"] : [];
+}
+conferirCopiaDoRival(privacidade).forEach(function (f) { falhas.push("privacidade.html: falta «" + f + "»"); });
+if (!conferirCopiaDoRival(privacidade.split("a duração, o tipo de prova").join("")).length) falhas.push("caso negado não reprovou: Privacidade sem a duração e o tipo de prova");
 var excluir = ler("excluir-conta.html");
 conferirExcluir(excluir).forEach(function (f) { falhas.push("excluir-conta.html: falta «" + f + "»"); });
 if (!conferirExcluir(excluir.replace("por 5 anos", "por um tempo")).length) falhas.push("caso negado não reprovou: excluir-conta sem os 5 anos");

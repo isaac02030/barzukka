@@ -584,7 +584,7 @@ async function enviarEntrar(form) {
       abrirReaceite();
       return;
     }
-    nexusMarcarAceite(resultado.dados && resultado.dados.user && resultado.dados.user.legal);
+    if (typeof nexusMarcarAceite === "function") nexusMarcarAceite(resultado.dados && resultado.dados.user && resultado.dados.user.legal);
     indo = await seguirDepoisDaSessao(alerta);
   } finally {
     if (!indo) {
@@ -632,7 +632,7 @@ async function enviarReaceite(form) {
       else mostrarAviso(alerta, "neutro", TEXTOS_LEGAIS().TEXTOS.falhaAceite);
       return;
     }
-    nexusMarcarAceite(resultado.dados && resultado.dados.legal);
+    if (typeof nexusMarcarAceite === "function") nexusMarcarAceite(resultado.dados && resultado.dados.legal);
     indo = await seguirDepoisDaSessao(alerta);
   } finally {
     if (!indo) {
@@ -739,7 +739,7 @@ async function enviarCadastro(form) {
     }
     limparSenhas(form);
     /* Acabou de aceitar a versão atual no cadastro. */
-    nexusMarcarAceite(resultado.dados && resultado.dados.user && resultado.dados.user.legal);
+    if (typeof nexusMarcarAceite === "function") nexusMarcarAceite(resultado.dados && resultado.dados.user && resultado.dados.user.legal);
     indo = await seguirDepoisDaSessao(alerta);
   } finally {
     if (!indo) {

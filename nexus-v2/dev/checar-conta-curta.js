@@ -29,15 +29,19 @@ var CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers":
 var mutanteAtual = new Aba();
 var navegador = null;
 
-function servir(route, m) {
+function servir(route, m, o) {
   var nome = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/nexus-v2\//, "") || "index.html";
   var dados;
   try { dados = fs.readFileSync(path.join(raiz, nome)); } catch (erro) { return route.fulfill({ status: 404, body: "" }); }
+  /* A tela seguinte fica em branco: assim só o login.js pode ter gravado a marca. */
+  if (o && o.destinoEmBranco && /\.html$/.test(nome) && nome !== "index.html") return route.fulfill({ status: 200, contentType: TIPOS[".html"], body: "<p>destino</p>" });
   if (m && m.arquivo === nome) {
     var texto = dados.toString("utf8");
     if (texto.indexOf(m.de) !== -1) m.aplicado = true;
     dados = Buffer.from(texto.replace(m.de, function () { return m.para; }), "utf8");
   }
+  /* Publicação em andamento: login.js novo com api.js sem a função. */
+  if (o && o.apiAntiga && nome === "api.js") dados = Buffer.from(dados.toString("utf8").split("nexusMarcarAceite").join("aindaNaoExiste"), "utf8");
   return route.fulfill({ status: 200, contentType: TIPOS[path.extname(nome)] || "application/octet-stream", body: dados }).catch(function () {});
 }
 
@@ -51,7 +55,7 @@ async function abrir(pagina, o) {
   contexto.setDefaultNavigationTimeout(30000);
   await contexto.route("**/*", function (route) {
     var req = route.request();
-    if (req.url().indexOf(SITE) === 0) return servir(route, m);
+    if (req.url().indexOf(SITE) === 0) return servir(route, m, o);
     if (req.url().indexOf("http://localhost:3000/") !== 0) return route.abort();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     var caminho = new URL(req.url()).pathname;
@@ -64,6 +68,7 @@ async function abrir(pagina, o) {
     } else if (/\/users\/me$/.test(caminho)) {
       corpo = { user: { username: "Teste", email: "a@exemplo.com", legal: { needs_acceptance: false, terms_version: "beta-5", privacy_version: "beta-5", terms_accepted_at: "2026-12-23T10:00:00Z", privacy_accepted_at: "2026-12-23T10:00:00Z" } } };
     } else if (/\/missions$/.test(caminho)) corpo = [];
+    if (o.api && o.api(caminho)) corpo = o.api(caminho);
     return route.fulfill({ status: status, headers: CORS, contentType: "application/json", body: JSON.stringify(corpo) }).catch(function () {});
   });
   if (o.token) await contexto.addInitScript(function () { localStorage.setItem("nexus_v2_token", "cartao-falso"); });
@@ -224,7 +229,90 @@ CASOS.estreito = async function () {
   return e;
 };
 
+/* A marca «aceite conferido» nos três caminhos (entrar, aceitar de novo,
+   cadastrar) e a entrada com o api.js de antes. */
+var ACEITE_ATUAL = { current_terms_version: "beta-5", current_privacy_version: "beta-5" };
+function contaDe(precisa) {
+  return { username: "Teste", email: "a@exemplo.com", adult_confirmed: true, legal: Object.assign({ needs_acceptance: precisa }, ACEITE_ATUAL) };
+}
+var CAMINHOS = {
+  entrar: async function (o) {
+    o.api = function (c) { return /\/users\/login$/.test(c) ? { token: "cartao-falso", user: contaDe(false) } : null; };
+    var t = await abrir("#entrar", o);
+    await t.p.fill("#entrar-email", "a@exemplo.com");
+    await t.p.fill("#entrar-senha", SENHA);
+    await t.p.click("#btn-entrar");
+    return t;
+  },
+  aceitarDeNovo: async function (o) {
+    o.token = true;
+    o.api = function (c) {
+      if (/legal-acceptance$/.test(c)) return { legal: contaDe(false).legal };
+      return /\/users\/me$/.test(c) ? { user: contaDe(true) } : null;
+    };
+    var t = await abrir("#aceitar-termos", o);
+    await t.p.check("#reaceite-caixa", { force: true });
+    await t.p.click("#btn-reaceite");
+    return t;
+  },
+  cadastrar: async function (o) {
+    o.resposta = { status: 201, corpo: { token: "cartao-falso", user: contaDe(false) } };
+    var t = await abrir("#criar-conta", o);
+    await preencher(t);
+    await t.p.click("#btn-criar");
+    return t;
+  }
+};
+async function percorrer(caminho, apiAntiga) {
+  var e = [];
+  var nome = caminho + (apiAntiga ? " com o api.js antigo" : "");
+  var t = await CAMINHOS[caminho]({ destinoEmBranco: true, apiAntiga: apiAntiga });
+  try {
+    await t.p.waitForURL(function (u) { return !/\/(index\.html)?$/.test(u.pathname); }, { timeout: 5000 });
+  } catch (erro) {
+    e.push(nome + ": a pessoa não entrou");
+  }
+  var marca = await t.p.evaluate(function () { return sessionStorage.getItem("nexus_v2_aceite_conferido"); });
+  if (!apiAntiga && marca !== "beta-5/beta-5") e.push(nome + ": a marca do aceite não foi gravada (" + marca + ")");
+  if (apiAntiga && marca !== null) e.push(nome + ": o caso não vale, a função ainda existia");
+  if (t.erros.length) e.push(nome + ": erro na tela " + t.erros.join());
+  await t.contexto.close();
+  return e;
+}
+Object.keys(CAMINHOS).forEach(function (c) {
+  CASOS["marca_" + c] = function () { return percorrer(c, false); };
+  CASOS["antiga_" + c] = function () { return percorrer(c, true); };
+});
+/* saldo.js novo com o api.js antigo: confere pelo /me, sem quebrar. */
+CASOS.saldoApiAntiga = async function () {
+  var fonte = fs.readFileSync(path.join(raiz, "saldo.js"), "utf8");
+  var m = mutanteAtual.getStore();
+  if (m && m.arquivo === "saldo.js" && fonte.indexOf(m.de) !== -1) { m.aplicado = true; fonte = fonte.replace(m.de, function () { return m.para; }); }
+  var funcao = fonte.slice(fonte.indexOf("async function aceiteEmDia"), fonte.indexOf("function temSessao"));
+  var pedidos = 0;
+  var ctx = { NexusApi: { eu: async function () { pedidos += 1; return { ok: true, dados: { user: { legal: { needs_acceptance: false } } } }; } } };
+  try {
+    var emDia = await require("vm").runInNewContext(funcao + "\naceiteEmDia();", ctx);
+    return emDia === true && pedidos === 1 ? [] : ["saldo.js com o api.js antigo: devia conferir pelo /me"];
+  } catch (erro) {
+    return ["saldo.js com o api.js antigo quebrou: " + erro.message];
+  }
+};
+
+var GUARDA = 'if (typeof nexusMarcarAceite === "function") ';
+var DO_USUARIO = "nexusMarcarAceite(resultado.dados && resultado.dados.user && resultado.dados.user.legal);";
+var DO_REACEITE = "nexusMarcarAceite(resultado.dados && resultado.dados.legal);";
+var ANTES_ENTRAR = "      abrirReaceite();\n      return;\n    }\n    ";
+var ANTES_CADASTRO = "/* Acabou de aceitar a versão atual no cadastro. */\n    ";
+
 var MUTANTES = [
+  { nome: "entrar não grava a marca", caso: "marca_entrar", arquivo: "login.js", de: ANTES_ENTRAR + GUARDA + DO_USUARIO, para: ANTES_ENTRAR },
+  { nome: "aceitar de novo não grava a marca", caso: "marca_aceitarDeNovo", arquivo: "login.js", de: GUARDA + DO_REACEITE, para: "" },
+  { nome: "cadastrar não grava a marca", caso: "marca_cadastrar", arquivo: "login.js", de: ANTES_CADASTRO + GUARDA + DO_USUARIO, para: ANTES_CADASTRO },
+  { nome: "entrar sem a proteção", caso: "antiga_entrar", arquivo: "login.js", de: ANTES_ENTRAR + GUARDA, para: ANTES_ENTRAR },
+  { nome: "aceitar de novo sem a proteção", caso: "antiga_aceitarDeNovo", arquivo: "login.js", de: GUARDA + DO_REACEITE, para: DO_REACEITE },
+  { nome: "cadastrar sem a proteção", caso: "antiga_cadastrar", arquivo: "login.js", de: ANTES_CADASTRO + GUARDA, para: ANTES_CADASTRO },
+  { nome: "saldo sem a proteção", caso: "saldoApiAntiga", arquivo: "saldo.js", de: 'typeof nexusAceiteMarcado === "function" && ', para: "" },
   { nome: "deixa criar sem o aceite", caso: "negados", arquivo: "login.js", de: 'caixaAceite.checked ? "" : TEXTOS_LEGAIS().TEXTOS.erroCadastro', para: '""' },
   { nome: "deixa criar sem a data", caso: "negados", arquivo: "login.js", de: 'var textoData = nascimento ? "" : TEXTOS_IDADE().TEXTOS.dataErro;', para: 'var textoData = "";' },
   { nome: "deixa criar com senha curta", caso: "negados", arquivo: "login.js", de: "else if (senha.value.length < 6) textoSenha", para: "else if (false) textoSenha" },

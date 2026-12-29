@@ -88,7 +88,7 @@
   }
 
   async function aceiteEmDia() {
-    if (nexusAceiteMarcado()) return true;
+    if (typeof nexusAceiteMarcado === "function" && nexusAceiteMarcado()) return true;
     var r = await NexusApi.eu();
     var legal = r.ok && r.dados && r.dados.user && r.dados.user.legal;
     return r.ok && !(legal && legal.needs_acceptance);
