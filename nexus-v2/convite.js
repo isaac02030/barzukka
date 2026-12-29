@@ -35,7 +35,7 @@
     explicaDuo: "No Duo, vocês cumprem a mesma missão juntos.",
     /* Revisão da Clara do PR 36: no Rival, dizer antes que aceitar muda a missão. */
     explicaRivalMinha: "Ao aceitar, sua missão “{titulo}” passa a valer no Rival.",
-    explicaRivalNova: "Ao aceitar, você ganha uma missão nova, só sua, com uma cópia do título, da categoria, do nível e do mínimo.",
+    explicaRivalNova: "Ao aceitar, você ganha uma missão nova, só sua, com uma cópia do título, da categoria, do nível, da duração, do tipo de prova e do mínimo.",
     /* O que a outra pessoa passa a ver (igual aos Termos beta-5, seção 5):
        no Duo, também o contrato da missão; nos dois, se fez, o dia difícil,
        se registrou depois e os pontos; nunca a nota. */

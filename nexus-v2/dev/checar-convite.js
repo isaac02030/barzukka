@@ -146,7 +146,7 @@ if (!/Não vê as suas notas\.$/.test(V.TEXTOS.veDuo) || !/os seus pontos\. Não
   if (V.TEXTOS.veDuo.indexOf(p) === -1) falhas.push("a prévia do Duo não diz: " + p);
 });
 if (V.TEXTOS.veRival.indexOf("se registrou depois") === -1) falhas.push("a prévia do Rival não diz o «registrado depois»");
-if (V.TEXTOS.explicaRivalNova.indexOf("cópia do título, da categoria, do nível e do mínimo") === -1) falhas.push("Rival sem missão: falta dizer o que é copiado");
+if (V.TEXTOS.explicaRivalNova.indexOf("cópia do título, da categoria, do nível, da duração, do tipo de prova e do mínimo") === -1) falhas.push("Rival sem missão: falta dizer o que é copiado");
 if (ler("aceitar-convite.html").indexOf('data-texto-convite="avisoMensagem"') === -1 || !/liga sozinho, se você nunca mexeu nele/.test(V.TEXTOS.avisoMensagem || "")) falhas.push("aceitar convite: falta dizer que o aviso de mensagem liga sozinho");
 if (V.TEXTOS.missaoDuo !== "Missão: {titulo}") falhas.push("no Duo é «Missão:»");
 if (!/dia difícil também\. O dia livre não pontua\./.test(V.TEXTOS.pontos)) falhas.push("o dia difícil conta 10 e o dia livre não");

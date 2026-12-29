@@ -88,9 +88,7 @@
   }
 
   async function aceiteEmDia() {
-    try {
-      if (sessionStorage.getItem("nexus_v2_aceite_conferido") === "sim") return true;
-    } catch (erro) {}
+    if (nexusAceiteMarcado()) return true;
     var r = await NexusApi.eu();
     var legal = r.ok && r.dados && r.dados.user && r.dados.user.legal;
     return r.ok && !(legal && legal.needs_acceptance);

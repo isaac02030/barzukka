@@ -69,7 +69,7 @@ var priv = ler("privacidade.html");
   "a forma da trilha e os itens do Cantinho que você usa."].forEach(function (f) {
   quer(priv.split(f).length === 2, "Privacidade sem o texto do Cantinho: " + f.slice(0, 50));
 });
-quer(/VERSAO_PRIVACIDADE = "beta-5"/.test(ler("legal-textos.js")), "a versão da política não pode mudar");
+quer(/VERSAO_PRIVACIDADE = "beta-5"/.test(ler("legal-textos.js")), "legal-textos.js: a Política publicada tem de ser a beta-5");
 quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v140"') !== -1, "o cache não está em nexus-v2-v140");
 quer(!/@keyframes|animation|transition/.test(ler("moedas.css")), "Cantinho: sem animação própria");
 quer(!/innerHTML/.test(ler("moedas.js")), "Cantinho: sem innerHTML");

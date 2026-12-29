@@ -290,7 +290,7 @@ function elemento(tag) {
   return el;
 }
 
-function navegador(caminho, respostas, local) {
+function navegador(caminho, respostas, local, aba) {
   var main = elemento("main");
   var trocas = [];
   var pedidos = [];
@@ -307,7 +307,7 @@ function navegador(caminho, respostas, local) {
     document: documento,
     navigator: { onLine: true },
     localStorage: novoArmazem(local),
-    sessionStorage: novoArmazem({}),
+    sessionStorage: novoArmazem(aba || {}),
     location: { pathname: caminho, search: "?tema=escuro", replace: function (u) { trocas.push(u); } },
     URLSearchParams: URLSearchParams,
     JSON: JSON,
@@ -394,9 +394,34 @@ async function casosDoNavegador() {
   if (!p.pedidos[0] || !/\/api\/users\/me$/.test(p.pedidos[0].url)) falhas.push("a conferência do aceite não usa o /me");
 
   /* Sem pendência: marca na aba e não pede de novo. */
-  var q = navegador("/nexus-v2/hoje.html", [{ status: 200, corpo: { user: { legal: { needs_acceptance: false } } } }], SESSAO);
-  await new Promise(function (r6) { setTimeout(r6, 5); });
-  if (q.trocas.length || q.contexto.sessionStorage.getItem("nexus_v2_aceite_conferido") !== "sim") falhas.push("sem pendência, a tela segue e a aba fica marcada");
+  var MARCA = L.VERSAO_TERMOS + "/" + L.VERSAO_PRIVACIDADE;
+  var emDia = { status: 200, corpo: { user: { legal: { needs_acceptance: false, current_terms_version: L.VERSAO_TERMOS, current_privacy_version: L.VERSAO_PRIVACIDADE } } } };
+  var pendente = { status: 200, corpo: { user: { legal: { needs_acceptance: true, current_terms_version: L.VERSAO_TERMOS, current_privacy_version: L.VERSAO_PRIVACIDADE } } } };
+  var comMarca = function (valor) { return Object.assign({ nexus_v2_aceite_conferido: valor }, SESSAO); };
+  async function abrir(caminho, respostas, marca) {
+    var n = navegador(caminho, respostas, SESSAO, marca === undefined ? undefined : { nexus_v2_aceite_conferido: marca });
+    await new Promise(function (r6) { setTimeout(r6, 5); });
+    return n;
+  }
+  if (api.indexOf('var NEXUS_VERSAO_ACEITE = "' + MARCA + '";') === -1) falhas.push("api.js: a versão da marca do aceite difere de legal-textos.js");
+  var q = await abrir("/nexus-v2/hoje.html", [emDia]);
+  if (q.trocas.length || q.contexto.sessionStorage.getItem("nexus_v2_aceite_conferido") !== MARCA) falhas.push("sem pendência, a tela segue e a aba guarda a versão conferida");
+  /* Marca antiga («sim» ou a versão anterior) não vale: consulta e vai ao aceite. */
+  for (var antiga of ["sim", "beta-4/beta-4"]) {
+    var v = await abrir("/nexus-v2/hoje.html", [pendente], antiga);
+    if (v.pedidos.length !== 1 || v.trocas.indexOf("./index.html?tema=escuro#aceitar-termos") === -1) falhas.push("aba com marca «" + antiga + "» não pediu o aceite novo");
+  }
+  /* A mesma versão não consulta de novo. */
+  var m = await abrir("/nexus-v2/hoje.html", [pendente], MARCA);
+  if (m.pedidos.some(function (p) { return /\/api\/users\/me$/.test(p.url); }) || m.trocas.length) falhas.push("mesma versão marcada: consultou o aceite de novo");
+  /* Só o site trocou (servidor ainda na beta-4): não marca, e a próxima tela pergunta de novo. */
+  var velho = await abrir("/nexus-v2/hoje.html", [{ status: 200, corpo: { user: { legal: { needs_acceptance: false, current_terms_version: "beta-4", current_privacy_version: "beta-4" } } } }]);
+  if (velho.contexto.sessionStorage.getItem("nexus_v2_aceite_conferido") !== null || velho.trocas.length) falhas.push("servidor na versão antiga não pode marcar a aba");
+  /* Sem laço: a tela de entrar, para onde o aceite leva, não confere nem troca. */
+  for (var entrada of ["/nexus-v2/index.html", "/nexus-v2/"]) {
+    var laco = await abrir(entrada, [pendente]);
+    if (laco.pedidos.length || laco.trocas.length) falhas.push("laço: " + entrada + " conferiu o aceite");
+  }
 
   /* Negado: sem sessão, na tela de entrar, ou sem internet, não confere nem troca. */
   var semToken = navegador("/nexus-v2/hoje.html", [], { nexus_v2_tema: "escuro" });

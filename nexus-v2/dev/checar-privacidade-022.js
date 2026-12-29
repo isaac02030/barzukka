@@ -79,7 +79,7 @@ function casos(legal, priv, termos) {
   /* Termos: não mudam. */
   if (termos.indexOf("último acesso") !== -1) erros.push("Termos: a frase entrou nos Termos");
   if (termos.indexOf('<p class="versao">Versão beta-5 \u00B7 em vigor desde 30/12/2026.</p>') === -1 || termos.indexOf("<p>Atualizado em 30/12/2026.</p>") === -1) erros.push("Termos: sem a data da beta-5");
-  if (/beta-3/.test(legal.replace(/\/\*[\s\S]*?\*\//g, "") + priv + termos)) erros.push("sobrou beta-3");
+  if (/beta-[34]/.test(legal.replace(/\/\*[\s\S]*?\*\//g, "") + priv + termos)) erros.push("sobrou beta-3 ou beta-4");
   return erros;
 }
 var legal = ler("legal-textos.js");

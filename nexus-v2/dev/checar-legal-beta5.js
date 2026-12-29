@@ -123,9 +123,19 @@ if (!conferirPaginas(termos, privacidade.replace("Por 5 anos guardamos", "Guarda
 /* Excluir conta (página da loja): não promete menos nem mais que a seção 9. */
 function conferirExcluir(h) {
   var x = semMarcas(h);
-  return ["e as denúncias que você fez", "por 5 anos, um código no lugar do seu e-mail", "existe uma cópia cifrada, feita em geral uma vez por dia", "somem do Resend até 30 dias depois do envio", "Detalhes na seção 9 da Política de Privacidade."]
+  return ["e as denúncias que você fez", "por 5 anos, um código no lugar do seu e-mail", "a duração, o tipo de prova e o mínimo copiados da sua", "existe uma cópia cifrada, feita em geral uma vez por dia", "somem do Resend até 30 dias depois do envio", "Detalhes na seção 9 da Política de Privacidade."]
     .filter(function (f) { return x.indexOf(f) === -1; });
 }
+/* Trechos dos Termos que não podem sumir numa geração: um caso negado cada. */
+var TERMOS_PROTEGIDOS = ["Missão de parar.", "guardada por 5 anos", "O e-mail.", "No Rival,", "Limite de responsabilidade.", "Este limite não vale", "lei de Portugal"];
+function conferirProtegidos(h) {
+  var x = semMarcas(h);
+  return TERMOS_PROTEGIDOS.filter(function (f) { return x.indexOf(f) === -1; });
+}
+conferirProtegidos(termos).forEach(function (f) { falhas.push("termos.html: falta «" + f + "»"); });
+TERMOS_PROTEGIDOS.forEach(function (f) {
+  if (conferirProtegidos(termos.split(f).join("")).indexOf(f) === -1) falhas.push("caso negado não reprovou: Termos sem «" + f + "»");
+});
 var excluir = ler("excluir-conta.html");
 conferirExcluir(excluir).forEach(function (f) { falhas.push("excluir-conta.html: falta «" + f + "»"); });
 if (!conferirExcluir(excluir.replace("por 5 anos", "por um tempo")).length) falhas.push("caso negado não reprovou: excluir-conta sem os 5 anos");

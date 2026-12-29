@@ -53,6 +53,27 @@ var NEXUS_CHAVE_AVISO_LOGIN = "nexus_v2_aviso_login";
    apaga. A página de confirmar apaga no 200 ou no 400. */
 var NEXUS_CHAVE_CONFIRMAR_EMAIL = "nexus_v2_confirmar_email";
 var NEXUS_CHAVE_ACEITE_OK = "nexus_v2_aceite_conferido";
+/* A marca da aba guarda a versão conferida (Termos/Privacidade), igual a
+   legal-textos.js, que não carrega em toda tela (a checagem confere). Quando
+   o site traz versão nova, a marca antiga deixa de valer. */
+var NEXUS_VERSAO_ACEITE = "beta-5/beta-5";
+
+function nexusAceiteMarcado() {
+  try {
+    return sessionStorage.getItem(NEXUS_CHAVE_ACEITE_OK) === NEXUS_VERSAO_ACEITE;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Só marca se o servidor já está na mesma versão do site: nos minutos em que
+   só o site trocou, a aba pergunta de novo na próxima tela. */
+function nexusMarcarAceite(legal) {
+  if (!legal || legal.current_terms_version + "/" + legal.current_privacy_version !== NEXUS_VERSAO_ACEITE) return;
+  try {
+    sessionStorage.setItem(NEXUS_CHAVE_ACEITE_OK, NEXUS_VERSAO_ACEITE);
+  } catch (erro) {}
+}
 
 /* «Já entrou neste aparelho»: só um sim, sem nada da conta. Gravado quando há
    sessão; continua depois de sair, para as boas-vindas não voltarem. */
@@ -1335,7 +1356,7 @@ var NexusApi = {
 };
 
 /* Reaceitação (PR 28): quem já está com a sessão aberta e precisa aceitar a
-   versão atual vai à tela de aceite. Confere uma vez por aba, pelo /me
+   versão atual vai à tela de aceite. Confere uma vez por aba e por versão, pelo /me
    (user.legal.needs_acceptance). Não roda na tela de entrar (ela mesma
    cuida disso) nem sem sessão. Sem internet ou com falha: segue a tela,
    e a conferência tenta de novo na próxima tela. */
@@ -1345,11 +1366,10 @@ function nexusConferirAceite() {
   var token = "";
   try {
     token = localStorage.getItem("nexus_v2_token") || "";
-    if (sessionStorage.getItem(NEXUS_CHAVE_ACEITE_OK) === "sim") return;
   } catch (erro) {
     return;
   }
-  if (!token) return;
+  if (!token || nexusAceiteMarcado()) return;
   NexusApi.eu().then(function (resultado) {
     if (!resultado.ok) return;
     var usuario = resultado.dados && resultado.dados.user;
@@ -1359,9 +1379,7 @@ function nexusConferirAceite() {
       location.replace("./index.html" + nexusBuscaTema() + "#aceitar-termos");
       return;
     }
-    try {
-      sessionStorage.setItem(NEXUS_CHAVE_ACEITE_OK, "sim");
-    } catch (erroSessao) {}
+    nexusMarcarAceite(legal);
   });
 }
 
