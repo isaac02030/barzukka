@@ -62,7 +62,7 @@ var UMA = "nao-registrado@exemplo.com";
 var TRES = "tres@exemplo.com";
 /* 3 dias sem registro: recuperação a qualquer hora (com 1 dia, antes das 12h é o Hoje normal). */
 var RECUPERA = "falta-3@exemplo.com";
-var FRASE_POLITICA = "Se você abrir a ajuda pela conversa, só esta aba lembra disso, sem o que você escreveu, até você voltar ao Hoje, sair da conta nela ou fechar a aba.";
+var FRASE_POLITICA = "só esta aba lembra disso, sem o que você escreveu, até você voltar ao Hoje, sair da conta nela ou fechar a aba.";
 var navegador = null;
 
 /* o: email, largura, altura, fonte, escuro, frase */

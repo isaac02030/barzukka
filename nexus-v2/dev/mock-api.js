@@ -176,11 +176,11 @@
    - a data não é guardada: o mock guarda só "adulto: true", como adult_confirmed_at
    GET /api/users/me → { user: { id, username, email, adult_confirmed, legal } }
 
-   Aceite dos termos (PR 28 do servidor), versão atual «beta-4» nos dois (PR 76):
+   Aceite dos termos (PR 28 do servidor), versão atual «beta-5» nos dois (PR 76):
    - cadastro sem terms_version/privacy_version → 400 code legal_acceptance_required
      (depois da idade, como no servidor); versão diferente → 400 legal_version_outdated
    - e-mail termos-mudaram@exemplo.com no cadastro → 400 legal_version_outdated
-     (para ver a frase na tela, mesmo mandando beta-4)
+     (para ver a frase na tela, mesmo mandando beta-5)
    - login e /me trazem user.legal { ..., needs_acceptance }
    - e-mail reaceitar@exemplo.com → entra sem aceite (needs_acceptance: true)
    - e-mail aceite-antigo@exemplo.com → aceitou «beta-0» (needs_acceptance: true)
@@ -1520,8 +1520,8 @@ function tokenDe(email) {
   return "teste-local." + miolo + "." + encodeURIComponent(email);
 }
 
-var VERSAO_TERMOS = "beta-4";
-var VERSAO_PRIVACIDADE = "beta-4";
+var VERSAO_TERMOS = "beta-5";
+var VERSAO_PRIVACIDADE = "beta-5";
 var MSG_ACEITE_CADASTRO = "Para criar a conta, marque que você leu e aceita os termos e a política de privacidade.";
 var MSG_ACEITE_REACEITE = "Para continuar, marque que você leu e aceita os termos e a política de privacidade.";
 /* Igual ao servidor (PR 30 do servidor): o mesmo texto do site. */

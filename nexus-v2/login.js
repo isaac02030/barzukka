@@ -584,7 +584,7 @@ async function enviarEntrar(form) {
       abrirReaceite();
       return;
     }
-    marcarAceiteConferido();
+    if (typeof nexusMarcarAceite === "function") nexusMarcarAceite(resultado.dados && resultado.dados.user && resultado.dados.user.legal);
     indo = await seguirDepoisDaSessao(alerta);
   } finally {
     if (!indo) {
@@ -592,12 +592,6 @@ async function enviarEntrar(form) {
       definirCarregando(botao, false);
     }
   }
-}
-
-function marcarAceiteConferido() {
-  try {
-    sessionStorage.setItem(NEXUS_CHAVE_ACEITE_OK, "sim");
-  } catch (erro) {}
 }
 
 async function enviarReaceite(form) {
@@ -638,7 +632,7 @@ async function enviarReaceite(form) {
       else mostrarAviso(alerta, "neutro", TEXTOS_LEGAIS().TEXTOS.falhaAceite);
       return;
     }
-    marcarAceiteConferido();
+    if (typeof nexusMarcarAceite === "function") nexusMarcarAceite(resultado.dados && resultado.dados.legal);
     indo = await seguirDepoisDaSessao(alerta);
   } finally {
     if (!indo) {
@@ -745,7 +739,7 @@ async function enviarCadastro(form) {
     }
     limparSenhas(form);
     /* Acabou de aceitar a versão atual no cadastro. */
-    marcarAceiteConferido();
+    if (typeof nexusMarcarAceite === "function") nexusMarcarAceite(resultado.dados && resultado.dados.user && resultado.dados.user.legal);
     indo = await seguirDepoisDaSessao(alerta);
   } finally {
     if (!indo) {

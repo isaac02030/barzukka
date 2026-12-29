@@ -142,6 +142,12 @@ if (/NexusApi/.test(trecho(iniciarFn, "link-agora-nao", "\n"))) falhas.push("neg
 if (V.TEXTOS.agoraNao !== "Agora não") falhas.push("texto «Agora não»");
 if (!/^Ao aceitar, /.test(V.TEXTOS.explicaRivalMinha) || !/^Ao aceitar, /.test(V.TEXTOS.explicaRivalNova)) falhas.push("no Rival, diz antes que aceitar muda a missão");
 if (!/Não vê as suas notas\.$/.test(V.TEXTOS.veDuo) || !/os seus pontos\. Não vê as suas notas\.$/.test(V.TEXTOS.veRival)) falhas.push("a prévia diz o que a outra pessoa vê (e nunca a nota)");
+["o título, o mínimo, o porquê e os dias da missão", "se você cumpriu cada dia", "se foi dia difícil", "se registrou depois", "os seus pontos"].forEach(function (p) {
+  if (V.TEXTOS.veDuo.indexOf(p) === -1) falhas.push("a prévia do Duo não diz: " + p);
+});
+if (V.TEXTOS.veRival.indexOf("se registrou depois") === -1) falhas.push("a prévia do Rival não diz o «registrado depois»");
+if (V.TEXTOS.explicaRivalNova.indexOf("cópia do título, da categoria, do nível, da duração, do tipo de prova e do mínimo") === -1) falhas.push("Rival sem missão: falta dizer o que é copiado");
+if (ler("aceitar-convite.html").indexOf('data-texto-convite="avisoMensagem"') === -1 || !/liga sozinho, se você nunca mexeu nele/.test(V.TEXTOS.avisoMensagem || "")) falhas.push("aceitar convite: falta dizer que o aviso de mensagem liga sozinho");
 if (V.TEXTOS.missaoDuo !== "Missão: {titulo}") falhas.push("no Duo é «Missão:»");
 if (!/dia difícil também\. O dia livre não pontua\./.test(V.TEXTOS.pontos)) falhas.push("o dia difícil conta 10 e o dia livre não");
 if (!/\(hora de Lisboa\)/.test(V.validade("2026-07-01T22:30:00Z")) || V.validade("2026-07-01T22:30:00Z").indexOf("01/07 às 23:30") === -1) falhas.push("a validade vem na hora de Lisboa: " + V.validade("2026-07-01T22:30:00Z"));
@@ -176,7 +182,7 @@ var sw = ler("sw.js");
 ["./convite.js", "./aceitar-convite.html", "./aceitar-convite.css", "./aceitar-convite.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v139"') === -1) falhas.push("o cache não está em nexus-v2-v139");
+if (sw.indexOf('CACHE = "nexus-v2-v140"') === -1) falhas.push("o cache não está em nexus-v2-v140");
 
 function terminar() {
   if (falhas.length) {

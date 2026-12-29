@@ -14,16 +14,15 @@
 (function () {
   /* Fonte única da versão e da data em que ela passa a valer: o cadastro, a
      reaceitação e as páginas termos.html e privacidade.html (geradas a partir
-     daqui) usam estas linhas. DATA_VERSAO é a da versão (beta-4, o aceite:
-     o Grande Irmão da dupla; aprovada pelo Isaac em 11/12/2026, com novo
-     aceite de todos). DATA_PRIVACIDADE é a data «em vigor» da Política
-     depois de um ajuste menor sem versão nova nem novo aceite. 22/12/2026:
-     avisos sem horário (N1) e o «Permitir avisos» que liga os lembretes
-     (decisão do Isaac de 22/12); os Termos não mudam. */
-  var VERSAO_TERMOS = "beta-4";
-  var VERSAO_PRIVACIDADE = "beta-4";
-  var DATA_VERSAO = "11/12/2026";
-  var DATA_PRIVACIDADE = "22/12/2026";
+     daqui) usam estas linhas. DATA_VERSAO é a da versão (beta-5, o aceite:
+     regras da comunidade, suspensão, prazos e a prova do aceite; novo aceite
+     de todos). DATA_PRIVACIDADE é a data «em vigor» da Política depois de um
+     ajuste menor sem versão nova nem novo aceite; numa versão nova as duas
+     são iguais. */
+  var VERSAO_TERMOS = "beta-5";
+  var VERSAO_PRIVACIDADE = "beta-5";
+  var DATA_VERSAO = "30/12/2026";
+  var DATA_PRIVACIDADE = "30/12/2026";
 
   var TEXTOS = {
     /* Cadastro: bloco obrigatório (spec da Clara, seção 1). */

@@ -1,5 +1,5 @@
 /* Confere o aceite dos Termos e da Privacidade (PR 28 do servidor):
-   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-4» no envio
+   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-5» no envio
      e os erros legal_acceptance_required e legal_version_outdated;
    - tela de reaceitação quando o login ou o /me trazem needs_acceptance;
    - termos.html e privacidade.html: abrem sem login e sem internet, com a
@@ -51,7 +51,7 @@ vm.runInNewContext(textos, { window: janelaTextos, document: { querySelectorAll:
 var L = janelaTextos.NexusLegal;
 if (!L) falhas.push("legal-textos.js não define window.NexusLegal");
 else {
-  if (L.VERSAO_TERMOS !== "beta-4" || L.VERSAO_PRIVACIDADE !== "beta-4") falhas.push("as versões no site não são beta-4 (precisam ser iguais às do servidor)");
+  if (L.VERSAO_TERMOS !== "beta-5" || L.VERSAO_PRIVACIDADE !== "beta-5") falhas.push("as versões no site não são beta-5 (precisam ser iguais às do servidor)");
   Object.keys(APROVADOS).forEach(function (chave) {
     if (L.TEXTOS[chave] !== APROVADOS[chave]) falhas.push("legal-textos.js: o texto aprovado «" + chave + "» mudou");
   });
@@ -290,7 +290,7 @@ function elemento(tag) {
   return el;
 }
 
-function navegador(caminho, respostas, local) {
+function navegador(caminho, respostas, local, aba) {
   var main = elemento("main");
   var trocas = [];
   var pedidos = [];
@@ -307,7 +307,7 @@ function navegador(caminho, respostas, local) {
     document: documento,
     navigator: { onLine: true },
     localStorage: novoArmazem(local),
-    sessionStorage: novoArmazem({}),
+    sessionStorage: novoArmazem(aba || {}),
     location: { pathname: caminho, search: "?tema=escuro", replace: function (u) { trocas.push(u); } },
     URLSearchParams: URLSearchParams,
     JSON: JSON,
@@ -394,9 +394,34 @@ async function casosDoNavegador() {
   if (!p.pedidos[0] || !/\/api\/users\/me$/.test(p.pedidos[0].url)) falhas.push("a conferência do aceite não usa o /me");
 
   /* Sem pendência: marca na aba e não pede de novo. */
-  var q = navegador("/nexus-v2/hoje.html", [{ status: 200, corpo: { user: { legal: { needs_acceptance: false } } } }], SESSAO);
-  await new Promise(function (r6) { setTimeout(r6, 5); });
-  if (q.trocas.length || q.contexto.sessionStorage.getItem("nexus_v2_aceite_conferido") !== "sim") falhas.push("sem pendência, a tela segue e a aba fica marcada");
+  var MARCA = L.VERSAO_TERMOS + "/" + L.VERSAO_PRIVACIDADE;
+  var emDia = { status: 200, corpo: { user: { legal: { needs_acceptance: false, current_terms_version: L.VERSAO_TERMOS, current_privacy_version: L.VERSAO_PRIVACIDADE } } } };
+  var pendente = { status: 200, corpo: { user: { legal: { needs_acceptance: true, current_terms_version: L.VERSAO_TERMOS, current_privacy_version: L.VERSAO_PRIVACIDADE } } } };
+  var comMarca = function (valor) { return Object.assign({ nexus_v2_aceite_conferido: valor }, SESSAO); };
+  async function abrir(caminho, respostas, marca) {
+    var n = navegador(caminho, respostas, SESSAO, marca === undefined ? undefined : { nexus_v2_aceite_conferido: marca });
+    await new Promise(function (r6) { setTimeout(r6, 5); });
+    return n;
+  }
+  if (api.indexOf('var NEXUS_VERSAO_ACEITE = "' + MARCA + '";') === -1) falhas.push("api.js: a versão da marca do aceite difere de legal-textos.js");
+  var q = await abrir("/nexus-v2/hoje.html", [emDia]);
+  if (q.trocas.length || q.contexto.sessionStorage.getItem("nexus_v2_aceite_conferido") !== MARCA) falhas.push("sem pendência, a tela segue e a aba guarda a versão conferida");
+  /* Marca antiga («sim» ou a versão anterior) não vale: consulta e vai ao aceite. */
+  for (var antiga of ["sim", "beta-4/beta-4"]) {
+    var v = await abrir("/nexus-v2/hoje.html", [pendente], antiga);
+    if (v.pedidos.length !== 1 || v.trocas.indexOf("./index.html?tema=escuro#aceitar-termos") === -1) falhas.push("aba com marca «" + antiga + "» não pediu o aceite novo");
+  }
+  /* A mesma versão não consulta de novo. */
+  var m = await abrir("/nexus-v2/hoje.html", [pendente], MARCA);
+  if (m.pedidos.some(function (p) { return /\/api\/users\/me$/.test(p.url); }) || m.trocas.length) falhas.push("mesma versão marcada: consultou o aceite de novo");
+  /* Só o site trocou (servidor ainda na beta-4): não marca, e a próxima tela pergunta de novo. */
+  var velho = await abrir("/nexus-v2/hoje.html", [{ status: 200, corpo: { user: { legal: { needs_acceptance: false, current_terms_version: "beta-4", current_privacy_version: "beta-4" } } } }]);
+  if (velho.contexto.sessionStorage.getItem("nexus_v2_aceite_conferido") !== null || velho.trocas.length) falhas.push("servidor na versão antiga não pode marcar a aba");
+  /* Sem laço: a tela de entrar, para onde o aceite leva, não confere nem troca. */
+  for (var entrada of ["/nexus-v2/index.html", "/nexus-v2/"]) {
+    var laco = await abrir(entrada, [pendente]);
+    if (laco.pedidos.length || laco.trocas.length) falhas.push("laço: " + entrada + " conferiu o aceite");
+  }
 
   /* Negado: sem sessão, na tela de entrar, ou sem internet, não confere nem troca. */
   var semToken = navegador("/nexus-v2/hoje.html", [], { nexus_v2_tema: "escuro" });
@@ -440,28 +465,28 @@ async function casosDoMock() {
   var sem = await pedir("POST", "/api/users/register", base);
   igual("cadastro sem aceite", sem.status, 400);
   igual("cadastro sem aceite (código)", sem.dados.code, "legal_acceptance_required");
-  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-4" }));
+  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-5" }));
   igual("cadastro com versão antiga", velha.status, 400);
   igual("cadastro com versão antiga (código)", velha.dados.code, "legal_version_outdated");
-  /* Beta-4: quem manda a beta-3 (a de antes) também é recusado. */
-  var beta3 = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-3", privacy_version: "beta-3" }));
-  igual("cadastro com a beta-3", beta3.status, 400);
-  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-4", privacy_version: "beta-4" }));
+  /* Beta-5: quem manda a beta-4 (a de antes) também é recusado. */
+  var beta4 = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-4", privacy_version: "beta-4" }));
+  igual("cadastro com a beta-4", beta4.status, 400);
+  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-5", privacy_version: "beta-5" }));
   igual("cadastro com aceite (nada foi criado antes)", ok.status, 201);
   igual("cadastro com aceite: sem pendência", ok.dados.user && ok.dados.user.legal && ok.dados.user.legal.needs_acceptance, false);
 
   var r = await pedir("POST", "/api/users/login", { email: "reaceitar@exemplo.com", password: "123456" });
   igual("login sem aceite: pendência", r.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-4", privacy_version: "beta-4" })).status, 401);
+  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-5", privacy_version: "beta-5" })).status, 401);
   igual("reaceitar sem a caixa", (await pedir("POST", "/api/users/me/legal-acceptance", {}, r.dados.token)).dados.code, "legal_acceptance_required");
   igual("reaceitar versão antiga", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-0", privacy_version: "beta-0" }, r.dados.token)).dados.code, "legal_version_outdated");
   var outro = await pedir("POST", "/api/users/login", { email: "aceite-antigo@exemplo.com", password: "123456" });
   igual("outra conta com aceite antigo", outro.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-4", privacy_version: "beta-4" }, r.dados.token)).status, 200);
+  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-5", privacy_version: "beta-5" }, r.dados.token)).status, 200);
   igual("depois de reaceitar, o /me não pede", (await pedir("GET", "/api/users/me", null, r.dados.token)).dados.user.legal.needs_acceptance, false);
   igual("o aceite de uma conta não vale para outra", (await pedir("GET", "/api/users/me", null, outro.dados.token)).dados.user.legal.needs_acceptance, true);
   var falha = await pedir("POST", "/api/users/login", { email: "aceite-falha@exemplo.com", password: "123456" });
-  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-4", privacy_version: "beta-4" }, falha.dados.token)).status, 500);
+  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-5", privacy_version: "beta-5" }, falha.dados.token)).status, 500);
 
   var enc = await pedir("POST", "/api/users/login", { email: "sessao-encerrada@exemplo.com", password: "123456" });
   var encMe = await pedir("GET", "/api/missions", null, enc.dados.token);
