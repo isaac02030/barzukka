@@ -534,7 +534,7 @@ async function rodar(nome, mutante) {
   ["playwright", "/opt/node22/lib/node_modules/playwright"].some(function (n) { try { pw = require(n); return true; } catch (e) { return false; } });
   if (!pw) { console.error("FALHOU: Playwright não encontrado"); process.exit(1); }
   if (PASTA) fs.mkdirSync(PASTA, { recursive: true });
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v139"') === -1) falhas.push("o cache não está em nexus-v2-v139");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v140"') === -1) falhas.push("o cache não está em nexus-v2-v140");
   ['"./decisoes.html"', '"./decisoes.css"', '"./decisoes.js"', '"./motivo-textos.js"'].forEach(function (a) { if (ler("sw.js").indexOf(a) === -1) falhas.push("fora da lista do sw.js: " + a); });
   if (!/<meta name="robots" content="noindex">/.test(ler("decisoes.html"))) falhas.push("sem noindex");
   if (/innerHTML|style=|localStorage\.setItem/.test(ler("decisoes.js") + ler("motivo-textos.js"))) falhas.push("a tela não usa innerHTML, style nem grava no aparelho");

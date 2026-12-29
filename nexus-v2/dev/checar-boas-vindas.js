@@ -35,8 +35,8 @@ function quer(ok, msg) { if (!ok) falhas.push(msg); }
 /* ---------- 1. Leitura ---------- */
 var html = ler("index.html");
 quer(html.split('<div class="urso-boas-vindas" id="urso-boas-vindas" aria-hidden="true"></div>').length === 2, "index.html: um lugar do urso, vazio e decorativo");
-quer(ler("privacidade.html").split("se alguém já entrou neste aparelho (só um sim, que continua depois de sair),").length === 2, "a Privacidade cita a marca «já entrou» uma vez");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v139"') !== -1, "o cache não está em nexus-v2-v139");
+quer(ler("privacidade.html").split("se alguém já entrou neste aparelho (só um sim)").length === 2 && ler("privacidade.html").split("o sim de que alguém já entrou aqui").length === 2, "a Privacidade cita a marca «já entrou» uma vez");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v140"') !== -1, "o cache não está em nexus-v2-v140");
 quer(JSON.parse(ler("manifest.webmanifest")).start_url === "./", "o app instalado abre no mesmo endereço de sempre");
 
 /* ---------- 2. Navegador ---------- */

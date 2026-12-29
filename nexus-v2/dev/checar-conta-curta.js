@@ -62,7 +62,7 @@ async function abrir(pagina, o) {
       status = o.resposta ? o.resposta.status : 201;
       corpo = o.resposta ? o.resposta.corpo : { token: "cartao-falso", user: { username: "Teste", email: "a@exemplo.com" } };
     } else if (/\/users\/me$/.test(caminho)) {
-      corpo = { user: { username: "Teste", email: "a@exemplo.com", legal: { needs_acceptance: false, terms_version: "beta-4", privacy_version: "beta-4", terms_accepted_at: "2026-12-23T10:00:00Z", privacy_accepted_at: "2026-12-23T10:00:00Z" } } };
+      corpo = { user: { username: "Teste", email: "a@exemplo.com", legal: { needs_acceptance: false, terms_version: "beta-5", privacy_version: "beta-5", terms_accepted_at: "2026-12-23T10:00:00Z", privacy_accepted_at: "2026-12-23T10:00:00Z" } } };
     } else if (/\/missions$/.test(caminho)) corpo = [];
     return route.fulfill({ status: status, headers: CORS, contentType: "application/json", body: JSON.stringify(corpo) }).catch(function () {});
   });
@@ -134,7 +134,7 @@ CASOS.cria = async function () {
   await preencher(t);
   await t.p.click("#btn-criar");
   await t.p.waitForURL(/onboarding\.html/).catch(function () {});
-  var certo = JSON.stringify({ birth_date: "1995-03-07", email: "a@exemplo.com", password: SENHA, privacy_version: "beta-4", terms_version: "beta-4", username: "Teste" });
+  var certo = JSON.stringify({ birth_date: "1995-03-07", email: "a@exemplo.com", password: SENHA, privacy_version: "beta-5", terms_version: "beta-5", username: "Teste" });
   var veio = t.enviados.map(function (c) { return JSON.stringify(Object.keys(c).sort().reduce(function (o, k) { o[k] = c[k]; return o; }, {})); });
   if (veio.length !== 1 || veio[0] !== certo || !/onboarding\.html/.test(t.p.url())) e.push("criar conta: um pedido, com a data e as duas versões " + JSON.stringify([veio, t.p.url()]));
   await t.contexto.close();
@@ -203,7 +203,7 @@ CASOS.meusDados = async function () {
   var t = await abrir("meus-dados.html", { token: true });
   await t.p.waitForFunction(function () { return !!(document.getElementById("aceite-termos") || {}).textContent; }).catch(function () {});
   var r = await t.p.evaluate(function () { return ["aceite-termos", "aceite-privacidade"].map(function (id) { var x = document.getElementById(id); return x.getClientRects().length ? x.textContent : ""; }); });
-  if (!r.every(function (x) { return /versão beta-4, aceita em 23\/12\/2026/.test(x); })) e.push("Meus dados mostra a versão e a data do aceite " + JSON.stringify(r));
+  if (!r.every(function (x) { return /versão beta-5, aceita em 23\/12\/2026/.test(x); })) e.push("Meus dados mostra a versão e a data do aceite " + JSON.stringify(r));
   await t.contexto.close();
   return e;
 };
