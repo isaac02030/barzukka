@@ -35,12 +35,15 @@
     explicaDuo: "No Duo, vocês cumprem a mesma missão juntos.",
     /* Revisão da Clara do PR 36: no Rival, dizer antes que aceitar muda a missão. */
     explicaRivalMinha: "Ao aceitar, sua missão “{titulo}” passa a valer no Rival.",
-    explicaRivalNova: "Ao aceitar, você começa uma missão nova com o mesmo desafio.",
-    /* O que a outra pessoa passa a ver (igual à Privacidade: se fez, o dia
-       difícil e os pontos; nunca a nota). */
-    veDuo: "{nome} vai ver se você cumpriu cada dia e se foi dia difícil. Não vê as suas notas.",
-    veRival: "{nome} vai ver se você cumpriu cada dia, se foi dia difícil e os seus pontos. Não vê as suas notas.",
+    explicaRivalNova: "Ao aceitar, você ganha uma missão nova, só sua, com uma cópia do título, da categoria, do nível e do mínimo.",
+    /* O que a outra pessoa passa a ver (igual aos Termos beta-5, seção 5):
+       no Duo, também o contrato da missão; nos dois, se fez, o dia difícil,
+       se registrou depois e os pontos; nunca a nota. */
+    veDuo: "Vocês dois veem o título, o mínimo, o porquê e os dias da missão. {nome} vai ver se você cumpriu cada dia, se foi dia difícil, se registrou depois e os seus pontos. Não vê as suas notas.",
+    veRival: "{nome} vai ver se você cumpriu cada dia, se foi dia difícil, se registrou depois e os seus pontos. Não vê as suas notas.",
     pontos: "No Rival, cada dia cumprido vale 10 pontos, e o dia difícil também. O dia livre não pontua.",
+    /* Termos beta-5, seção 7: liga sozinho para quem nunca mexeu nele. */
+    avisoMensagem: "O aviso de mensagem nova liga sozinho, se você nunca mexeu nele. Dá para desligar em Ajustes.",
     aceitar: "Aceitar convite",
     agoraNao: "Agora não",
     aceitando: "Aceitando…",
